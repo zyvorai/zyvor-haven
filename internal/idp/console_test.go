@@ -11,7 +11,6 @@ import (
 func TestConsoleRedirectURIs(t *testing.T) {
 	uris := ConsoleRedirectURIs("http://212.8.248.187:30742")
 	want := []string{
-		"http://212.8.248.187:30742/*",
 		"http://212.8.248.187:30742/api/v1/auth/oidc/callback",
 	}
 	for _, w := range want {
@@ -27,8 +26,8 @@ func TestConsoleRedirectURIs(t *testing.T) {
 		}
 	}
 	for _, u := range uris {
-		if strings.Contains(u, "://*") {
-			t.Fatalf("host wildcard not allowed: %s", u)
+		if strings.Contains(u, "*") {
+			t.Fatalf("wildcard redirect URIs are rejected by haven-idp: %s", u)
 		}
 	}
 }

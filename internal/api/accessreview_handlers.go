@@ -26,7 +26,7 @@ func (s *Server) liveAccessReport(w http.ResponseWriter, r *http.Request, realm,
 	}
 	snap, err := s.captureRealmSnapshot(r, realm, "access-review")
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return accessreview.Report{}, false
 	}
 	rep, err := accessreview.Analyze(snap, accessreview.Options{BreakGlassPattern: breakGlass})
@@ -81,7 +81,7 @@ func accessReviewSubroutes(s *Server) http.HandlerFunc {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1/access-review/campaigns/")
 		parts := strings.Split(strings.Trim(path, "/"), "/")
 		if len(parts) == 0 || parts[0] == "" || len(parts) > 2 {
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 			return
 		}
 		id := parts[0]
@@ -95,7 +95,7 @@ func accessReviewSubroutes(s *Server) http.HandlerFunc {
 			c, err := accessReviewStore().Close(id)
 			writeCampaign(w, http.StatusOK, c, err)
 		default:
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		}
 	}
 }

@@ -53,6 +53,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- haven-console: every response carries a Content-Security-Policy (self-only, no inline script), `X-Content-Type-Options`, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` and `Permissions-Policy`, plus HSTS when the request is HTTPS (directly or via `X-Forwarded-Proto: https`)
+- haven-console API: an identity-backend 404 or 501 is relayed as 404 or 501 with a clear message instead of 502 (5xx stays 502); unknown `/api/` paths answer a JSON 404
+- haven-console: unauthenticated `/healthz` and `/readyz`; non-GET/HEAD requests to the SPA are 405 and a missing file (for example `/config.json`) is 404 instead of the HTML shell
+- haven-console startup no longer fails to register its client with `invalid redirect URI` / `invalid web origin`: it sent wildcard redirect URIs and Keycloak's `+` web origin, which haven-idp rejects; it now sends exact callback URIs and origins
+- Console accessibility: WCAG AA colour contrast on the accent, success and muted text colours, `<main>` and banner landmarks on every page, heading order, labelled action columns, and a real 404 page
 - CI: gosec v2.29.0 could not read Go 1.27 export data ("export data version 5") and failed every run; pinned to v2.30.0
 
 - Console API request bodies are capped at 4 MiB (handlers decoded JSON straight from the request body without a limit)

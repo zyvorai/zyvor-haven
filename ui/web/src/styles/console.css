@@ -648,8 +648,9 @@
   color: var(--zy-warn);
 }
 
-.timeline-step--pending {
-  opacity: 0.75;
+/* Dim the icon only: opacity on the whole step would drop its text below AA. */
+.timeline-step--pending .timeline-step-icon {
+  opacity: 0.6;
 }
 
 .console-user {
@@ -981,6 +982,27 @@
   word-break: break-all;
 }
 
-.wizard-step-muted {
-  opacity: 0.72;
+.wizard-step-muted .wizard-step-num {
+  opacity: 0.6;
+}
+
+/* 404 page */
+.notfound-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--zy-s4);
+  padding: var(--zy-s7) var(--zy-gutter);
+  text-align: center;
+}
+
+/* Console content region: keeps the layout the page roots had as direct
+ * children of .console-main now that they sit inside <main>. */
+.console-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
 }

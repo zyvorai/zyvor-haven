@@ -20,7 +20,9 @@
 }
 
 .ops-hero h2,
+.ops-panel h2,
 .ops-panel h3,
+.ops-secret h2,
 .ops-secret h3 {
   margin: 4px 0 8px;
   color: var(--zy-ink);
@@ -104,6 +106,7 @@
   gap: 14px;
   margin-bottom: 16px;
 }
+.ops-panel-head h2,
 .ops-panel-head h3 { font-size: 20px; }
 
 .ops-list { display: grid; gap: 8px; }

@@ -52,7 +52,7 @@ func (s *Server) ConnectIdentityServer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.Backend.Reconfigure(r.Context(), body.IdentityServerURL, body.AdminUser, body.Password); err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	if s.Auth != nil && body.AdminUser != "" && body.Password != "" {
@@ -74,7 +74,7 @@ func (s *Server) ConnectIdentityServer(w http.ResponseWriter, r *http.Request) {
 
 	st, err := s.provider().Status(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
@@ -112,7 +112,7 @@ func (s *Server) ChangeIdentityServerAdminPassword(w http.ResponseWriter, r *htt
 	}
 	users, err := s.provider().ListUsers(r.Context(), "master", adminUser)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	var adminID string
@@ -161,7 +161,36 @@ func writeProviderError(w http.ResponseWriter, err error, msg string) {
 		writeError(w, se.Code, msg, se.Body)
 		return
 	}
+	writeBackendError(w, err)
+}
+
+// writeBackendError reports a failed identity-backend call. A definite answer
+// from the backend (404 not found, 501 not supported) is relayed with that
+// status and a clear message; anything else (transport failure, 5xx, other
+// rejections) stays a 502 because the console itself is healthy.
+func writeBackendError(w http.ResponseWriter, err error) {
+	if se := idp.AsStatus(err); se != nil {
+		switch se.Code {
+		case http.StatusNotFound:
+			writeError(w, http.StatusNotFound, "not found in the identity backend"+backendDetail(se.Body), nil)
+			return
+		case http.StatusNotImplemented:
+			writeError(w, http.StatusNotImplemented, "not supported by the identity backend"+backendDetail(se.Body), nil)
+			return
+		}
+	}
 	writeError(w, http.StatusBadGateway, err.Error(), nil)
+}
+
+// backendDetail extracts a short {"error": "..."} message from a backend body.
+func backendDetail(body []byte) string {
+	var b struct {
+		Error string `json:"error"`
+	}
+	if json.Unmarshal(body, &b) != nil || b.Error == "" || len(b.Error) > 200 || b.Error == "not found" || b.Error == "not supported" {
+		return ""
+	}
+	return " (" + b.Error + ")"
 }
 
 func writeError(w http.ResponseWriter, status int, msg string, raw []byte) {
@@ -238,7 +267,7 @@ func (s *Server) Health(w http.ResponseWriter, r *http.Request) {
 func (s *Server) IdentityServerStatus(w http.ResponseWriter, r *http.Request) {
 	st, err := s.provider().Status(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
@@ -247,7 +276,7 @@ func (s *Server) IdentityServerStatus(w http.ResponseWriter, r *http.Request) {
 func (s *Server) ListRealms(w http.ResponseWriter, r *http.Request) {
 	realms, err := s.provider().ListRealms(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, realms)
@@ -256,7 +285,7 @@ func (s *Server) ListRealms(w http.ResponseWriter, r *http.Request) {
 func (s *Server) GetRealm(w http.ResponseWriter, r *http.Request, realm string) {
 	rl, err := s.provider().GetRealm(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, rl)
@@ -299,7 +328,7 @@ func (s *Server) DeleteRealm(w http.ResponseWriter, r *http.Request, realm strin
 func (s *Server) ListClients(w http.ResponseWriter, r *http.Request, realm string) {
 	clients, err := s.provider().ListClients(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, clients)
@@ -308,7 +337,7 @@ func (s *Server) ListClients(w http.ResponseWriter, r *http.Request, realm strin
 func (s *Server) GetClient(w http.ResponseWriter, r *http.Request, realm, id string) {
 	cl, err := s.provider().GetClient(r.Context(), realm, id)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, cl)
@@ -363,7 +392,7 @@ func (s *Server) DeleteClient(w http.ResponseWriter, r *http.Request, realm, id 
 func (s *Server) GetClientSecret(w http.ResponseWriter, r *http.Request, realm, id string) {
 	sec, err := s.provider().GetClientSecret(r.Context(), realm, id)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, sec)
@@ -372,7 +401,7 @@ func (s *Server) GetClientSecret(w http.ResponseWriter, r *http.Request, realm, 
 func (s *Server) RegenerateClientSecret(w http.ResponseWriter, r *http.Request, realm, id string) {
 	sec, err := s.provider().RegenerateClientSecret(r.Context(), realm, id)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, sec)
@@ -382,7 +411,7 @@ func (s *Server) ListUsers(w http.ResponseWriter, r *http.Request, realm string)
 	search := r.URL.Query().Get("search")
 	users, err := s.provider().ListUsers(r.Context(), realm, search)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, users)
@@ -438,7 +467,7 @@ func (s *Server) ResetPassword(w http.ResponseWriter, r *http.Request, realm, id
 func (s *Server) ListRoles(w http.ResponseWriter, r *http.Request, realm string) {
 	roles, err := s.provider().ListRoles(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, roles)
@@ -460,7 +489,7 @@ func (s *Server) CreateRole(w http.ResponseWriter, r *http.Request, realm string
 func (s *Server) GetUserRoleMappings(w http.ResponseWriter, r *http.Request, realm, userID string) {
 	m, err := s.provider().GetUserRoleMappings(r.Context(), realm, userID)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, m)
@@ -482,7 +511,7 @@ func (s *Server) AddRealmRoleMappings(w http.ResponseWriter, r *http.Request, re
 func (s *Server) ListGroups(w http.ResponseWriter, r *http.Request, realm string) {
 	groups, err := s.provider().ListGroups(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, groups)
@@ -491,7 +520,7 @@ func (s *Server) ListGroups(w http.ResponseWriter, r *http.Request, realm string
 func (s *Server) ListIdentityProviders(w http.ResponseWriter, r *http.Request, realm string) {
 	idps, err := s.provider().ListIdentityProviders(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, idps)
@@ -513,7 +542,7 @@ func (s *Server) CreateIdentityProvider(w http.ResponseWriter, r *http.Request, 
 func (s *Server) ListClientScopes(w http.ResponseWriter, r *http.Request, realm string) {
 	scopes, err := s.provider().ListClientScopes(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, scopes)
@@ -522,7 +551,7 @@ func (s *Server) ListClientScopes(w http.ResponseWriter, r *http.Request, realm 
 func (s *Server) ListEvents(w http.ResponseWriter, r *http.Request, realm string) {
 	events, err := s.provider().ListAdminEvents(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, events)
@@ -531,7 +560,7 @@ func (s *Server) ListEvents(w http.ResponseWriter, r *http.Request, realm string
 func (s *Server) ListKeys(w http.ResponseWriter, r *http.Request, realm string) {
 	keys, err := s.provider().ListKeys(r.Context(), realm)
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, keys)
@@ -540,7 +569,7 @@ func (s *Server) ListKeys(w http.ResponseWriter, r *http.Request, realm string) 
 func (s *Server) ListAllClients(w http.ResponseWriter, r *http.Request) {
 	realms, err := s.provider().ListRealms(r.Context())
 	if err != nil {
-		writeError(w, http.StatusBadGateway, err.Error(), nil)
+		writeBackendError(w, err)
 		return
 	}
 	type clientWithRealm struct {

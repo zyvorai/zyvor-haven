@@ -65,7 +65,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-backdrop" aria-hidden>
         <Mesh />
       </div>
@@ -250,6 +250,6 @@ export function LoginPage() {
           </>
         ) : null}
       </div>
-    </div>
+    </main>
   );
 }

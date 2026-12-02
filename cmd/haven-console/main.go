@@ -19,6 +19,7 @@ import (
 
 	"github.com/zyvorai/haven/internal/api"
 	"github.com/zyvorai/haven/internal/auth"
+	"github.com/zyvorai/haven/internal/consoleweb"
 	"github.com/zyvorai/haven/internal/idp"
 	"github.com/zyvorai/haven/internal/plane"
 )
@@ -61,19 +62,25 @@ func main() {
 	}
 
 	apiHandler := api.NewRouter(be, pr, auth.NewStoreFromEnv())
-	mux := http.NewServeMux()
-	mux.Handle("/api/", apiHandler)
 
 	dist, err := fs.Sub(uiFS, "dist")
 	if err != nil {
 		log.Fatalf("embed dist: %v", err)
 	}
-	fileServer := http.FileServer(http.FS(dist))
-	mux.Handle("/", spaHandler(dist, fileServer))
+	handler := consoleweb.Handler(dist, apiHandler, func(ctx context.Context) error {
+		c := be.Client()
+		if c == nil {
+			return errors.New("identity backend not connected")
+		}
+		if st, err := c.Status(ctx); err != nil || st == nil || !st.Connected {
+			return errors.New("identity backend unreachable")
+		}
+		return nil
+	})
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           mux,
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -118,18 +125,4 @@ func secretFromEnv(name string) (string, error) {
 		return strings.TrimSpace(string(b)), nil
 	}
 	return "", nil
-}
-
-func spaHandler(dist fs.FS, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/" {
-			if _, err := fs.Stat(dist, r.URL.Path[1:]); err != nil {
-				r2 := r.Clone(r.Context())
-				r2.URL.Path = "/"
-				next.ServeHTTP(w, r2)
-				return
-			}
-		}
-		next.ServeHTTP(w, r)
-	})
 }

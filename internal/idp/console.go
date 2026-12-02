@@ -25,8 +25,9 @@ func ConsoleClientID() string {
 }
 
 // ConsoleRedirectURIs builds the redirect URIs for the console's public bases.
-// Path wildcards (http://host:port/*) are allowed; host wildcards
-// (http://*/*) are not.
+// Only exact callback URIs are produced: haven-idp rejects any wildcard
+// redirect URI, and plain-http hosts (localhost, 127.0.0.1 loopback and lab
+// IPs) are accepted by it as exact matches.
 func ConsoleRedirectURIs(consoleBases ...string) []string {
 	seen := map[string]struct{}{}
 	var out []string
@@ -54,7 +55,6 @@ func ConsoleRedirectURIs(consoleBases ...string) []string {
 		if b == "" {
 			continue
 		}
-		add(b + "/*")
 		add(b + "/api/v1/auth/oidc/callback")
 	}
 	return out

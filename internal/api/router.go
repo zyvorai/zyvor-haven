@@ -58,6 +58,9 @@ func NewRouter(be idp.Backend, pr *plane.Reader, sessions *auth.Store) http.Hand
 
 	mux.Handle("/api/v1/realms/", requireAuth(s, realmSubroutes(s)))
 
+	// Anything else under /api/ is an unknown API path: JSON 404, never the SPA.
+	mux.HandleFunc("/api/", notFoundJSON)
+
 	// Cap every request body: handlers decode JSON straight from r.Body.
 	return http.MaxBytesHandler(mux, maxRequestBody)
 }
@@ -69,7 +72,7 @@ func realmSubroutes(s *Server) http.HandlerFunc {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1/realms/")
 		parts := strings.Split(path, "/")
 		if len(parts) == 0 || parts[0] == "" {
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 			return
 		}
 		realm := parts[0]
@@ -84,7 +87,7 @@ func realmSubroutes(s *Server) http.HandlerFunc {
 			case http.MethodDelete:
 				s.DeleteRealm(w, r, realm)
 			default:
-				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+				methodNotAllowedJSON(w)
 			}
 			return
 		}
@@ -101,7 +104,7 @@ func realmSubroutes(s *Server) http.HandlerFunc {
 				s.ListGroups(w, r, realm)
 				return
 			}
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		case "identity-providers":
 			if r.Method == http.MethodGet && len(rest) == 1 {
 				s.ListIdentityProviders(w, r, realm)
@@ -111,27 +114,27 @@ func realmSubroutes(s *Server) http.HandlerFunc {
 				s.CreateIdentityProvider(w, r, realm)
 				return
 			}
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		case "client-scopes":
 			if r.Method == http.MethodGet && len(rest) == 1 {
 				s.ListClientScopes(w, r, realm)
 				return
 			}
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		case "events":
 			if r.Method == http.MethodGet && len(rest) == 1 {
 				s.ListEvents(w, r, realm)
 				return
 			}
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		case "keys":
 			if r.Method == http.MethodGet && len(rest) == 1 {
 				s.ListKeys(w, r, realm)
 				return
 			}
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		default:
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		}
 	}
 }
@@ -144,7 +147,7 @@ func handleClients(s *Server, w http.ResponseWriter, r *http.Request, realm stri
 		case http.MethodPost:
 			s.CreateClient(w, r, realm)
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 		}
 		return
 	}
@@ -158,7 +161,7 @@ func handleClients(s *Server, w http.ResponseWriter, r *http.Request, realm stri
 		case http.MethodDelete:
 			s.DeleteClient(w, r, realm, id)
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 		}
 		return
 	}
@@ -169,11 +172,11 @@ func handleClients(s *Server, w http.ResponseWriter, r *http.Request, realm stri
 		case http.MethodPost:
 			s.RegenerateClientSecret(w, r, realm, id)
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 		}
 		return
 	}
-	http.NotFound(w, r)
+	notFoundJSON(w, r)
 }
 
 func handleUsers(s *Server, w http.ResponseWriter, r *http.Request, realm string, rest []string) {
@@ -184,7 +187,7 @@ func handleUsers(s *Server, w http.ResponseWriter, r *http.Request, realm string
 		case http.MethodPost:
 			s.CreateUser(w, r, realm)
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 		}
 		return
 	}
@@ -196,7 +199,7 @@ func handleUsers(s *Server, w http.ResponseWriter, r *http.Request, realm string
 		case http.MethodDelete:
 			s.DeleteUser(w, r, realm, id)
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 		}
 		return
 	}
@@ -214,7 +217,7 @@ func handleUsers(s *Server, w http.ResponseWriter, r *http.Request, realm string
 			return
 		}
 	}
-	http.NotFound(w, r)
+	notFoundJSON(w, r)
 }
 
 func handleRoles(s *Server, w http.ResponseWriter, r *http.Request, realm string, rest []string) {
@@ -225,9 +228,17 @@ func handleRoles(s *Server, w http.ResponseWriter, r *http.Request, realm string
 		case http.MethodPost:
 			s.CreateRole(w, r, realm)
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 		}
 		return
 	}
-	http.NotFound(w, r)
+	notFoundJSON(w, r)
+}
+
+func notFoundJSON(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+}
+
+func methodNotAllowedJSON(w http.ResponseWriter) {
+	writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
 }

@@ -15,11 +15,11 @@
   --zy-elevated: #ffffff;
   --zy-hairline: #d2d2d7;
   --zy-ink: #1d1d1f;
-  --zy-slate: #6e6e73;
-  --zy-muted: #6e6e73;
+  --zy-slate: #636366;
+  --zy-muted: #636366;
 
-  /* Apple blue. --zy-500 is accent/link text; --zy-btn is a filled button. */
-  --zy-500: #0071e3;
+  /* Apple blue. --zy-500 is accent/link text (WCAG AA on the tinted surfaces too); --zy-btn is a filled button. */
+  --zy-500: #005fc2;
   --zy-600: #0077ed;
   --zy-700: #006edb;
   --zy-btn: #0071e3;
@@ -35,7 +35,7 @@
   --zyvor-orange-tint: rgba(255, 90, 21, 0.1);
 
   /* Status */
-  --zy-ok: #248a3d;
+  --zy-ok: #187030;
   --zy-ok-tint: rgba(36, 138, 61, 0.1);
   --zy-warn: #b64400;
   --zy-warn-tint: rgba(191, 72, 0, 0.1);
@@ -48,7 +48,7 @@
   --zy-sev-high: #d70015;
   --zy-sev-medium: #b64400;
   --zy-sev-low: #0066cc;
-  --zy-sev-info: #6e6e73;
+  --zy-sev-info: #636366;
 
   /* Chart palette (fills; always paired with a text label or value) */
   --zy-chart-1: #0071e3;

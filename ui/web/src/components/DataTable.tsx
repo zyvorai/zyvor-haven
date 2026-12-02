@@ -41,7 +41,7 @@ export function DataTable<T>({
           <tr>
             {columns.map((c) => (
               <th key={c.key} scope="col">
-                {c.label}
+                {c.label || <span className="sr-only">Actions</span>}
               </th>
             ))}
           </tr>

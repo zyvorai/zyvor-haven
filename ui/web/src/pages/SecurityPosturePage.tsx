@@ -82,7 +82,7 @@ export function SecurityPosturePage() {
 
   return (
     <ConsoleLayout>
-      <main className="console-page guard-page">
+      <div className="console-page guard-page">
         <ConsolePageHeader
           eyebrow="Haven Guard"
           title="Identity posture"
@@ -232,7 +232,7 @@ export function SecurityPosturePage() {
             </section>
           </>
         )}
-      </main>
+      </div>
     </ConsoleLayout>
   );
 }

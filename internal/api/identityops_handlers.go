@@ -42,7 +42,7 @@ func (s *Server) CreateTimeMachineSnapshot(w http.ResponseWriter, r *http.Reques
 	}
 	snap, err := s.captureRealmSnapshot(r, body.Realm, body.Reason)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return
 	}
 	saved, err := identityops.DefaultStore().SaveSnapshot(snap)
@@ -58,7 +58,7 @@ func timeMachineSubroutes(s *Server) http.HandlerFunc {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1/time-machine/snapshots/")
 		parts := strings.Split(strings.Trim(path, "/"), "/")
 		if len(parts) == 0 || parts[0] == "" {
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 			return
 		}
 		id := parts[0]
@@ -69,7 +69,7 @@ func timeMachineSubroutes(s *Server) http.HandlerFunc {
 			case http.MethodDelete:
 				s.DeleteTimeMachineSnapshot(w, r, id)
 			default:
-				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+				methodNotAllowedJSON(w)
 			}
 			return
 		}
@@ -85,7 +85,7 @@ func timeMachineSubroutes(s *Server) http.HandlerFunc {
 				return
 			}
 		}
-		http.NotFound(w, r)
+		notFoundJSON(w, r)
 	}
 }
 
@@ -122,7 +122,7 @@ func (s *Server) DiffTimeMachineSnapshot(w http.ResponseWriter, r *http.Request,
 	}
 	live, err := s.captureRealmSnapshot(r, snap.Realm, "live")
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return
 	}
 	diff, err := identityops.Diff(snap, live)
@@ -163,7 +163,7 @@ func (s *Server) RestoreTimeMachineSnapshot(w http.ResponseWriter, r *http.Reque
 	kc := s.provider()
 	exists, err := kc.RealmExists(r.Context(), target)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return
 	}
 	if exists {
@@ -421,7 +421,7 @@ func (s *Server) ListCredentials(w http.ResponseWriter, r *http.Request) {
 	kc := s.provider()
 	realms, err := kc.ListRealms(r.Context())
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return
 	}
 	includeMaster := r.URL.Query().Get("includeMaster") == "1"
@@ -465,12 +465,12 @@ func credentialSubroutes(s *Server) http.HandlerFunc {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1/credentials/")
 		parts := strings.Split(strings.Trim(path, "/"), "/")
 		if len(parts) != 3 {
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 			return
 		}
 		realm, id, action := parts[0], parts[1], parts[2]
 		if r.Method != http.MethodPost {
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 			return
 		}
 		switch action {
@@ -479,7 +479,7 @@ func credentialSubroutes(s *Server) http.HandlerFunc {
 		case "retire":
 			s.RetireRotatedCredential(w, r, realm, id)
 		default:
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 		}
 	}
 }
@@ -488,7 +488,7 @@ func (s *Server) RotateCredential(w http.ResponseWriter, r *http.Request, realm,
 	kc := s.provider()
 	cl, err := kc.GetClient(r.Context(), realm, id)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return
 	}
 	if cl.PublicClient || cl.BearerOnly {
@@ -497,7 +497,7 @@ func (s *Server) RotateCredential(w http.ResponseWriter, r *http.Request, realm,
 	}
 	sec, err := kc.RegenerateClientSecret(r.Context(), realm, id)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return
 	}
 	if sec.Value == "" {
@@ -555,7 +555,7 @@ func (s *Server) ListFederationConnections(w http.ResponseWriter, r *http.Reques
 	}
 	items, err := s.provider().ListIdentityProviders(r.Context(), realm)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+		writeBackendError(w, err)
 		return
 	}
 	for i := range items {
@@ -589,7 +589,7 @@ func federationSubroutes(s *Server) http.HandlerFunc {
 		path := strings.TrimPrefix(r.URL.Path, "/api/v1/federation/connections/")
 		parts := strings.Split(strings.Trim(path, "/"), "/")
 		if len(parts) != 2 {
-			http.NotFound(w, r)
+			notFoundJSON(w, r)
 			return
 		}
 		realm, alias := parts[0], parts[1]
@@ -597,7 +597,7 @@ func federationSubroutes(s *Server) http.HandlerFunc {
 		case http.MethodDelete:
 			s.DeleteFederationConnection(w, r, realm, alias)
 		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			methodNotAllowedJSON(w)
 		}
 	}
 }
@@ -675,5 +675,5 @@ func writeRejection(w http.ResponseWriter, err error, msg string) {
 		writeJSON(w, se.Code, map[string]any{"error": msg, "identityServer": redactProviderError(se.Body)})
 		return
 	}
-	writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
+	writeBackendError(w, err)
 }
