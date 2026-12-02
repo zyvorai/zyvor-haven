@@ -45,7 +45,7 @@ export function AccessReviewPage() {
         <ConsolePageHeader art="people" eyebrow="Govern" title="Access Review" subtitle="Find privileged and stale accounts, then record who certified or revoked each one. Haven records decisions; it never changes identity server access." />
 
         <section className="ops-panel">
-          <div className="ops-panel-head"><div><div className="ops-kicker">Scope</div><h3>Realm</h3></div>
+          <div className="ops-panel-head"><div><div className="ops-kicker">Scope</div><h2>Realm</h2></div>
             <div className="ops-row-actions">
               <select value={realm} onChange={(e) => setRealm(e.target.value)} aria-label="Realm">{realms.map((r) => <option key={r}>{r}</option>)}</select>
               <button className="btn btn-ghost" disabled={!realm || !!busy} onClick={() => void analyse()}>{busy === 'analyse' ? 'Analysing…' : 'Analyse'}</button>
@@ -63,7 +63,7 @@ export function AccessReviewPage() {
 
         {report && !campaign && <>
           <section className="ops-panel ops-chart-panel">
-            <div className="ops-panel-head"><div><div className="ops-kicker">Exposure</div><h3>Who holds access in {report.realm}</h3></div></div>
+            <div className="ops-panel-head"><div><div className="ops-kicker">Exposure</div><h2>Who holds access in {report.realm}</h2></div></div>
             <div className="ops-chart-row">
               <Donut
                 size={132}
@@ -108,9 +108,9 @@ export function AccessReviewPage() {
 
         {campaign && <section className="ops-panel">
           <div className="ops-panel-head"><div><div className="ops-kicker">Campaign {campaign.campaign.id} · {campaign.campaign.status}</div>
-            <h3>{campaign.progress.Certified} certified, {campaign.progress.Revoked} to revoke, {campaign.progress.Pending + campaign.progress.Deferred} open</h3></div>
+            <h2>{campaign.progress.Certified} certified, {campaign.progress.Revoked} to revoke, {campaign.progress.Pending + campaign.progress.Deferred} open</h2></div>
             {open && <button className="btn btn-primary" disabled={!!busy} onClick={() => void close()}>Close campaign</button>}</div>
-          <div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>User</th><th>Risk</th><th>Decision</th><th>Note</th><th></th></tr></thead><tbody>
+          <div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>User</th><th>Risk</th><th>Decision</th><th>Note</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
             {campaign.campaign.items.map((it) => <tr key={it.username}>
               <td><strong>{it.username}</strong><small>{(it.flags ?? []).join(', ')}</small></td>
               <td><span className={`ops-pill ${riskClass(it.risk)}`}>{it.risk}</span></td>

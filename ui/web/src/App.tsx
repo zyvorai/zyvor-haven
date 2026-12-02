@@ -20,6 +20,7 @@ import { TimeMachinePage } from './pages/TimeMachinePage';
 import { AccessReviewPage } from './pages/AccessReviewPage';
 import { CredentialCenterPage } from './pages/CredentialCenterPage';
 import { FederationHubPage } from './pages/FederationHubPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 function Console({ children }: { children: ReactNode }) {
   return <RequireAuth>{children}</RequireAuth>;
@@ -45,6 +46,7 @@ export function App() {
           <Route path="/access-review" element={<Console><AccessReviewPage /></Console>} />
           <Route path="/time-machine" element={<Console><TimeMachinePage /></Console>} />
           <Route path="/settings" element={<Console><SettingsPage /></Console>} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

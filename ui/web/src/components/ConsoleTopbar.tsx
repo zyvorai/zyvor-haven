@@ -12,7 +12,7 @@ type Props = {
 
 export function ConsoleTopbar({ realm = 'platform', onOpenPalette, trailing }: Props) {
   return (
-    <header className="console-topbar">
+    <header className="console-topbar" role="banner">
       <div className="console-topbar-realm">
         <span className="console-topbar-realm-dot" aria-hidden />
         <span>{realm}</span>

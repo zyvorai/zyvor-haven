@@ -73,7 +73,9 @@ export function ConsoleLayout({ children, realm, trailing, hideTopbar }: Props) 
             }
           />
         )}
-        {children}
+        <main id="main-content" className="console-content">
+          {children}
+        </main>
       </div>
       <CommandPalette
         open={open}

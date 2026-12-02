@@ -6,19 +6,20 @@ package native
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 
 	"github.com/zyvorai/haven/internal/idp"
 )
 
 // mergeURIs keeps existing redirect URIs, appends wanted ones, drops host
-// wildcards and duplicates.
+// wildcards (haven-idp rejects any "*") and duplicates.
 func mergeURIs(existing, wanted []string) []string {
 	seen := map[string]struct{}{}
 	var out []string
 	for _, s := range append(append([]string{}, existing...), wanted...) {
 		s = strings.TrimSpace(s)
-		if s == "" || strings.Contains(s, "://*") {
+		if s == "" || strings.Contains(s, "*") {
 			continue
 		}
 		if _, ok := seen[s]; ok {
@@ -30,8 +31,29 @@ func mergeURIs(existing, wanted []string) []string {
 	return out
 }
 
+// originsOf returns the distinct scheme://host origins of redirect URIs.
+// haven-idp accepts only exact origins (not Keycloak's "+" shorthand).
+func originsOf(uris []string) []string {
+	seen := map[string]struct{}{}
+	var out []string
+	for _, s := range uris {
+		u, err := url.Parse(s)
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			continue
+		}
+		o := u.Scheme + "://" + u.Host
+		if _, ok := seen[o]; ok {
+			continue
+		}
+		seen[o] = struct{}{}
+		out = append(out, o)
+	}
+	return out
+}
+
 // EnsureHavenConsoleClient creates or updates the public PKCE console client,
-// merging redirect URIs into any existing set.
+// merging redirect URIs into any existing set. Wildcard URIs left by older
+// versions are dropped, since haven-idp rejects them.
 func (c *Client) EnsureHavenConsoleClient(ctx context.Context, realm string, consoleBases ...string) error {
 	if realm == "" {
 		realm = idp.BootstrapRealm()
@@ -53,7 +75,7 @@ func (c *Client) EnsureHavenConsoleClient(ctx context.Context, realm string, con
 			Protocol:            "openid-connect",
 			StandardFlowEnabled: true,
 			RedirectURIs:        mergeURIs(nil, want),
-			WebOrigins:          []string{"+"},
+			WebOrigins:          originsOf(want),
 			Attributes:          map[string]string{"pkce.code.challenge.method": "S256"},
 		})
 	}
@@ -62,7 +84,7 @@ func (c *Client) EnsureHavenConsoleClient(ctx context.Context, realm string, con
 		return err
 	}
 	cl.RedirectURIs = mergeURIs(cl.RedirectURIs, want)
-	cl.WebOrigins = []string{"+"}
+	cl.WebOrigins = originsOf(want)
 	cl.PublicClient = true
 	cl.StandardFlowEnabled = true
 	cl.DirectAccessGrantsEnabled = false

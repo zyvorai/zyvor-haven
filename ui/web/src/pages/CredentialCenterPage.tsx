@@ -59,7 +59,7 @@ export function CredentialCenterPage() {
 
         {items.length > 0 && (
           <section className="ops-panel ops-chart-panel">
-            <div className="ops-panel-head"><div><div className="ops-kicker">Rotation health</div><h3>Secret age against policy</h3></div></div>
+            <div className="ops-panel-head"><div><div className="ops-kicker">Rotation health</div><h2>Secret age against policy</h2></div></div>
             <div className="ops-chart-row">
               <Donut
                 label="Credential states"
@@ -92,12 +92,12 @@ export function CredentialCenterPage() {
           </section>
         )}
 
-        {secret && <section className="ops-secret" role="status"><div><div className="ops-kicker">Copy once</div><h3>{secret.clientId}</h3><p>{secret.note}</p></div><div className="ops-secret-value"><code>{secret.value}</code><button className="btn btn-ghost" onClick={() => void navigator.clipboard.writeText(secret.value)}>Copy</button></div></section>}
+        {secret && <section className="ops-secret" role="status"><div><div className="ops-kicker">Copy once</div><h2>{secret.clientId}</h2><p>{secret.note}</p></div><div className="ops-secret-value"><code>{secret.value}</code><button className="btn btn-ghost" onClick={() => void navigator.clipboard.writeText(secret.value)}>Copy</button></div></section>}
         {message && <div className="ops-message" role="status">{message}</div>}
 
         <section className="ops-panel">
-          <div className="ops-panel-head"><div><div className="ops-kicker">Inventory</div><h3>Client credentials</h3></div><button className="btn btn-ghost" onClick={() => void load()}>Refresh</button></div>
-          <div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>Client</th><th>Realm</th><th>Age</th><th>State</th><th></th></tr></thead><tbody>
+          <div className="ops-panel-head"><div><div className="ops-kicker">Inventory</div><h2>Client credentials</h2></div><button className="btn btn-ghost" onClick={() => void load()}>Refresh</button></div>
+          <div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>Client</th><th>Realm</th><th>Age</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
             {!loaded && <tr><td colSpan={5}><SkeletonBlock label="Loading credentials" rows={2} /></td></tr>}
             {items.map((item) => <tr key={`${item.realm}:${item.clientUuid}`}><td><strong>{item.clientId}</strong>{item.serviceAccount && <small>service account</small>}</td><td>{item.realm}</td><td>{item.ageDays == null ? 'Untracked' : `${item.ageDays}d`}</td><td>{item.overlapAvailable ? <span className="ops-pill warn">Overlap</span> : item.rotationDue ? <span className="ops-pill warn">Due</span> : <span className="ops-pill ok">Ready</span>}</td><td className="ops-row-actions"><button className="btn btn-primary" disabled={!!busy} onClick={() => void rotate(item)}>{busy === item.clientUuid ? 'Rotating…' : 'Rotate'}</button>{item.overlapAvailable && <button className="btn btn-ghost" disabled={!!busy} onClick={() => void retire(item)}>{busy === `retire:${item.clientUuid}` ? 'Retiring…' : 'Retire previous'}</button>}</td></tr>)}
             {loaded && !items.length && <tr><td colSpan={5}><EmptyState compact art="key" title="No confidential clients" body="No confidential clients were found." /></td></tr>}

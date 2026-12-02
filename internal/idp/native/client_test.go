@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -728,7 +729,7 @@ func TestEnsureHavenConsoleClientMerge(t *testing.T) {
 	}
 	cl := f.clients["r"][0]
 	if !cl.PublicClient || !cl.StandardFlowEnabled || cl.DirectAccessGrantsEnabled || !cl.Enabled ||
-		cl.Attributes["pkce.code.challenge.method"] != "S256" || !reflect.DeepEqual(cl.WebOrigins, []string{"+"}) {
+		cl.Attributes["pkce.code.challenge.method"] != "S256" || !slices.Contains(cl.WebOrigins, "https://console.example") || slices.Contains(cl.WebOrigins, "+") {
 		t.Fatalf("%+v", cl)
 	}
 	has := func(uris []string, s string) bool {
@@ -739,11 +740,11 @@ func TestEnsureHavenConsoleClientMerge(t *testing.T) {
 		}
 		return false
 	}
-	if !has(cl.RedirectURIs, "https://console.example/*") || !has(cl.RedirectURIs, "https://console.example/api/v1/auth/oidc/callback") ||
-		!has(cl.RedirectURIs, "http://localhost:8080/*") {
+	if !has(cl.RedirectURIs, "https://console.example/api/v1/auth/oidc/callback") ||
+		!has(cl.RedirectURIs, "http://127.0.0.1:8080/api/v1/auth/oidc/callback") {
 		t.Fatalf("%v", cl.RedirectURIs)
 	}
-	// Tamper: custom URI kept, host wildcard dropped, flags reset, extra attr kept.
+	// Tamper: custom URI kept, wildcards dropped, flags reset, extra attr kept.
 	cl.RedirectURIs = []string{"https://custom.example/cb", "http://*/*", "https://console.example/*"}
 	cl.PublicClient = false
 	cl.DirectAccessGrantsEnabled = true
@@ -761,8 +762,8 @@ func TestEnsureHavenConsoleClientMerge(t *testing.T) {
 		got.Attributes["keep"] != "me" || got.Attributes["pkce.code.challenge.method"] != "S256" {
 		t.Fatalf("%+v", got)
 	}
-	if !has(got.RedirectURIs, "https://custom.example/cb") || !has(got.RedirectURIs, "https://other.example/*") ||
-		!has(got.RedirectURIs, "https://console.example/*") || has(got.RedirectURIs, "http://*/*") {
+	if !has(got.RedirectURIs, "https://custom.example/cb") || !has(got.RedirectURIs, "https://other.example/api/v1/auth/oidc/callback") ||
+		has(got.RedirectURIs, "https://console.example/*") || has(got.RedirectURIs, "http://*/*") {
 		t.Fatalf("%v", got.RedirectURIs)
 	}
 	seen := map[string]bool{}

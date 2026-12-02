@@ -21,7 +21,7 @@ interface RealmTabsProps {
 export function RealmTabs({ active }: RealmTabsProps) {
   const { realm = '' } = useParams();
   return (
-    <nav className="realm-tabs">
+    <nav className="realm-tabs" aria-label="Realm sections">
       {tabs.map((t) => (
         <Link
           key={t.id}
