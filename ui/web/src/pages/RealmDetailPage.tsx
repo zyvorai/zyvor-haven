@@ -162,10 +162,10 @@ export function RealmDetailPage() {
                       <span style={{ display: 'flex', gap: 8 }}>
                         {!c.publicClient && c.id && (
                           <>
-                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} aria-label={`Show secret for ${c.clientId}`} onClick={() => void showSecret(c)}>
+                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} aria-label={`Secret value for ${c.clientId}`} onClick={() => void showSecret(c)}>
                               Secret
                             </button>
-                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} aria-label={`Regenerate secret for ${c.clientId}`} onClick={() => setRegenClient(c)}>
+                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} aria-label={`Rotate secret of ${c.clientId}`} onClick={() => setRegenClient(c)}>
                               Rotate
                             </button>
                           </>
