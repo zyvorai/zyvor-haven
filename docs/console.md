@@ -19,11 +19,22 @@ The Haven console is a Go API (`haven-console`) with an embedded React UI. It op
 | `/atlas` | Topology: Console → Ingress → haven-idp → Postgres |
 | `/realms` | Realm Studio — tenants, users, clients, IdPs, events |
 | `/clients` | Cross-realm OIDC clients |
+| `/security` | Haven Guard: posture score and findings for the connected realms |
+| `/federation` | Federation Hub: upstream identity providers |
+| `/credentials` | Credential Center: confidential-client secret inventory and rotation |
+| `/time-machine` | Time Machine: recovery points, drift diff and undo |
 | `/deploy` | Deploy wizard (intent / profile) |
 | `/access-review` | Access Review: privileged and stale accounts, break-glass check, recertification campaigns ([details](access-review.md)) |
 | `/settings` | Identity-server connection, theme, password changes |
 
 Console routes (except `/` and `/login`) require a Bearer session. Unauthenticated API calls return `401`.
+
+### HTTP behaviour
+
+- **Health.** `GET /healthz` always answers `200 {"status":"ok"}`. `GET /readyz` answers `200 {"status":"ready"}` when the console can reach the identity backend, otherwise `503` (3 s timeout). Both are unauthenticated and sit outside `/api`; the API also has `GET /api/v1/health`.
+- **Security headers** on every response: a `Content-Security-Policy` that allows only the console's own assets and `/api` (no framing, no objects), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin` and a restrictive `Permissions-Policy`. `Strict-Transport-Security` is added only when the request arrived over TLS, directly or with `X-Forwarded-Proto: https` from your proxy.
+- **Errors from the identity backend.** A `404` or `501` from `haven-idp` is relayed as `404` ("not found in the identity backend") or `501` ("not supported by the identity backend"). Transport failures and other upstream errors stay `502`, because the console itself is healthy. An unknown path under `/api/` returns a JSON `404`, never the web app.
+- **Web app routing.** Extension-less `GET`/`HEAD` paths fall back to `index.html` (client routes); other methods get `405`, and a missing file such as `/missing.js` gets `404`.
 
 UX and information architecture: [ux.md](ux.md).
 
@@ -38,6 +49,8 @@ UX and information architecture: [ux.md](ux.md).
 | Local console | `HAVEN_CONSOLE_USER` / `HAVEN_CONSOLE_PASSWORD` | Role `admin` |
 
 Sessions live in memory (~12h). Sign out revokes the token.
+
+At startup the console creates or updates the public `haven-console` client (PKCE S256, no direct access grants) in the bootstrap realm. Its redirect URIs are exact, never wildcards, because `haven-idp` rejects wildcards: `<console URL>/api/v1/auth/oidc/callback` for each public console base, plus `http://localhost:30742`, `http://localhost:8080`, `http://127.0.0.1:30742` and `http://127.0.0.1:8080` with the same path. Wildcard URIs left by older versions are dropped, and web origins are the matching exact origins.
 
 The console reaches the identity server with `HAVEN_IDP_BACKEND=native`, `HAVEN_IDP_URL`, `HAVEN_IDP_ADMIN_REALM`, `HAVEN_IDP_ADMIN_CLIENT_ID` (default `haven-admin`) and `HAVEN_IDP_ADMIN_CLIENT_SECRET` (or `HAVEN_IDP_ADMIN_CLIENT_SECRET_FILE`). The Helm chart wires these from the plane's `platform-idp` secret ([deploy-native.md](deploy-native.md#2-controller-and-console)).
 

@@ -51,7 +51,7 @@ These work on the identity server's own data, from the console, the API and the 
 
 | Feature | What it does |
 |---|---|
-| **Haven Guard** | Deterministic OIDC security posture scoring (23 rules) and drift detection: a live `/api/v1/security/posture` + SARIF API, an offline `haven-audit` CI CLI, and a console Guard page |
+| **Haven Guard** | Deterministic OIDC security posture scoring (30 rules) and drift detection: a live `/api/v1/security/posture` + SARIF API, an offline `haven-audit` CI CLI, and a console Guard page |
 | **Time Machine** | Immutable per-realm recovery points with drift diff (clients, users, roles, groups, IdPs, access bindings), safe restore into a new realm, and a previewable undo |
 | **Credential Center** | Confidential-client secret inventory, rotation with overlap detection, and explicit retirement, never exposing the previous secret |
 | **Federation Hub** | Guided onboarding for upstream identity providers, with secret and certificate redaction on every response |

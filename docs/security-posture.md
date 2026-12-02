@@ -140,7 +140,7 @@ go run ./cmd/haven-audit --input realm.json --known known.json --waivers waivers
 | HAVEN029 | medium | `offline_access` is a default client scope |
 | HAVEN030 | medium | client access token lifespan override above one hour |
 
-HAVEN014-027 read optional realm settings (`eventsExpiration`, `refreshTokenMaxReuse`, `failureFactor`, `offlineSessionMaxLifespanEnabled`, `sslRequired`, `passwordPolicy`, `accessTokenLifespan`, `ssoSessionIdleTimeout`, `ssoSessionMaxLifespan`, `offlineSessionIdleTimeout`, `eventsEnabled`, `adminEventsEnabled`, `revokeRefreshToken`). A realm export or API response that omits a setting produces no finding for it: Guard does not guess. These settings are not part of the fingerprint, so existing baselines stay valid; use `--policy` for enforced settings drift (see [Policy as code](policy-as-code.md)).
+HAVEN014-030 read optional realm settings (`eventsExpiration`, `refreshTokenMaxReuse`, `failureFactor`, `offlineSessionMaxLifespanEnabled`, `sslRequired`, `passwordPolicy`, `accessTokenLifespan`, `ssoSessionIdleTimeout`, `ssoSessionMaxLifespan`, `offlineSessionIdleTimeout`, `eventsEnabled`, `adminEventsEnabled`, `revokeRefreshToken`). A realm export or API response that omits a setting produces no finding for it: Guard does not guess. These settings are not part of the fingerprint, so existing baselines stay valid; use `--policy` for enforced settings drift (see [Policy as code](policy-as-code.md)).
 
 Clients with these built-in administrative IDs (`account`, `account-console`, `admin-cli`, `broker`, `realm-management`, `security-admin-console`) are excluded from client counts and findings. They only appear in realms brought over from another server; see [Import a Keycloak realm](import-from-keycloak.md).
 
