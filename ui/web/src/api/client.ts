@@ -1,6 +1,8 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { friendlyError } from '../lib/format';
+
 const BASE = '/api/v1';
 const TOKEN_KEY = 'haven-session-token';
 
@@ -24,6 +26,9 @@ export function setToken(token: string | null) {
   else sessionStorage.removeItem(TOKEN_KEY);
 }
 
+/** Fired when an authenticated request is rejected with 401 (expired or revoked session). */
+export const SESSION_EXPIRED_EVENT = 'haven:session-expired';
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -36,6 +41,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers,
   });
+  if (res.status === 401 && token && !path.startsWith('/auth/login')) {
+    setToken(null);
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   if (!res.ok) {
@@ -45,7 +54,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       /* ignore */
     }
-    throw new APIError(body.error ?? text ?? res.statusText, res.status, body.identityServer);
+    // A 401 from the sign-in call means wrong credentials, not an expired session.
+    const message =
+      res.status === 401 && path.startsWith('/auth/login')
+        ? body.error || 'Sign in failed. Check your username and password.'
+        : friendlyError(res.status, body.error ?? text, res.statusText || 'Request failed');
+    throw new APIError(
+      message,
+      res.status,
+      body.identityServer,
+    );
   }
   return text ? JSON.parse(text) : (undefined as T);
 }

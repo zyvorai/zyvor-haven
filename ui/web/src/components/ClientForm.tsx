@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import type { Client } from '../api/client';
+import { errorMessage, validateClientId, validateRedirectUris } from '../lib/format';
 
 interface ClientFormProps {
   initial?: Partial<Client>;
@@ -20,13 +21,17 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
+  const idError = validateClientId(clientId);
+  const uriProblems = validateRedirectUris(redirectUris);
+
   const handle = async () => {
+    if (!clientId.trim() || idError || uriProblems.length || busy) return;
     setBusy(true);
     setErr('');
     try {
       await onSubmit({
-        clientId,
-        name: name || clientId,
+        clientId: clientId.trim(),
+        name: name || clientId.trim(),
         enabled: true,
         publicClient,
         protocol: 'openid-connect',
@@ -36,7 +41,7 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
         webOrigins: publicClient ? ['+'] : [],
       });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed');
+      setErr(errorMessage(e, 'Could not save the client.'));
     } finally {
       setBusy(false);
     }
@@ -47,7 +52,8 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
       <h3 style={{ margin: '0 0 16px' }}>{initial ? 'Edit client' : 'Mint OIDC client'}</h3>
       <div className="wizard-field">
         <label htmlFor="cid">Client ID</label>
-        <input id="cid" value={clientId} onChange={(e) => setClientId(e.target.value)} disabled={!!initial?.clientId} />
+        <input id="cid" value={clientId} onChange={(e) => setClientId(e.target.value)} disabled={!!initial?.clientId} aria-invalid={!!idError} aria-describedby="cid-msg" autoFocus />
+        <p id="cid-msg" className={idError ? 'field-error' : 'field-hint'}>{idError || 'Unique within the realm; applications send it as client_id.'}</p>
       </div>
       <div className="wizard-field">
         <label htmlFor="cname">Name</label>
@@ -65,12 +71,19 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
           value={redirectUris}
           onChange={(e) => setRedirectUris(e.target.value)}
           style={{ width: '100%', fontFamily: 'var(--zy-mono)', fontSize: 13 }}
+          aria-invalid={uriProblems.length > 0}
+          aria-describedby="uris-msg"
         />
+        <div id="uris-msg">
+          {uriProblems.length > 0
+            ? uriProblems.map((p) => <p key={p} className="field-error">{p}</p>)
+            : <p className="field-hint">Where the identity server may send users back after sign-in.</p>}
+        </div>
       </div>
-      {err && <p style={{ color: 'var(--zy-danger)', fontSize: 13 }}>{err}</p>}
+      {err && <p className="modal-error" role="alert">{err}</p>}
       <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
-        <button type="button" className="btn btn-primary" disabled={busy || !clientId} onClick={handle}>
+        <button type="button" className="btn btn-primary" disabled={busy || !clientId.trim() || !!idError || uriProblems.length > 0} onClick={handle}>
           {busy ? 'Saving…' : 'Save'}
         </button>
       </div>

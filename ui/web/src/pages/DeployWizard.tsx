@@ -4,7 +4,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
-import { api, type PlaneCapabilities } from '../api/client';
+import { useToast } from '../context/ToastContext';
+import { errorMessage, validateEmail, validateRealmName } from '../lib/format';
+import { api, APIError, type PlaneCapabilities } from '../api/client';
 
 type Audience = 'platform' | 'application' | 'both';
 type Durability = 'dev' | 'staging' | 'production';
@@ -17,7 +19,7 @@ export function DeployWizard() {
   const [routing, setRouting] = useState('gateway');
   const [adminEmail, setAdminEmail] = useState('admin@cloud.internal');
   const [realm, setRealm] = useState('platform');
-  const [toast, setToast] = useState('');
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [caps, setCaps] = useState<PlaneCapabilities | null>(null);
 
@@ -39,9 +41,14 @@ export function DeployWizard() {
         : 'Creates an IdentityPlane CR with the dev profile (single instances).'
     : 'Console cannot create IdentityPlanes — this run bootstraps a realm + haven-console client only. Apply a sample CR or grant create RBAC for full plane deploy.';
 
+  const realmError = validateRealmName(realm, ['master']);
+  const emailError = validateEmail(adminEmail);
+  const hostError = /[\s/:]/.test(hostname.trim()) ? 'Enter a bare hostname such as auth.example.com, without https:// or a path.' : '';
+  const formInvalid = !!(realmError || emailError || hostError);
+
   const handleDeploy = async () => {
+    if (formInvalid) return;
     setBusy(true);
-    setToast('');
     try {
       if (canCreatePlane) {
         const created = await api.createPlane({
@@ -52,16 +59,17 @@ export function DeployWizard() {
           firstRealm: realm,
           audience,
         });
-        setToast(`IdentityPlane ${created.namespace}/${created.name} created`);
+        toast(`IdentityPlane ${created.namespace}/${created.name} created`);
         setTimeout(() => nav('/deck'), 1200);
         return;
       }
 
-      await api.createRealm({
-        realm,
-        displayName: realm,
-        enabled: true,
-      });
+      try {
+        await api.createRealm({ realm, displayName: realm, enabled: true });
+      } catch (e) {
+        // A retry after a half-finished bootstrap: the realm is already there, carry on.
+        if (!(e instanceof APIError && e.status === 409)) throw e;
+      }
       await api.createClient(realm, {
         clientId: 'haven-console',
         name: 'Haven Console',
@@ -86,12 +94,12 @@ export function DeployWizard() {
           emailVerified: true,
         });
       }
-      setToast(
+      toast(
         `Realm "${realm}" bootstrapped — plane CR needs cluster write RBAC or kubectl apply of the sample IdentityPlane`,
       );
       setTimeout(() => nav(`/realms/${encodeURIComponent(realm)}`), 1500);
     } catch (e) {
-      setToast(e instanceof Error ? e.message : 'Deploy failed');
+      toast(errorMessage(e, 'Deploy failed'), 'error');
     } finally {
       setBusy(false);
     }
@@ -189,7 +197,10 @@ export function DeployWizard() {
                     id="hostname"
                     value={hostname}
                     onChange={(e) => setHostname(e.target.value)}
+                    aria-invalid={!!hostError}
+                    aria-describedby="hostname-msg"
                   />
+                  {hostError && <p id="hostname-msg" className="field-error">{hostError}</p>}
                 </div>
                 <div className="wizard-field">
                   <label htmlFor="routing">Routing type</label>
@@ -218,7 +229,10 @@ export function DeployWizard() {
                     type="email"
                     value={adminEmail}
                     onChange={(e) => setAdminEmail(e.target.value)}
+                    aria-invalid={!!emailError}
+                    aria-describedby="email-msg"
                   />
+                  {emailError && <p id="email-msg" className="field-error">{emailError}</p>}
                 </div>
                 <div className="wizard-field">
                   <label htmlFor="realm">First realm</label>
@@ -226,7 +240,12 @@ export function DeployWizard() {
                     id="realm"
                     value={realm}
                     onChange={(e) => setRealm(e.target.value)}
+                    aria-invalid={!!realmError}
+                    aria-describedby="realm-msg"
                   />
+                  <p id="realm-msg" className={realmError ? 'field-error' : 'field-hint'}>
+                    {realmError || 'Lowercase letters, digits, dashes and underscores.'}
+                  </p>
                 </div>
               </div>
             </div>
@@ -295,17 +314,12 @@ export function DeployWizard() {
             className="btn btn-primary"
             style={{ padding: '8px 24px' }}
             onClick={handleDeploy}
-            disabled={busy || !realm || !hostname}
+            disabled={busy || !realm || !hostname || formInvalid}
           >
             {cta}
           </button>
         </footer>
 
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
     </ConsoleLayout>
   );
 }

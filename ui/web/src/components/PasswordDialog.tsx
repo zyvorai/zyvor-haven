@@ -1,7 +1,9 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Modal } from './Modal';
+import { errorMessage } from '../lib/format';
 
 type Props = {
   open: boolean;
@@ -35,7 +37,16 @@ export function PasswordDialog({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
-  if (!open) return null;
+  // Never keep a typed password around after the dialog closes.
+  useEffect(() => {
+    if (!open) {
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirm('');
+      setTemporary(false);
+      setErr('');
+    }
+  }, [open]);
 
   const canSubmit =
     newPassword.length >= 8 &&
@@ -58,35 +69,16 @@ export function PasswordDialog({
       setConfirm('');
       setTemporary(false);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Update failed');
+      setErr(errorMessage(e, 'Could not update the password.'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.55)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 120,
-        padding: 16,
-      }}
-      onClick={onCancel}
-    >
-      <div
-        className="card"
-        style={{ padding: 24, width: '100%', maxWidth: 420 }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 style={{ margin: '0 0 8px' }}>{title}</h3>
-        {subtitle && (
-          <p style={{ margin: '0 0 16px', fontSize: 13, color: 'var(--zy-muted)' }}>{subtitle}</p>
-        )}
+    <Modal open={open} title={title} onClose={onCancel} busy={busy} width={420}>
+      <form onSubmit={(e) => { e.preventDefault(); void handle(); }}>
+        {subtitle && <p className="modal-body">{subtitle}</p>}
         {requireCurrent && (
           <div className="wizard-field">
             <label htmlFor="pw-current">Current password</label>
@@ -103,6 +95,7 @@ export function PasswordDialog({
           <label htmlFor="pw-new">New password</label>
           <input
             id="pw-new"
+            data-autofocus
             type="password"
             autoComplete="new-password"
             value={newPassword}
@@ -144,16 +137,16 @@ export function PasswordDialog({
         {confirm && newPassword !== confirm && (
           <p style={{ color: 'var(--zy-danger)', fontSize: 13 }}>Passwords do not match.</p>
         )}
-        {err && <p style={{ color: 'var(--zy-danger)', fontSize: 13 }}>{err}</p>}
-        <div style={{ display: 'flex', gap: 12, marginTop: 8, justifyContent: 'flex-end' }}>
+        {err && <p className="modal-error" role="alert">{err}</p>}
+        <div className="modal-actions">
           <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="btn btn-primary" disabled={!canSubmit} onClick={handle}>
+          <button type="submit" className="btn btn-primary" disabled={!canSubmit}>
             {busy ? 'Saving…' : confirmLabel}
           </button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

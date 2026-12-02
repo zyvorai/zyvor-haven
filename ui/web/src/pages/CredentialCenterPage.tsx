@@ -6,6 +6,12 @@ import { ConsoleLayout } from '../components/ConsoleLayout';
 import { ConsolePageHeader } from '../components/ConsolePageHeader';
 import { EmptyState, SkeletonBlock } from '../components/graphics/Art';
 import { BarList, Donut } from '../components/graphics/Charts';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { CopyButton } from '../components/CopyButton';
+import { ErrorNotice } from '../components/ErrorNotice';
+import { RelTime } from '../components/RelTime';
+import { useToast } from '../context/ToastContext';
+import { errorMessage } from '../lib/format';
 import { api, type CredentialInventoryItem } from '../api/client';
 
 export function CredentialCenterPage() {
@@ -13,12 +19,16 @@ export function CredentialCenterPage() {
   const [rotationDays, setRotationDays] = useState(90);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
+  const [loadErr, setLoadErr] = useState('');
+  const [confirm, setConfirm] = useState<{ kind: 'rotate' | 'retire'; item: CredentialInventoryItem } | null>(null);
+  const toast = useToast();
   const [loaded, setLoaded] = useState(false);
   const [secret, setSecret] = useState<{ clientId: string; value: string; overlap: boolean; note: string } | null>(null);
 
   const load = useCallback(async () => {
+    setLoadErr('');
     try { const r = await api.listCredentials(); setItems(r.items); setRotationDays(r.rotationDays); }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Failed to load credentials'); }
+    catch (e) { setLoadErr(errorMessage(e, 'Failed to load credentials')); }
     finally { setLoaded(true); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -33,15 +43,16 @@ export function CredentialCenterPage() {
     try {
       const r = await api.rotateCredential(item.realm, item.clientUuid);
       setSecret({ clientId: item.clientId, value: r.secret, overlap: r.overlapAvailable, note: r.note });
+      toast(`Secret rotated for ${item.clientId}`);
       await load();
-    } catch (e) { setMessage(e instanceof Error ? e.message : 'Rotation failed'); }
+    } catch (e) { setMessage(errorMessage(e, 'Rotation failed')); }
     finally { setBusy(''); }
   };
 
   const retire = async (item: CredentialInventoryItem) => {
     setBusy(`retire:${item.clientUuid}`); setMessage('');
-    try { await api.retireCredential(item.realm, item.clientUuid); setMessage(`Previous secret retired for ${item.clientId}.`); await load(); }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Retire failed'); }
+    try { await api.retireCredential(item.realm, item.clientUuid); toast(`Previous secret retired for ${item.clientId}`); await load(); }
+    catch (e) { setMessage(errorMessage(e, 'Retire failed')); }
     finally { setBusy(''); }
   };
 
@@ -92,18 +103,35 @@ export function CredentialCenterPage() {
           </section>
         )}
 
-        {secret && <section className="ops-secret" role="status"><div><div className="ops-kicker">Copy once</div><h2>{secret.clientId}</h2><p>{secret.note}</p></div><div className="ops-secret-value"><code>{secret.value}</code><button className="btn btn-ghost" onClick={() => void navigator.clipboard.writeText(secret.value)}>Copy</button></div></section>}
-        {message && <div className="ops-message" role="status">{message}</div>}
+        {secret && <section className="ops-secret" role="status"><div><div className="ops-kicker">Copy once</div><h2>{secret.clientId}</h2><p>{secret.note}</p></div><div className="ops-secret-value"><code>{secret.value}</code><CopyButton value={secret.value} what="Secret" className="btn btn-ghost" /></div></section>}
+        {loadErr && <ErrorNotice message={loadErr} onRetry={() => void load()} />}
+        {message && <div className="ops-message" role="alert">{message}</div>}
 
         <section className="ops-panel">
           <div className="ops-panel-head"><div><div className="ops-kicker">Inventory</div><h2>Client credentials</h2></div><button className="btn btn-ghost" onClick={() => void load()}>Refresh</button></div>
           <div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>Client</th><th>Realm</th><th>Age</th><th>State</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
             {!loaded && <tr><td colSpan={5}><SkeletonBlock label="Loading credentials" rows={2} /></td></tr>}
-            {items.map((item) => <tr key={`${item.realm}:${item.clientUuid}`}><td><strong>{item.clientId}</strong>{item.serviceAccount && <small>service account</small>}</td><td>{item.realm}</td><td>{item.ageDays == null ? 'Untracked' : `${item.ageDays}d`}</td><td>{item.overlapAvailable ? <span className="ops-pill warn">Overlap</span> : item.rotationDue ? <span className="ops-pill warn">Due</span> : <span className="ops-pill ok">Ready</span>}</td><td className="ops-row-actions"><button className="btn btn-primary" disabled={!!busy} onClick={() => void rotate(item)}>{busy === item.clientUuid ? 'Rotating…' : 'Rotate'}</button>{item.overlapAvailable && <button className="btn btn-ghost" disabled={!!busy} onClick={() => void retire(item)}>{busy === `retire:${item.clientUuid}` ? 'Retiring…' : 'Retire previous'}</button>}</td></tr>)}
+            {items.map((item) => <tr key={`${item.realm}:${item.clientUuid}`}><td><strong>{item.clientId}</strong>{item.serviceAccount && <small>service account</small>}</td><td>{item.realm}</td><td>{item.ageDays == null ? 'Untracked' : <span title={item.lastRotatedAt ? `Rotated ${item.lastRotatedAt}` : undefined}>{item.ageDays}d{item.lastRotatedAt && <small><RelTime value={item.lastRotatedAt} /></small>}</span>}</td><td>{item.overlapAvailable ? <span className="ops-pill warn">Overlap</span> : item.rotationDue ? <span className="ops-pill warn">Due</span> : <span className="ops-pill ok">Ready</span>}</td><td className="ops-row-actions"><button className="btn btn-primary" disabled={!!busy} onClick={() => setConfirm({ kind: 'rotate', item })} aria-label={`Rotate secret for ${item.clientId}`}>{busy === item.clientUuid ? 'Rotating…' : 'Rotate'}</button>{item.overlapAvailable && <button className="btn btn-ghost" disabled={!!busy} onClick={() => setConfirm({ kind: 'retire', item })} aria-label={`Retire previous secret for ${item.clientId}`}>{busy === `retire:${item.clientUuid}` ? 'Retiring…' : 'Retire previous'}</button>}</td></tr>)}
             {loaded && !items.length && <tr><td colSpan={5}><EmptyState compact art="key" title="No confidential clients" body="No confidential clients were found." /></td></tr>}
           </tbody></table></div>
         </section>
       </div></div>
+      <ConfirmDialog
+        open={!!confirm}
+        danger
+        title={confirm?.kind === 'rotate' ? 'Rotate client secret' : 'Retire previous secret'}
+        message={confirm?.kind === 'rotate'
+          ? <p>Generate a new secret for <strong>{confirm.item.clientId}</strong> in <strong>{confirm.item.realm}</strong>. Applications still using the current secret will fail to authenticate unless the identity server keeps it valid during the overlap window. The new secret is shown once.</p>
+          : <p>Stop accepting the previous secret for <strong>{confirm?.item.clientId}</strong>. Any application still using it will be rejected immediately.</p>}
+        confirmLabel={confirm?.kind === 'rotate' ? 'Rotate secret' : 'Retire previous secret'}
+        onCancel={() => setConfirm(null)}
+        onConfirm={async () => {
+          if (!confirm) return;
+          const c = confirm;
+          setConfirm(null);
+          if (c.kind === 'rotate') await rotate(c.item); else await retire(c.item);
+        }}
+      />
     </ConsoleLayout>
   );
 }
