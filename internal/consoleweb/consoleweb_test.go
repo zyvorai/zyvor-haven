@@ -9,8 +9,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func testHandler(ready func(context.Context) error) http.Handler {
@@ -130,5 +133,114 @@ func TestHealthAndReady(t *testing.T) {
 	}
 	if rec := do(testHandler(nil), "POST", "/healthz", nil); rec.Code != 405 {
 		t.Fatalf("POST healthz: %d", rec.Code)
+	}
+}
+
+type fakeClock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (c *fakeClock) now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.t
+}
+
+func (c *fakeClock) advance(d time.Duration) {
+	c.mu.Lock()
+	c.t = c.t.Add(d)
+	c.mu.Unlock()
+}
+
+func readyHandler(ready func(context.Context) error, clk *fakeClock) http.Handler {
+	dist := fstest.MapFS{"index.html": {Data: []byte("x")}}
+	return handler(dist, http.NotFoundHandler(), ready, clk.now)
+}
+
+func TestReadyzConcurrentRequestsShareOneBackendCall(t *testing.T) {
+	clk := &fakeClock{t: time.Unix(1000, 0)}
+	var calls atomic.Int32
+	release := make(chan struct{})
+	h := readyHandler(func(context.Context) error {
+		calls.Add(1)
+		<-release
+		return nil
+	}, clk)
+	const n = 50
+	codes := make(chan int, n)
+	var wg sync.WaitGroup
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- do(h, "GET", "/readyz", nil).Code
+		}()
+	}
+	time.Sleep(100 * time.Millisecond)
+	close(release)
+	wg.Wait()
+	close(codes)
+	for c := range codes {
+		if c != 200 {
+			t.Fatalf("code %d", c)
+		}
+	}
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("backend calls = %d, want 1", got)
+	}
+	// Inside the window: still no new call.
+	clk.advance(2 * time.Second)
+	for i := 0; i < 20; i++ {
+		do(h, "GET", "/readyz", nil)
+	}
+	if got := calls.Load(); got != 1 {
+		t.Fatalf("backend calls inside window = %d, want 1", got)
+	}
+}
+
+func TestReadyzRefreshesAfterExpiryAndCachesDown(t *testing.T) {
+	clk := &fakeClock{t: time.Unix(1000, 0)}
+	var calls atomic.Int32
+	var down atomic.Bool
+	down.Store(true)
+	h := readyHandler(func(context.Context) error {
+		calls.Add(1)
+		if down.Load() {
+			return errors.New("identity backend unreachable")
+		}
+		return nil
+	}, clk)
+	for i := 0; i < 10; i++ {
+		rec := do(h, "GET", "/readyz", nil)
+		if rec.Code != 503 || !strings.Contains(rec.Body.String(), "identity backend unreachable") {
+			t.Fatalf("down: %d %q", rec.Code, rec.Body)
+		}
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("down result not cached: %d calls", calls.Load())
+	}
+	down.Store(false)
+	if rec := do(h, "GET", "/readyz", nil); rec.Code != 503 {
+		t.Fatalf("cached down result expected inside the window, got %d", rec.Code)
+	}
+	clk.advance(ReadyCacheTTL + time.Millisecond)
+	if rec := do(h, "GET", "/readyz", nil); rec.Code != 200 {
+		t.Fatalf("after expiry: %d", rec.Code)
+	}
+	if calls.Load() != 2 {
+		t.Fatalf("calls = %d, want 2", calls.Load())
+	}
+}
+
+func TestReadyzWaiterCanGiveUp(t *testing.T) {
+	clk := &fakeClock{t: time.Unix(1000, 0)}
+	release := make(chan struct{})
+	defer close(release)
+	c := newReadyCache(func(context.Context) error { <-release; return nil }, time.Second, clk.now)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if err := c.check(ctx); err == nil {
+		t.Fatal("expected context error")
 	}
 }

@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- haven-console: the unauthenticated `/readyz` caches its result (3 s, up and down alike) and shares one identity-backend call between concurrent requests, so it can no longer be used to drive one backend `Status` call per request; error strings are unchanged
 - haven-console: every response carries a Content-Security-Policy (self-only, no inline script), `X-Content-Type-Options`, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` and `Permissions-Policy`, plus HSTS when the request is HTTPS (directly or via `X-Forwarded-Proto: https`)
 - haven-console API: an identity-backend 404 or 501 is relayed as 404 or 501 with a clear message instead of 502 (5xx stays 502); unknown `/api/` paths answer a JSON 404
 - haven-console: unauthenticated `/healthz` and `/readyz`; non-GET/HEAD requests to the SPA are 405 and a missing file (for example `/config.json`) is 404 instead of the HTML shell
