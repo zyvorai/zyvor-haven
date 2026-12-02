@@ -6,6 +6,10 @@ import { ConsoleLayout } from '../components/ConsoleLayout';
 import { ConsolePageHeader } from '../components/ConsolePageHeader';
 import { EmptyState, SkeletonBlock } from '../components/graphics/Art';
 import { Donut } from '../components/graphics/Charts';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ErrorNotice } from '../components/ErrorNotice';
+import { useToast } from '../context/ToastContext';
+import { errorMessage } from '../lib/format';
 import { api, type FederationTemplate, type IdentityProvider, type Realm } from '../api/client';
 
 export function FederationHubPage() {
@@ -19,37 +23,45 @@ export function FederationHubPage() {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [loadErr, setLoadErr] = useState('');
+  const [removeTarget, setRemoveTarget] = useState<IdentityProvider | null>(null);
+  const [touched, setTouched] = useState(false);
+  const toast = useToast();
 
   const loadConnections = useCallback(async (r: string) => {
     if (!r) return;
+    setLoadErr('');
     try { setConnections(await api.listFederationConnections(r)); }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Failed to load federation'); }
+    catch (e) { setLoadErr(errorMessage(e, 'Failed to load federation')); }
   }, []);
 
   useEffect(() => {
     void Promise.all([api.federationCatalog(), api.listRealms()]).then(([c, rs]) => {
       setCatalog(c); const filtered = rs.filter((r) => r.realm !== 'master'); setRealms(filtered);
       const active = filtered.some((r) => r.realm === realm) ? realm : (filtered[0]?.realm ?? realm); setRealm(active); void loadConnections(active);
-    }).catch((e) => setMessage(e instanceof Error ? e.message : 'Failed to load federation')).finally(() => setLoaded(true));
+    }).catch((e) => setLoadErr(errorMessage(e, 'Failed to load federation'))).finally(() => setLoaded(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void loadConnections(realm); }, [realm, loadConnections]);
 
   const connectedAliases = useMemo(() => new Set(connections.map((c) => c.alias)), [connections]);
 
-  const choose = (t: FederationTemplate) => { setSelected(t); setAlias(t.id); setValues({}); setMessage(''); };
+  const choose = (t: FederationTemplate) => { setTouched(false); setSelected(t); setAlias(t.id); setValues({}); setMessage(''); };
+  const missing = selected ? selected.fields.filter((f) => f.required && !(values[f.name] ?? '').trim()).map((f) => f.label) : [];
+  const aliasError = alias.trim() ? (/^[A-Za-z0-9_-]+$/.test(alias.trim()) ? (connectedAliases.has(alias.trim()) ? `"${alias.trim()}" is already connected in ${realm}.` : '') : 'Use letters, digits, dashes and underscores.') : 'Alias is required.';
   const connect = async () => {
-    if (!selected) return;
+    setTouched(true);
+    if (!selected || missing.length || aliasError) return;
     setBusy('connect'); setMessage('');
     try {
       await api.createFederationConnection({ realm, template: selected.id, alias, displayName: selected.name, values });
-      setMessage(`${selected.name} connected to ${realm}.`); setSelected(null); await loadConnections(realm);
-    } catch (e) { setMessage(e instanceof Error ? e.message : 'Connection failed'); }
+      toast(`${selected.name} connected to ${realm}`); setSelected(null); await loadConnections(realm);
+    } catch (e) { setMessage(errorMessage(e, 'Connection failed')); }
     finally { setBusy(''); }
   };
   const remove = async (idp: IdentityProvider) => {
     setBusy(idp.alias); setMessage('');
-    try { await api.deleteFederationConnection(realm, idp.alias); setMessage(`${idp.alias} removed.`); await loadConnections(realm); }
-    catch (e) { setMessage(e instanceof Error ? e.message : 'Delete failed'); }
+    try { await api.deleteFederationConnection(realm, idp.alias); toast(`${idp.alias} removed from ${realm}`); await loadConnections(realm); }
+    catch (e) { setMessage(errorMessage(e, 'Delete failed')); }
     finally { setBusy(''); }
   };
 
@@ -64,14 +76,26 @@ export function FederationHubPage() {
         </section>
 
         {selected && <section className="ops-panel ops-form-panel"><div className="ops-panel-head"><div><div className="ops-kicker">New connection</div><h2>{selected.name}</h2></div><button className="btn btn-ghost" onClick={() => setSelected(null)}>Close</button></div>
-          <div className="ops-form-grid"><label>Alias<input value={alias} onChange={(e: ChangeEvent<HTMLInputElement>) => setAlias(e.target.value)} /></label>{selected.fields.map((f) => <label key={f.name}>{f.label}{f.required && ' *'}<input type={f.secret ? 'password' : 'text'} placeholder={f.placeholder} value={values[f.name] ?? ''} onChange={(e: ChangeEvent<HTMLInputElement>) => setValues((v) => ({...v, [f.name]: e.target.value}))} /></label>)}</div>
+          <div className="ops-form-grid"><label>Alias<input value={alias} aria-invalid={touched && !!aliasError} onChange={(e: ChangeEvent<HTMLInputElement>) => setAlias(e.target.value)} />{aliasError && <small className="field-error">{aliasError}</small>}</label>{selected.fields.map((f) => <label key={f.name}>{f.label}{f.required && ' *'}<input type={f.secret ? 'password' : 'text'} autoComplete="off" required={f.required} aria-invalid={touched && !!f.required && !(values[f.name] ?? '').trim()} placeholder={f.placeholder} value={values[f.name] ?? ''} onChange={(e: ChangeEvent<HTMLInputElement>) => setValues((v) => ({...v, [f.name]: e.target.value}))} /></label>)}</div>
           <div className="ops-form-actions"><p>Haven enables trust-email by default and applies secure SAML/OIDC defaults where the provider supports them.</p><button className="btn btn-primary" disabled={busy === 'connect'} onClick={() => void connect()}>{busy === 'connect' ? 'Connecting…' : 'Connect provider'}</button></div>
+          {touched && missing.length > 0 && <p className="field-error" role="alert">Fill in: {missing.join(', ')}.</p>}
         </section>}
 
-        {message && <div className="ops-message" role="status">{message}</div>}
+        {loadErr && <ErrorNotice message={loadErr} onRetry={() => void loadConnections(realm)} />}
+        {message && <div className="ops-message" role="alert">{message}</div>}
 
-        <section className="ops-panel"><div className="ops-panel-head"><div><div className="ops-kicker">Live</div><h2>Connected providers</h2></div>{connections.length > 0 && <div className="ops-panel-chart"><Donut size={64} label="Providers by status" center={`${connections.length}`} parts={[{ label: 'enabled', value: connections.filter((c) => c.enabled).length, tone: 'ok' }, { label: 'disabled', value: connections.filter((c) => !c.enabled).length, tone: 'warn' }]} /></div>}</div><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>Provider</th><th>Type</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{connections.map((idp) => <tr key={idp.alias}><td><strong>{idp.displayName || idp.alias}</strong><small>{idp.alias}</small></td><td>{idp.providerId}</td><td><span className={`ops-pill ${idp.enabled ? 'ok' : 'warn'}`}>{idp.enabled ? 'Enabled' : 'Disabled'}</span></td><td className="ops-row-actions"><button className="btn btn-ghost" disabled={!!busy} onClick={() => void remove(idp)}>{busy === idp.alias ? 'Removing…' : 'Remove'}</button></td></tr>)}{!connections.length && <tr><td colSpan={4}><EmptyState compact art="hub" title="No providers connected" body="No external identity providers connected to this realm." /></td></tr>}</tbody></table></div></section>
+        <section className="ops-panel"><div className="ops-panel-head"><div><div className="ops-kicker">Live</div><h2>Connected providers</h2></div>{connections.length > 0 && <div className="ops-panel-chart"><Donut size={64} label="Providers by status" center={`${connections.length}`} parts={[{ label: 'enabled', value: connections.filter((c) => c.enabled).length, tone: 'ok' }, { label: 'disabled', value: connections.filter((c) => !c.enabled).length, tone: 'warn' }]} /></div>}</div><div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>Provider</th><th>Type</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{connections.map((idp) => <tr key={idp.alias}><td><strong>{idp.displayName || idp.alias}</strong><small>{idp.alias}</small></td><td>{idp.providerId}</td><td><span className={`ops-pill ${idp.enabled ? 'ok' : 'warn'}`}>{idp.enabled ? 'Enabled' : 'Disabled'}</span></td><td className="ops-row-actions"><button className="btn btn-ghost" disabled={!!busy} onClick={() => setRemoveTarget(idp)} aria-label={`Remove ${idp.alias}`}>{busy === idp.alias ? 'Removing…' : 'Remove'}</button></td></tr>)}{!connections.length && <tr><td colSpan={4}><EmptyState compact art="hub" title="No providers connected" body="Pick a provider above to let people in this realm sign in with their existing work accounts." /></td></tr>}</tbody></table></div></section>
       </div></div>
+      <ConfirmDialog
+        open={!!removeTarget}
+        danger
+        title="Remove identity provider"
+        typedName={removeTarget?.alias}
+        message={<p>Remove <strong>{removeTarget?.displayName || removeTarget?.alias}</strong> from realm <strong>{realm}</strong>? Users who sign in through it will no longer be able to, and their federated links are deleted.</p>}
+        confirmLabel="Remove provider"
+        onCancel={() => setRemoveTarget(null)}
+        onConfirm={async () => { const t = removeTarget; setRemoveTarget(null); if (t) await remove(t); }}
+      />
     </ConsoleLayout>
   );
 }

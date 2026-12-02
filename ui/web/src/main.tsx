@@ -12,6 +12,7 @@ import './styles/login.css';
 import './styles/guard.css';
 import './styles/identityops.css';
 import './styles/graphics.css';
+import './styles/ux.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

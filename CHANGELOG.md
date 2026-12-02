@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Console usability pass: an expired session now returns to the sign-in page with a notice and, after signing in, back to the exact page and query you were on; API and network failures show readable messages with a retry instead of raw JSON/HTML; dialogs (create realm, set password, client secret, confirmations) are real modals with focus trap, Escape, focus return, inline validation and disabled-while-submitting; irreversible actions (delete realm, remove identity provider) need the name typed, and secret rotation/retirement and closing an access-review campaign now ask first; tables sort, filter and page and show a next-step empty state; IDs and secrets have copy buttons; times show relative with the exact time on hover; toasts confirm actions; skip link, focus-to-content and page titles on navigation; form validation for realm names, redirect URIs, emails, passwords and server URLs. Adds vitest unit tests
 - Go 1.27.1, controller-runtime v0.25.2, current golang.org/x, Prometheus, zap and OpenAPI modules (Kubernetes libraries stay on v0.37.1, the latest stable)
 - Operators: CloudNativePG 1.30.1, Keycloak Operator/server 26.8.0, cert-manager v1.21.2; PostgreSQL image 16.15
 - Images: golang 1.27.1-alpine, node 24 LTS, nginx 1.30.5-alpine, distroless static-debian13, all pinned by digest

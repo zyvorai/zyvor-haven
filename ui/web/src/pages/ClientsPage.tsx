@@ -5,8 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
 import { ConsolePageHeader } from '../components/ConsolePageHeader';
-import { Art, SkeletonBlock } from '../components/graphics/Art';
+import { SkeletonBlock } from '../components/graphics/Art';
 import { DataTable } from '../components/DataTable';
+import { CopyButton } from '../components/CopyButton';
+import { ErrorNotice } from '../components/ErrorNotice';
+import { useToast } from '../context/ToastContext';
+import { errorMessage } from '../lib/format';
 import { api, type Client, type Realm } from '../api/client';
 import { platformCatalog, toCreateBody } from '../data/platformClients';
 
@@ -19,7 +23,7 @@ export function ClientsPage() {
   const [realm, setRealm] = useState('platform');
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
-  const [toast, setToast] = useState('');
+  const toast = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [secretOnce, setSecretOnce] = useState<{ clientId: string; secret: string } | null>(null);
 
@@ -33,7 +37,7 @@ export function ClientsPage() {
         setRealm(rs[0].realm);
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed to load clients');
+      setErr(errorMessage(e, 'Failed to load clients'));
     } finally {
       setLoading(false);
     }
@@ -52,7 +56,6 @@ export function ClientsPage() {
     const tmpl = platformCatalog.find((t) => t.id === clientId);
     if (!tmpl) return;
     setBusyId(clientId);
-    setToast('');
     setSecretOnce(null);
     try {
       await api.createClient(realm, toCreateBody(tmpl));
@@ -62,14 +65,14 @@ export function ClientsPage() {
         const sec = await api.getClientSecret(realm, created.id);
         if (sec.value) setSecretOnce({ clientId, secret: sec.value });
       }
-      setToast(`Minted ${clientId} in realm ${realm}`);
+      toast(`Minted ${clientId} in realm ${realm}`);
       if (catalogFocus === clientId) {
         const next = new URLSearchParams(searchParams);
         next.delete('catalog');
         setSearchParams(next, { replace: true });
       }
     } catch (e) {
-      setToast(e instanceof Error ? e.message : 'Mint failed');
+      toast(errorMessage(e, 'Mint failed'), 'error');
     } finally {
       setBusyId(null);
     }
@@ -149,17 +152,12 @@ export function ClientsPage() {
               {secretOnce && (
                 <div className="catalog-secret" role="status">
                   Client secret for <strong>{secretOnce.clientId}</strong> (copy once):{' '}
-                  <code>{secretOnce.secret}</code>
+                  <code>{secretOnce.secret}</code> <CopyButton value={secretOnce.secret} what="Client secret" />
                 </div>
               )}
             </section>
 
-          {err && (
-            <div className="inline-error" role="alert">
-              <Art name="offline" size={84} />
-              <p>{err}</p>
-            </div>
-          )}
+          {err && <ErrorNotice title="Could not load clients" message={err} onRetry={() => void reload()} />}
           {loading ? (
             <SkeletonBlock card label="Loading clients…" rows={3} />
           ) : (
@@ -167,10 +165,13 @@ export function ClientsPage() {
               rows={clients.filter((c) => !c.clientId.startsWith('account') && c.clientId !== 'broker' && c.clientId !== 'realm-management')}
               keyField={(c) => `${c.realm}-${c.id ?? c.clientId}`}
               empty="No clients yet"
+              emptyBody="Mint a platform client from the catalog above, or create one inside a realm."
+              label="Clients"
               columns={[
                 {
                   key: 'clientId',
                   label: 'Client ID',
+                  value: (c) => c.clientId,
                   render: (c) =>
                     c.realm ? (
                       <Link
@@ -188,11 +189,13 @@ export function ClientsPage() {
                 {
                   key: 'type',
                   label: 'Type',
+                  value: (c) => (c.publicClient ? 'Public' : 'Confidential'),
                   render: (c) => (c.publicClient ? 'Public' : 'Confidential'),
                 },
                 {
                   key: 'enabled',
                   label: 'Status',
+                  value: (c) => (c.enabled ? 'Enabled' : 'Disabled'),
                   render: (c) => (
                     <span style={{ color: c.enabled ? 'var(--zy-ok)' : 'var(--zy-muted)' }}>
                       {c.enabled ? 'Enabled' : 'Disabled'}
@@ -204,11 +207,6 @@ export function ClientsPage() {
           )}
           </div>
         </div>
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
     </ConsoleLayout>
   );
 }

@@ -27,7 +27,7 @@ function readLoginDest() {
 }
 
 export function LoginPage() {
-  const { user, ready, signIn, defaultUsername, labHint, oidcLoginUrl } = useAuth();
+  const { user, ready, signIn, defaultUsername, labHint, oidcLoginUrl, expired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from || '/deck';
@@ -58,10 +58,10 @@ export function LoginPage() {
     if (pending || !username || !password) return;
     setPending(true);
     setErr('');
-    const ok = await signIn(username, password);
+    const failure = await signIn(username, password);
     setPending(false);
-    if (ok) navigate(from, { replace: true });
-    else setErr('Sign in failed — check username and password.');
+    if (!failure) navigate(from, { replace: true });
+    else setErr(failure);
   };
 
   return (
@@ -148,6 +148,12 @@ export function LoginPage() {
             Use single sign-on, console credentials, or an identity server admin account.
           </p>
 
+          {expired && (
+            <div className="login-expired" role="status">
+              Your session expired. Sign in again and you will return to the page you were on.
+            </div>
+          )}
+
           {labHint && (
             <div className="login-lab-banner" role="status">
               <span className="login-lab-banner-label">Lab / test</span>
@@ -213,7 +219,7 @@ export function LoginPage() {
                 placeholder="••••••••"
               />
             </label>
-            {err && <p className="login-error">{err}</p>}
+            {err && <p className="login-error" role="alert">{err}</p>}
             <button
               type="submit"
               className="btn btn-primary login-submit"

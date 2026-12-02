@@ -8,6 +8,8 @@ import { ConsolePageHeader } from '../components/ConsolePageHeader';
 import { PasswordDialog } from '../components/PasswordDialog';
 import { useTheme, type ThemeMode } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { errorMessage, validateServerUrl } from '../lib/format';
 import { api, type IdentityServerStatus } from '../api/client';
 
 // Lab identity server default URL.
@@ -20,6 +22,7 @@ function labIdentityServerURL(): string {
 export function SettingsPage() {
   const { mode, setMode } = useTheme();
   const { user } = useAuth();
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [adminUrl, setAdminUrl] = useState('');
   const [identityServerUrl, setIdentityServerUrl] = useState('');
@@ -32,6 +35,7 @@ export function SettingsPage() {
   const [pwMode, setPwMode] = useState<'console' | 'identity-server' | null>(null);
 
   const labURL = useMemo(() => labIdentityServerURL(), []);
+  const urlError = validateServerUrl(identityServerUrl);
   const focusIdentityServer = searchParams.get('focus') === 'identity-server';
 
   useEffect(() => {
@@ -40,7 +44,7 @@ export function SettingsPage() {
       setIdentityServerUrl(url);
       setAdminUser(c.adminUser || 'admin');
       if (url) setAdminUrl(`${url.replace(/\/$/, '')}/admin`);
-    });
+    }).catch((e) => setErr(errorMessage(e, 'Could not load the saved identity server settings.')));
     api.identityServerStatus().then(setStatus).catch(() => setStatus(null));
   }, [labURL]);
 
@@ -76,13 +80,14 @@ export function SettingsPage() {
       setAdminUrl(`${identityServerUrl.replace(/\/$/, '')}/admin`);
       setPassword('');
       setMsg(`Connected — identity server ${st.version ?? ''} · ${st.realmCount} realm(s)`);
+      toast('Identity server connected');
       if (focusIdentityServer) {
         const next = new URLSearchParams(searchParams);
         next.delete('focus');
         setSearchParams(next, { replace: true });
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Connection failed');
+      setErr(errorMessage(e, 'Connection failed. Check the URL and credentials.'));
       setStatus(null);
     } finally {
       setBusy(false);
@@ -186,7 +191,10 @@ export function SettingsPage() {
                 onChange={(e) => setIdentityServerUrl(e.target.value)}
                 placeholder={labURL}
                 autoFocus={focusIdentityServer}
+                aria-invalid={!!urlError}
+                aria-describedby="server-url-msg"
               />
+              {urlError && <p id="server-url-msg" className="field-error">{urlError}</p>}
               <span className="settings-field-hint">
                 Examples: <code>{labURL}</code> · <code>http://haven-idp.identity.svc:8080</code>
               </span>
@@ -215,7 +223,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 className="btn btn-primary"
-                disabled={busy || !identityServerUrl || !password}
+                disabled={busy || !identityServerUrl || !!urlError || !password}
                 onClick={connect}
               >
                 {busy ? 'Connecting…' : 'Test & connect'}
@@ -225,8 +233,8 @@ export function SettingsPage() {
               </button>
             </div>
 
-            {err && <p className="settings-err">{err}</p>}
-            {msg && <p className="settings-ok">{msg}</p>}
+            {err && <p className="settings-err" role="alert">{err}</p>}
+            {msg && <p className="settings-ok" role="status">{msg}</p>}
           </section>
 
           <section className="card settings-card">
@@ -263,7 +271,7 @@ export function SettingsPage() {
         onSubmit={async ({ currentPassword, newPassword }) => {
           const res = await api.changeConsolePassword(currentPassword!, newPassword);
           setPwMode(null);
-          setMsg(res.note ?? 'Console password updated.');
+          toast(res.note ?? 'Console password updated.');
         }}
       />
 
@@ -277,7 +285,7 @@ export function SettingsPage() {
         onSubmit={async ({ currentPassword, newPassword }) => {
           const res = await api.changeIdentityServerAdminPassword(currentPassword!, newPassword);
           setPwMode(null);
-          setMsg(res.note ?? 'Identity server admin password updated.');
+          toast(res.note ?? 'Identity server admin password updated.');
         }}
       />
     </ConsoleLayout>

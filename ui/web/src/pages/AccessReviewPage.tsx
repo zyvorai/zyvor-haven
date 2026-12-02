@@ -6,6 +6,10 @@ import { ConsoleLayout } from '../components/ConsoleLayout';
 import { ConsolePageHeader } from '../components/ConsolePageHeader';
 import { EmptyState } from '../components/graphics/Art';
 import { Donut, StackBar } from '../components/graphics/Charts';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { ErrorNotice } from '../components/ErrorNotice';
+import { useToast } from '../context/ToastContext';
+import { errorMessage } from '../lib/format';
 import { api, type AccessReviewReport, type AccessReviewCampaignView } from '../api/client';
 
 const riskClass = (risk: string) => (risk === 'high' ? 'warn' : risk === 'medium' ? 'warn' : 'ok');
@@ -18,24 +22,30 @@ export function AccessReviewPage() {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
+  const [loadErr, setLoadErr] = useState('');
+  const [closing, setClosing] = useState(false);
+  const toast = useToast();
 
-  useEffect(() => {
-    api.listRealms().then((r) => { const names = r.map((x) => x.realm); setRealms(names); if (names.length) setRealm(names[0]); })
-      .catch((e) => setMessage(e instanceof Error ? e.message : 'Failed to load realms'));
+  const loadRealms = useCallback(() => {
+    setLoadErr('');
+    api.listRealms().then((r) => { const names = r.map((x) => x.realm); setRealms(names); if (names.length) setRealm((cur) => cur || names[0]); })
+      .catch((e) => setLoadErr(errorMessage(e, 'Failed to load realms')));
   }, []);
+  useEffect(loadRealms, [loadRealms]);
 
   const run = useCallback(async (label: string, fn: () => Promise<void>) => {
     setBusy(label); setMessage('');
-    try { await fn(); } catch (e) { setMessage(e instanceof Error ? e.message : 'Request failed'); } finally { setBusy(''); }
+    try { await fn(); } catch (e) { setMessage(errorMessage(e, 'Request failed')); } finally { setBusy(''); }
   }, []);
 
   const analyse = () => run('analyse', async () => { setReport(await api.accessReviewReport(realm)); setCampaign(null); });
-  const start = () => run('start', async () => { setCampaign(await api.createAccessReviewCampaign(realm)); });
+  const start = () => run('start', async () => { setCampaign(await api.createAccessReviewCampaign(realm)); toast(`Campaign started for ${realm}`); });
   const decide = (username: string, action: string) => run(`${username}:${action}`, async () => {
     if (!campaign) return;
     setCampaign(await api.decideAccessReview(campaign.campaign.id, username, action, notes[username] ?? ''));
+    toast(`${username}: ${action === 'certify' ? 'certified' : action === 'revoke' ? 'marked for revocation' : 'deferred'}`);
   });
-  const close = () => run('close', async () => { if (campaign) setCampaign(await api.closeAccessReview(campaign.campaign.id)); });
+  const close = () => run('close', async () => { if (campaign) { setCampaign(await api.closeAccessReview(campaign.campaign.id)); toast('Campaign closed'); } });
 
   const open = campaign?.campaign.status === 'open';
 
@@ -53,9 +63,10 @@ export function AccessReviewPage() {
             </div></div>
         </section>
 
-        {message && <div className="ops-message" role="status">{message}</div>}
+        {loadErr && <ErrorNotice message={loadErr} onRetry={loadRealms} />}
+        {message && <div className="ops-message" role="alert">{message}</div>}
 
-        {!report && !campaign && !message && (
+        {!report && !campaign && !message && !loadErr && (
           <section className="ops-panel">
             <EmptyState art="people" title="Ready to review" body="Choose a realm, then analyse it to see privileged and stale accounts, or start a recertification campaign." />
           </section>
@@ -109,7 +120,7 @@ export function AccessReviewPage() {
         {campaign && <section className="ops-panel">
           <div className="ops-panel-head"><div><div className="ops-kicker">Campaign {campaign.campaign.id} · {campaign.campaign.status}</div>
             <h2>{campaign.progress.Certified} certified, {campaign.progress.Revoked} to revoke, {campaign.progress.Pending + campaign.progress.Deferred} open</h2></div>
-            {open && <button className="btn btn-primary" disabled={!!busy} onClick={() => void close()}>Close campaign</button>}</div>
+            {open && <button className="btn btn-primary" disabled={!!busy} onClick={() => setClosing(true)}>Close campaign</button>}</div>
           <div className="ops-table-wrap"><table className="ops-table"><thead><tr><th>User</th><th>Risk</th><th>Decision</th><th>Note</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
             {campaign.campaign.items.map((it) => <tr key={it.username}>
               <td><strong>{it.username}</strong><small>{(it.flags ?? []).join(', ')}</small></td>
@@ -117,14 +128,23 @@ export function AccessReviewPage() {
               <td>{it.decision ? `${it.decision.action} by ${it.decision.reviewer}` : 'pending'}</td>
               <td>{open ? <input maxLength={500} value={notes[it.username] ?? ''} onChange={(e) => setNotes({ ...notes, [it.username]: e.target.value })} aria-label={`Note for ${it.username}`} /> : it.decision?.note}</td>
               <td className="ops-row-actions">{open && <>
-                <button className="btn btn-ghost" disabled={!!busy} onClick={() => void decide(it.username, 'certify')}>Certify</button>
-                <button className="btn btn-ghost" disabled={!!busy} onClick={() => void decide(it.username, 'revoke')}>Revoke</button>
-                <button className="btn btn-ghost" disabled={!!busy} onClick={() => void decide(it.username, 'defer')}>Defer</button></>}</td>
+                <button className="btn btn-ghost" disabled={!!busy} aria-label={`Certify ${it.username}`} onClick={() => void decide(it.username, 'certify')}>Certify</button>
+                <button className="btn btn-ghost" disabled={!!busy} aria-label={`Revoke ${it.username}`} onClick={() => void decide(it.username, 'revoke')}>Revoke</button>
+                <button className="btn btn-ghost" disabled={!!busy} aria-label={`Defer ${it.username}`} onClick={() => void decide(it.username, 'defer')}>Defer</button></>}</td>
             </tr>)}
           </tbody></table></div>
           {!!campaign.revokeWorkItems.length && <p className="ops-note">Revocation work items for an administrator: {campaign.revokeWorkItems.join(', ')}</p>}
         </section>}
       </div></div>
+      <ConfirmDialog
+        open={closing}
+        title="Close campaign"
+        danger
+        message={<p>Closing the campaign freezes every decision. Items still pending or deferred ({campaign ? campaign.progress.Pending + campaign.progress.Deferred : 0}) stay unreviewed and no more decisions can be recorded. This cannot be reopened.</p>}
+        confirmLabel="Close campaign"
+        onCancel={() => setClosing(false)}
+        onConfirm={async () => { setClosing(false); await close(); }}
+      />
     </ConsoleLayout>
   );
 }

@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ZyvorLogo } from './ZyvorLogo';
 
@@ -20,6 +21,15 @@ const mobileLinks = [
 
 export function ConsoleMobileNav() {
   const { pathname } = useLocation();
+  const pills = useRef<HTMLDivElement>(null);
+
+  // The pill row scrolls sideways on phones: keep the current page in view.
+  useEffect(() => {
+    const el = pills.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (el && pills.current) {
+      pills.current.scrollLeft = Math.max(0, el.offsetLeft - pills.current.clientWidth / 2 + el.offsetWidth / 2);
+    }
+  }, [pathname]);
 
   return (
     <nav className="console-mobile-nav" aria-label="Console navigation">
@@ -29,11 +39,12 @@ export function ConsoleMobileNav() {
         </a>
         <span className="console-mobile-brand-name">Haven</span>
       </div>
-      <div className="console-mobile-pills">
+      <div className="console-mobile-pills" ref={pills}>
         {mobileLinks.map((item) => (
           <Link
             key={item.path}
             to={item.path}
+            aria-current={pathname === item.path || pathname.startsWith(item.path + '/') ? 'page' : undefined}
             className={`console-mobile-pill ${
               pathname === item.path || pathname.startsWith(item.path + '/')
                 ? 'active'

@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import type { User } from '../api/client';
+import { errorMessage, validateEmail, validatePassword } from '../lib/format';
 
 interface UserFormProps {
   onSubmit: (user: User, password?: string) => Promise<void>;
@@ -16,21 +17,25 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
+  const emailError = validateEmail(email);
+  const pwError = validatePassword(password);
+
   const handle = async () => {
+    if (!username.trim() || emailError || pwError || busy) return;
     setBusy(true);
     setErr('');
     try {
       await onSubmit(
         {
-          username,
-          email,
+          username: username.trim(),
+          email: email.trim(),
           enabled: true,
           emailVerified: true,
         },
         password || undefined,
       );
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Failed');
+      setErr(errorMessage(e, 'Could not create the user.'));
     } finally {
       setBusy(false);
     }
@@ -41,20 +46,22 @@ export function UserForm({ onSubmit, onCancel }: UserFormProps) {
       <h3 style={{ margin: '0 0 16px' }}>Invite user</h3>
       <div className="wizard-field">
         <label htmlFor="uname">Username</label>
-        <input id="uname" value={username} onChange={(e) => setUsername(e.target.value)} />
+        <input id="uname" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" autoFocus />
       </div>
       <div className="wizard-field">
         <label htmlFor="uemail">Email</label>
-        <input id="uemail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input id="uemail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!emailError} aria-describedby="uemail-msg" />
+        {emailError && <p id="uemail-msg" className="field-error">{emailError}</p>}
       </div>
       <div className="wizard-field">
         <label htmlFor="upw">Temporary password (optional)</label>
-        <input id="upw" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input id="upw" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!pwError} aria-describedby="upw-msg" />
+        <p id="upw-msg" className={pwError ? 'field-error' : 'field-hint'}>{pwError || 'The user must change it at first sign-in.'}</p>
       </div>
-      {err && <p style={{ color: 'var(--zy-danger)', fontSize: 13 }}>{err}</p>}
+      {err && <p className="modal-error" role="alert">{err}</p>}
       <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
         <button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button>
-        <button type="button" className="btn btn-primary" disabled={busy || !username} onClick={handle}>
+        <button type="button" className="btn btn-primary" disabled={busy || !username.trim() || !!emailError || !!pwError} onClick={handle}>
           {busy ? 'Creating…' : 'Create'}
         </button>
       </div>

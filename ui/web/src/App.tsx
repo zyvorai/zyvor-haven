@@ -4,6 +4,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import { RequireAuth } from './components/RequireAuth';
 import { Landing } from './pages/Landing';
 import { LoginPage } from './pages/LoginPage';
@@ -29,6 +30,7 @@ function Console({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <BrowserRouter>
+      <ToastProvider>
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -49,6 +51,7 @@ export function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

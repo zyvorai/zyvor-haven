@@ -10,7 +10,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, getToken, setToken } from '../api/client';
+import { errorMessage } from '../lib/format';
+import { api, getToken, setToken, SESSION_EXPIRED_EVENT } from '../api/client';
 
 export type AuthUser = {
   name: string;
@@ -25,7 +26,10 @@ type AuthContextValue = {
   defaultUsername: string;
   labHint: string | null;
   oidcLoginUrl: string | null;
-  signIn: (username: string, password: string) => Promise<boolean>;
+  /** True when the last sign-out was caused by an expired session (shown on the sign-in page). */
+  expired: boolean;
+  /** Resolves to null on success, otherwise a message to show the operator. */
+  signIn: (username: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
 };
 
@@ -60,6 +64,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [defaultUsername, setDefaultUsername] = useState('admin');
   const [labHint, setLabHint] = useState<string | null>(null);
   const [oidcLoginUrl, setOidcLoginUrl] = useState<string | null>(null);
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    const onExpired = () => {
+      setExpired(true);
+      setUser(null);
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
 
   const loadSession = useCallback(async () => {
     if (!getToken()) {
@@ -103,17 +117,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const res = await api.authLogin(username, password);
         setToken(res.token);
+        setExpired(false);
         setUser({
           name: res.user,
           role: res.role,
           auth: res.auth,
           initials: initials(res.user),
         });
-        return true;
-      } catch {
+        return null;
+      } catch (e) {
         setToken(null);
         setUser(null);
-        return false;
+        const status = (e as { status?: number }).status;
+        if (status === 401 || status === 400) return 'Sign in failed. Check your username and password.';
+        if (status === 429) return 'Too many sign-in attempts. Wait a minute and try again.';
+        return errorMessage(e, 'Sign in failed. Try again.');
       }
     },
     [],
@@ -130,8 +148,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, ready, defaultUsername, labHint, oidcLoginUrl, signIn, signOut }),
-    [user, ready, defaultUsername, labHint, oidcLoginUrl, signIn, signOut],
+    () => ({ user, ready, defaultUsername, labHint, oidcLoginUrl, expired, signIn, signOut }),
+    [user, ready, defaultUsername, labHint, oidcLoginUrl, expired, signIn, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

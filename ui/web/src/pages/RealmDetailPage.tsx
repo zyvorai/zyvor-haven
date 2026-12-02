@@ -4,12 +4,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
+import { SkeletonBlock } from '../components/graphics/Art';
 import { RealmTabs, type RealmTab } from '../components/RealmTabs';
 import { DataTable } from '../components/DataTable';
 import { ClientForm } from '../components/ClientForm';
 import { UserForm } from '../components/UserForm';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PasswordDialog } from '../components/PasswordDialog';
+import { Modal } from '../components/Modal';
+import { CopyButton, IdChip } from '../components/CopyButton';
+import { ErrorNotice } from '../components/ErrorNotice';
+import { RelTime } from '../components/RelTime';
+import { useToast } from '../context/ToastContext';
+import { errorMessage } from '../lib/format';
 import {
   api,
   type AdminEvent,
@@ -36,10 +43,12 @@ export function RealmDetailPage() {
   const [secret, setSecret] = useState<{ clientId: string; value: string } | null>(null);
   const [regenClient, setRegenClient] = useState<Client | null>(null);
   const [pwUser, setPwUser] = useState<User | null>(null);
-  const [pwToast, setPwToast] = useState('');
+  const [loading, setLoading] = useState(true);
+  const toast = useToast();
 
   const load = useCallback(async () => {
     setErr('');
+    setLoading(true);
     try {
       setDetail(await api.getRealm(realm));
       if (tab === 'clients') setClients(await api.listClients(realm));
@@ -48,7 +57,9 @@ export function RealmDetailPage() {
       if (tab === 'idps') setIdps(await api.listIdentityProviders(realm));
       if (tab === 'events') setEvents(await api.listEvents(realm));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Load failed');
+      setErr(errorMessage(e, 'Could not load this realm'));
+    } finally {
+      setLoading(false);
     }
   }, [realm, tab]);
 
@@ -56,16 +67,14 @@ export function RealmDetailPage() {
     load();
   }, [load]);
 
-  useEffect(() => {
-    if (!pwToast) return;
-    const timer = window.setTimeout(() => setPwToast(''), 2800);
-    return () => window.clearTimeout(timer);
-  }, [pwToast]);
-
   const showSecret = async (c: Client) => {
     if (!c.id || c.publicClient) return;
-    const sec = await api.getClientSecret(realm, c.id);
-    setSecret({ clientId: c.clientId, value: sec.value });
+    try {
+      const sec = await api.getClientSecret(realm, c.id);
+      setSecret({ clientId: c.clientId, value: sec.value });
+    } catch (e) {
+      toast(errorMessage(e, 'Could not read the client secret'), 'error');
+    }
   };
 
   const doRegen = async () => {
@@ -73,6 +82,7 @@ export function RealmDetailPage() {
     const sec = await api.regenerateClientSecret(realm, regenClient.id);
     setRegenClient(null);
     setSecret({ clientId: regenClient.clientId, value: sec.value });
+    toast(`New secret generated for ${regenClient.clientId}`);
     load();
   };
 
@@ -87,8 +97,9 @@ export function RealmDetailPage() {
               <h1 className="console-page-title">{realm}</h1>
             </div>
           <RealmTabs active={tab} />
-          {err && <p style={{ color: 'var(--zy-danger)' }}>{err}</p>}
-          {pwToast && <p style={{ color: 'var(--zy-ok)' }}>{pwToast}</p>}
+          {err && <ErrorNotice title={`Could not load ${realm}`} message={err} onRetry={() => void load()} />}
+
+          {tab === 'overview' && loading && !detail && !err && <SkeletonBlock card label="Loading realm" rows={3} />}
 
           {tab === 'overview' && detail && (
             <div className="card" style={{ padding: 20 }}>
@@ -100,7 +111,7 @@ export function RealmDetailPage() {
                   {detail.enabled ? 'Yes' : 'No'}
                 </dd>
                 <dt style={{ color: 'var(--zy-muted)' }}>Realm ID</dt>
-                <dd style={{ margin: 0, fontFamily: 'var(--zy-mono)', fontSize: 12 }}>{detail.id}</dd>
+                <dd style={{ margin: 0, fontFamily: 'var(--zy-mono)', fontSize: 12 }}>{detail.id ? <IdChip value={detail.id} head={12} what="Realm ID" /> : '—'}</dd>
               </dl>
             </div>
           )}
@@ -119,6 +130,7 @@ export function RealmDetailPage() {
                     onSubmit={async (c) => {
                       await api.createClient(realm, c);
                       setShowClientForm(false);
+                      toast(`Client ${c.clientId} created`);
                       load();
                     }}
                   />
@@ -127,8 +139,16 @@ export function RealmDetailPage() {
               <DataTable
                 rows={clients.filter((c) => !c.clientId.startsWith('account') && c.clientId !== 'broker')}
                 keyField={(c) => c.id ?? c.clientId}
+                loading={loading && clients.length === 0 && !err}
+                loadingLabel="Loading clients"
+                label="Clients"
+                empty="No clients in this realm"
+                emptyBody="Mint a client so an application can sign users in through this realm."
+                emptyAction={<button type="button" className="btn btn-primary" onClick={() => setShowClientForm(true)}>+ Mint client</button>}
                 columns={[
-                  { key: 'clientId', label: 'Client ID' },
+                  { key: 'clientId', label: 'Client ID', render: (c) => (
+                    <span className="id-chip"><span>{c.clientId}</span><CopyButton value={c.clientId} what="Client ID" /></span>
+                  ) },
                   { key: 'name', label: 'Name' },
                   {
                     key: 'type',
@@ -142,10 +162,10 @@ export function RealmDetailPage() {
                       <span style={{ display: 'flex', gap: 8 }}>
                         {!c.publicClient && c.id && (
                           <>
-                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} onClick={() => showSecret(c)}>
+                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} aria-label={`Show secret for ${c.clientId}`} onClick={() => void showSecret(c)}>
                               Secret
                             </button>
-                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} onClick={() => setRegenClient(c)}>
+                            <button type="button" className="btn btn-ghost" style={{ fontSize: 12 }} aria-label={`Regenerate secret for ${c.clientId}`} onClick={() => setRegenClient(c)}>
                               Rotate
                             </button>
                           </>
@@ -172,6 +192,7 @@ export function RealmDetailPage() {
                     onSubmit={async (u, pw) => {
                       await api.createUser(realm, u);
                       setShowUserForm(false);
+                      toast(`User ${u.username} created`);
                       load();
                       if (pw && u.username) {
                         const list = await api.listUsers(realm, u.username);
@@ -185,6 +206,12 @@ export function RealmDetailPage() {
               <DataTable
                 rows={users}
                 keyField={(u) => u.id ?? u.username}
+                loading={loading && users.length === 0 && !err}
+                loadingLabel="Loading users"
+                label="Users"
+                empty="No users in this realm"
+                emptyBody="Invite the first user, optionally with a temporary password."
+                emptyAction={<button type="button" className="btn btn-primary" onClick={() => setShowUserForm(true)}>+ Invite user</button>}
                 columns={[
                   { key: 'username', label: 'Username' },
                   { key: 'email', label: 'Email' },
@@ -206,6 +233,7 @@ export function RealmDetailPage() {
                           type="button"
                           className="btn btn-ghost"
                           style={{ fontSize: 12 }}
+                          aria-label={`Set password for ${u.username}`}
                           onClick={() => setPwUser(u)}
                         >
                           Set password
@@ -221,6 +249,11 @@ export function RealmDetailPage() {
             <DataTable
               rows={roles}
               keyField={(r) => r.id ?? r.name}
+              loading={loading && roles.length === 0 && !err}
+              loadingLabel="Loading roles"
+              label="Roles"
+              empty="No roles defined"
+              emptyBody="Realm roles appear here once they are created in the identity server."
               columns={[
                 { key: 'name', label: 'Role' },
                 { key: 'description', label: 'Description' },
@@ -232,6 +265,11 @@ export function RealmDetailPage() {
             <DataTable
               rows={idps}
               keyField={(i) => i.alias}
+              loading={loading && idps.length === 0 && !err}
+              loadingLabel="Loading identity providers"
+              label="Identity providers"
+              emptyBody="Connect Microsoft Entra ID, Google, GitHub or SAML from the Federation Hub."
+              emptyAction={<Link to="/federation" className="btn btn-primary">Open Federation Hub</Link>}
               empty="No identity providers configured"
               columns={[
                 { key: 'alias', label: 'Alias' },
@@ -249,12 +287,16 @@ export function RealmDetailPage() {
             <DataTable
               rows={events}
               keyField={(e) => `${e.time}-${e.resourcePath ?? ''}`}
+              loading={loading && events.length === 0 && !err}
+              loadingLabel="Loading events"
+              label="Admin events"
               empty="No admin events"
+              emptyBody="Admin events appear when someone changes this realm and admin-event recording is on."
               columns={[
                 {
                   key: 'time',
                   label: 'Time',
-                  render: (e) => new Date(e.time).toLocaleString(),
+                  render: (e) => <RelTime value={e.time} />,
                 },
                 { key: 'operationType', label: 'Operation' },
                 { key: 'resourceType', label: 'Resource' },
@@ -265,46 +307,14 @@ export function RealmDetailPage() {
           </div>
         </div>
 
-      {secret && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.6)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 100,
-          }}
-          onClick={() => setSecret(null)}
-        >
-          <div className="card" style={{ padding: 24, maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Client secret — {secret.clientId}</h3>
-            <p style={{ fontSize: 13, color: 'var(--zy-muted)' }}>Copy now. This value may not be shown again.</p>
-            <code
-              style={{
-                display: 'block',
-                padding: 12,
-                background: 'var(--zy-surface-2)',
-                borderRadius: 8,
-                fontFamily: 'var(--zy-mono)',
-                fontSize: 13,
-                wordBreak: 'break-all',
-              }}
-            >
-              {secret.value}
-            </code>
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ marginTop: 16 }}
-              onClick={() => navigator.clipboard.writeText(secret.value)}
-            >
-              Copy
-            </button>
-          </div>
+      <Modal open={!!secret} title={`Client secret: ${secret?.clientId ?? ''}`} onClose={() => setSecret(null)} width={480}>
+        <p className="modal-body">Copy it now and store it in your secret manager. Anyone with this value can act as the client.</p>
+        <code className="secret-value">{secret?.value}</code>
+        <div className="modal-actions">
+          <button type="button" className="btn btn-ghost" onClick={() => setSecret(null)}>Close</button>
+          {secret && <CopyButton value={secret.value} what="Client secret" className="btn btn-primary" />}
         </div>
-      )}
+      </Modal>
 
       <ConfirmDialog
         open={!!regenClient}
@@ -327,7 +337,7 @@ export function RealmDetailPage() {
           if (!pwUser?.id) return;
           await api.resetPassword(realm, pwUser.id, newPassword, temporary);
           setPwUser(null);
-          setPwToast(`Password updated for ${pwUser.username}`);
+          toast(`Password updated for ${pwUser.username}`);
         }}
       />
     </ConsoleLayout>
