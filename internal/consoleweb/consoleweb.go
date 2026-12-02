@@ -12,8 +12,73 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"sync"
 	"time"
 )
+
+// ReadyCacheTTL is how long a /readyz result, up or down, is reused. The
+// endpoint is unauthenticated, so without this every request would cost one
+// call to the identity backend.
+const ReadyCacheTTL = 3 * time.Second
+
+// readyProbeTimeout bounds one backend probe.
+const readyProbeTimeout = 3 * time.Second
+
+// readyCache shares one probe between concurrent callers (singleflight) and
+// remembers its result for ttl.
+type readyCache struct {
+	probe func(context.Context) error
+	ttl   time.Duration
+	now   func() time.Time
+
+	mu       sync.Mutex
+	err      error
+	expires  time.Time
+	inflight chan struct{}
+}
+
+func newReadyCache(probe func(context.Context) error, ttl time.Duration, now func() time.Time) *readyCache {
+	return &readyCache{probe: probe, ttl: ttl, now: now}
+}
+
+// check returns the cached result, or runs one probe that every concurrent
+// caller waits on. The probe uses its own context, so one client hanging up
+// cannot fail the result the others share; a caller that gives up waiting
+// returns its own context error.
+func (c *readyCache) check(ctx context.Context) error {
+	c.mu.Lock()
+	if c.now().Before(c.expires) {
+		err := c.err
+		c.mu.Unlock()
+		return err
+	}
+	if c.inflight == nil {
+		done := make(chan struct{})
+		c.inflight = done
+		go func() {
+			pctx, cancel := context.WithTimeout(context.Background(), readyProbeTimeout)
+			err := c.probe(pctx)
+			cancel()
+			c.mu.Lock()
+			c.err = err
+			c.expires = c.now().Add(c.ttl)
+			c.inflight = nil
+			c.mu.Unlock()
+			close(done)
+		}()
+	}
+	done := c.inflight
+	c.mu.Unlock()
+	select {
+	case <-done:
+		c.mu.Lock()
+		err := c.err
+		c.mu.Unlock()
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
 
 // ContentSecurityPolicy matches what the built SPA loads: its own module
 // script and stylesheet, data: images, and fetches to its own /api.
@@ -40,18 +105,24 @@ func SecurityHeaders(next http.Handler) http.Handler {
 }
 
 // Handler serves api under /api/, /healthz and /readyz without auth, and the
-// SPA everywhere else. ready reports whether dependencies are usable (nil: always).
+// SPA everywhere else. ready reports whether dependencies are usable (nil: always). Results are cached for ReadyCacheTTL.
 func Handler(dist fs.FS, api http.Handler, ready func(context.Context) error) http.Handler {
+	return handler(dist, api, ready, time.Now)
+}
+
+func handler(dist fs.FS, api http.Handler, ready func(context.Context) error, now func() time.Time) http.Handler {
+	var cache *readyCache
+	if ready != nil {
+		cache = newReadyCache(ready, ReadyCacheTTL, now)
+	}
 	mux := http.NewServeMux()
 	mux.Handle("/api/", api)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
-		if ready != nil {
-			ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-			defer cancel()
-			if err := ready(ctx); err != nil {
+		if cache != nil {
+			if err := cache.check(r.Context()); err != nil {
 				writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable", "error": err.Error()})
 				return
 			}
