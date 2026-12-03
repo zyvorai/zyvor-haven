@@ -8,10 +8,15 @@ Installing the Haven chart from the OCI registry.
 
 ## Helm install
 
+No published chart or image matches `main` today: there is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4`
+charts there were published before the Keycloak engine was removed. Install the chart from a clone instead:
+
 ```bash
-helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.1.0 \
+make images        # haven-console, haven-controller and haven-idp as :0.1.0; needs Docker
+# make the three images available to your cluster (import or push them), then:
+helm install haven ./charts/haven --namespace haven-system --create-namespace \
   --set controller.enabled=true \
   --set console.enabled=true
 ```
 
-Images: `ghcr.io/zyvorai/haven-console:0.1.0` · `ghcr.io/zyvorai/haven-controller:0.1.0`. Controller and console default to `enabled: false`; chart installs RBAC by default.
+Controller and console default to `enabled: false`; the chart installs RBAC by default.

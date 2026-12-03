@@ -25,7 +25,7 @@ The identity server is `haven-idp`, Haven's own Go OIDC server with secure defau
 
 Haven is a small, source-available (Zyvor Production Licence v2.0) identity product for the private cloud: an identity server, an operations layer and a console. It is not managed SaaS and it is not FAPI certified (FAPI 2.0 is a set of building blocks).
 
-> **Maturity (honest):** Haven is young. The identity server, controller and console are implemented and covered by unit, handler and store-conformance tests (the store suite runs against real PostgreSQL), and the core stack has been deployed and exercised on a k3s cluster. Newer features have been run against the dev binary but not against third-party production systems. The production overlay is "a shape, not a one-command install." Tagged release: `0.1.0`. Per-feature status and "not yet" lists: [own-idp-roadmap.md](own-idp-roadmap.md) and [roadmap.md](roadmap.md).
+> **Maturity (honest):** Haven is young. The identity server, controller and console are implemented and covered by unit, handler and store-conformance tests (the store suite runs against real PostgreSQL), and the core stack has been deployed and exercised on a k3s cluster. Newer features have been run against the dev binary but not against third-party production systems. The production overlay is "a shape, not a one-command install." The source is versioned `0.1.0`; there is currently no Git tag or published image matching `main`. Per-feature status and "not yet" lists: [own-idp-roadmap.md](own-idp-roadmap.md) and [roadmap.md](roadmap.md).
 
 Moving from another identity server? See [Migrate from Keycloak](migrate-from-keycloak.md).
 

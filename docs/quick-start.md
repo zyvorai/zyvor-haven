@@ -24,6 +24,9 @@ cd haven
 ./deploy/operators/install.sh
 
 # 2. Postgres + haven-idp
+# no public haven-idp image: build and load it first (see the README quickstart)
+make image-idp
+docker save ghcr.io/zyvorai/haven-idp:0.1.0 | sudo k3s ctr images import -
 make dev
 make wait
 make doctor

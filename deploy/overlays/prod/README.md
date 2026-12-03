@@ -1,6 +1,6 @@
 # Production overlay
 
-> **Docs:** [production-overlay.md](https://zyvorai.github.io/haven/production-overlay/) · [backups.md](https://zyvorai.github.io/haven/backups/)
+> **Docs:** [production-overlay.md](https://zyvorai.github.io/zyvor-haven/production-overlay/) · [backups.md](https://zyvorai.github.io/zyvor-haven/backups/)
 
 This overlay is a **shape**, not a one-command install. It will not become Ready until you supply two things the compose path cannot invent:
 
@@ -23,4 +23,4 @@ kubectl apply -f deploy/overlays/prod/tls.yaml.example   # after editing issuer
 
 Not included. A `ScheduledBackup` with `method: barmanObjectStore` is rejected unless the Cluster has an object store (legacy in-tree, deprecated in CNPG 1.26+) or a CNPG-I plugin `ObjectStore`.
 
-See [backups.md](https://zyvorai.github.io/haven/backups/) (published docs) or `backup/README.md` in this directory.
+See [backups.md](https://zyvorai.github.io/zyvor-haven/backups/) (published docs) or `backup/README.md` in this directory.

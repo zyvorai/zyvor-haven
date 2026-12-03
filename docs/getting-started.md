@@ -47,6 +47,9 @@ Dev mode uses an embedded store and needs no database. See [dev-persist.md](dev-
 The fastest way to run haven-idp + Postgres on a cluster, without the controller.
 
 ```bash
+# no public haven-idp image: build and load it first (see the README quickstart)
+make image-idp
+docker save ghcr.io/zyvorai/haven-idp:0.1.0 | sudo k3s ctr images import -
 make dev
 make wait
 make doctor
