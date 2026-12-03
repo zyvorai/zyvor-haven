@@ -62,6 +62,10 @@ These work on the identity server's own data, from the console, the API and the 
 
 ![Capabilities at a glance: Compose, Operate, Protect, Federate](docs/ux/readme-capabilities.jpg)
 
+### Recently on `main`
+
+The console now returns you to the same page after an expired session signs you back in, shows readable errors with retry, asks you to type the name before deleting a realm or removing an identity provider, and has sortable, filterable, paged tables. It sends a Content-Security-Policy and other security headers, serves unauthenticated `/healthz` and `/readyz` (readiness cached for 3 s), and relays an identity-server `404` or `501` instead of `502`. **Breaking, if you ran an older build:** the Keycloak engine and backend were removed. Details: [CHANGELOG.md](CHANGELOG.md) (*Unreleased*).
+
 <a id="why-haven"></a>
 
 ## Why Haven
@@ -144,9 +148,11 @@ NetworkPolicies, Pod Security <code>restricted</code>, TLS and metrics on in <co
 
 Just want to try the identity server? No cluster needed:
 
+From a clone, with Go 1.27.1 or newer:
+
 ```bash
 go build -o haven-idp ./cmd/haven-idp
-./haven-idp dev            # prints an issuer URL, a test user and an admin secret
+./haven-idp dev            # loopback only: issuer http://127.0.0.1:8081/realms/demo, a test user and an admin client secret
 ./haven-idp dev --persist ~/.haven-dev   # keep the data between restarts
 ```
 
@@ -159,7 +165,12 @@ cd zyvor-haven
 # 1. Operators (once per cluster): CloudNativePG and cert-manager
 ./deploy/operators/install.sh
 
-# 2. Postgres + haven-idp
+# 2. Build the haven-idp image (no public one to pull) and load it into your cluster
+make image-idp             # builds ghcr.io/zyvorai/haven-idp:0.1.0 locally; needs Docker
+docker save ghcr.io/zyvorai/haven-idp:0.1.0 | sudo k3s ctr images import -
+#   kind instead of k3s: kind load docker-image ghcr.io/zyvorai/haven-idp:0.1.0
+
+# 3. Postgres + haven-idp
 make dev
 make wait
 make doctor
@@ -177,13 +188,17 @@ Requirements: a Kubernetes cluster you can install operators into. Pinned versio
 
 ## Install with Helm
 
+Use the chart in this repository. **No published chart or image matches `main` today:** there is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4` charts there were published before the Keycloak engine was removed, so do not use them with these docs.
+
 ```bash
-helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.1.0 \
+make images                # builds haven-console, haven-controller and haven-idp as :0.1.0; needs Docker
+# make the three images available to your cluster (import or push them), then:
+helm install haven ./charts/haven --namespace haven-system --create-namespace \
   --set controller.enabled=true \
   --set console.enabled=true
 ```
 
-Images: `ghcr.io/zyvorai/haven-console:0.1.0` · `ghcr.io/zyvorai/haven-controller:0.1.0` · `ghcr.io/zyvorai/haven-idp:0.1.0`. Controller and console default to `enabled: false`; chart installs RBAC by default. Details: [docs/install-helm.md](docs/install-helm.md).
+Controller and console default to `enabled: false`; the chart installs RBAC by default. Details: [docs/install-helm.md](docs/install-helm.md).
 
 <a id="production-overlay"></a>
 
@@ -215,13 +230,13 @@ Every page, with the design principles: [docs/documentation-map.md](docs/documen
 
 ## Maturity
 
-> **Maturity (honest):** Haven is young. The identity server, controller and console are implemented and covered by unit, handler and store-conformance tests (the store suite runs against real PostgreSQL), and the native stack has been deployed and exercised end to end on a k3s cluster. Newer features (for example SCIM, Shared Signals, CIBA, PAR/JAR/RAR, consent, agent and workload identities) have been run against the dev binary but not against third-party production systems, and FAPI 2.0 is a set of building blocks, **not** a certified profile. The production overlay is "a shape, not a one-command install." Tagged release: `0.1.0`. Per-feature status and "not yet" lists: [docs/own-idp-roadmap.md](docs/own-idp-roadmap.md) and [docs/roadmap.md](docs/roadmap.md).
+> **Maturity (honest):** Haven is young. The identity server, controller and console are implemented and covered by unit, handler and store-conformance tests (the store suite runs against real PostgreSQL), and the native stack has been deployed and exercised end to end on a k3s cluster. Newer features (for example SCIM, Shared Signals, CIBA, PAR/JAR/RAR, consent, agent and workload identities) have been run against the dev binary but not against third-party production systems, and FAPI 2.0 is a set of building blocks, **not** a certified profile. The production overlay is "a shape, not a one-command install." The source is versioned `0.1.0`, but there is currently no Git tag, GitHub release or matching published image; build from `main`. Per-feature status and "not yet" lists: [docs/own-idp-roadmap.md](docs/own-idp-roadmap.md) and [docs/roadmap.md](docs/roadmap.md).
 
 | | Status |
 |---|---|
 | Identity server (`haven-idp`), Admin API, OIDC core, MFA, sessions, federation, SCIM | On `main`, tested; core deployed on k3s |
 | Controller, `IdentityPlane`, `OIDCClient`, database NetworkPolicy | On `main`; deployed on k3s |
-| Console (Command Deck, Planes, Atlas, Realm Studio, Clients, Settings), console OIDC | On `main` |
+| Console (Command Deck, Planes, Atlas, Realm Studio, Clients, Settings), console OIDC | On `main`; the December 2026 usability pass has unit tests |
 | Guard, Time Machine, Credential Center, Federation Hub, Access Review | On `main`, unreleased |
 | macOS service and Keychain support | On `main`; unsigned, user LaunchAgent run for real |
 | SAML, LDAP, organizations, i18n, mTLS client authentication | Not started |

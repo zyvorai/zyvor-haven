@@ -23,7 +23,8 @@ Migrating from another identity server? See [migrate-from-keycloak.md](migrate-f
 ## 2. Controller and console
 
 ```bash
-helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.1.0 \
+# no published chart or image matches main: build with `make images`, load them into the cluster, then
+helm install haven ./charts/haven \
   --namespace haven-system --create-namespace \
   --set controller.enabled=true --set console.enabled=true
 ```

@@ -6,7 +6,7 @@ hero:
 
 What is built, what is being finished and what comes later. The identity server's own per-feature status table, with honest "not yet" lists, is in [own-idp-roadmap.md](own-idp-roadmap.md). Operations: [Getting started](getting-started.md).
 
-## Built (tagged release 0.1.0 and `main`)
+## Built (on `main`)
 - `haven-idp`: OIDC core, Admin API, Postgres store, passkeys, TOTP, SSO sessions and single logout, device flow, DPoP, PAR/JAR/RAR building blocks, SCIM, CIBA, consent, federation to OIDC upstreams, Shared Signals
 - Controller with `IdentityPlane` and `OIDCClient` (the database, identity server, certificates, database NetworkPolicy and ingress from one resource), deployed on k3s
 - Kustomize overlays (`deploy/overlays/dev`, `deploy/overlays/prod`) that render the same objects without a controller

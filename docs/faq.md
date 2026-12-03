@@ -36,7 +36,7 @@ PostgreSQL), and the core stack has been deployed and exercised on a k3s
 cluster. Newer features (SCIM, Shared Signals, CIBA, PAR/JAR/RAR, consent,
 agent and workload identities) have been run against the dev binary but not
 against third-party production systems, and FAPI 2.0 is a set of building
-blocks, not a certified profile. Only one tagged release exists (`0.1.0`).
+blocks, not a certified profile. The source is versioned `0.1.0`; there is currently no Git tag or published image matching `main`.
 [`docs/production-overlay.md`](production-overlay.md) describes itself as "a
 shape, not a one-command install" — read it in full before a production
 deployment, don't assume defaults are production-safe. Per-feature status and

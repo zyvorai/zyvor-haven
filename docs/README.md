@@ -10,10 +10,10 @@ hero:
     - {label: "CloudNativePG 1.30.2"}
     - {label: "Zyvor Production Licence"}
   highlights:
-    - {value: "v0.1.0", label: "Only tagged release today. Newer features are tested but young", footnote: "1"}
+    - {value: "0.1.0", label: "Source version. Build from main; features are tested but young", footnote: "1"}
     - {value: "2", label: "Active custom resources: IdentityPlane and OIDCClient", footnote: "2"}
-    - {value: "23", label: "Deterministic security rules Haven Guard checks (HAVEN001–023)", footnote: "3"}
-    - {value: "5", label: "CLI commands: deploy, status, doctor, admin, backup", footnote: "4"}
+    - {value: "30", label: "Deterministic security rules Haven Guard checks (HAVEN001–030)", footnote: "3"}
+    - {value: "6", label: "cli/haven commands: deploy, status, open, doctor, admin, backup", footnote: "4"}
   hub_bands:
     - {icon: "❓", title: "FAQ", description: "Decide whether Haven fits my use case.", href: "faq.md"}
     - {icon: "🚀", title: "Getting started", description: "Run haven-idp with no cluster, or deploy a plane with Postgres on Kubernetes.", href: "getting-started.md"}
@@ -21,10 +21,10 @@ hero:
     - {icon: "🖥️", title: "Console", description: "Sign in, change passwords, wire OIDC.", href: "console.md"}
     - {icon: "🧩", title: "Architecture", description: "CRDs, reconcile order, profiles, trust model.", href: "architecture.md"}
 footnotes:
-  - {marker: "1", text: "The README states one tagged release, 0.1.0. Per-feature status and the honest not-yet lists are in the identity-server status table.", href: "own-idp-roadmap.md", href_label: "See the status table."}
+  - {marker: "1", text: "There is currently no Git tag, GitHub release or published image matching main. Per-feature status and the honest not-yet lists are in the identity-server status table.", href: "own-idp-roadmap.md", href_label: "See the status table."}
   - {marker: "2", text: "IdentityPlane and OIDCClient are the two custom resources the controller reconciles; the controller builds the database, identity server, certificates and ingress from one IdentityPlane.", href: "architecture.md", href_label: "See Architecture."}
   - {marker: "3", text: "Haven Guard's rule table lists HAVEN001 through HAVEN030 across critical/high/medium/low severity.", href: "security-posture.md", href_label: "See Security posture."}
-  - {marker: "4", text: "The CLI (./cli/haven) and Makefile targets cover deploy, status, doctor, admin, and backup.", href: "cli.md", href_label: "See CLI."}
+  - {marker: "4", text: "The CLI (./cli/haven) covers deploy, status, open, doctor, admin and backup; Makefile targets wrap the common ones.", href: "cli.md", href_label: "See CLI."}
 ---
 
 Haven is a private-cloud identity product: its own Go OIDC identity server, `haven-idp`, with an HA PostgreSQL database managed by CloudNativePG, deployed and operated as one plane. These docs cover how to deploy it, operate it day-to-day, and how the pieces fit together. Coming from another identity server? See [Migrate from Keycloak](migrate-from-keycloak.md).
