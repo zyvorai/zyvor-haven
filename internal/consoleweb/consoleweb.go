@@ -42,7 +42,8 @@ func newReadyCache(probe func(context.Context) error, ttl time.Duration, now fun
 }
 
 // check returns the cached result, or runs one probe that every concurrent
-// caller waits on. The probe uses its own context, so one client hanging up
+// caller waits on. The probe's context is detached from the caller's
+// cancellation, so one client hanging up
 // cannot fail the result the others share; a caller that gives up waiting
 // returns its own context error.
 func (c *readyCache) check(ctx context.Context) error {
@@ -56,7 +57,7 @@ func (c *readyCache) check(ctx context.Context) error {
 		done := make(chan struct{})
 		c.inflight = done
 		go func() {
-			pctx, cancel := context.WithTimeout(context.Background(), readyProbeTimeout)
+			pctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), readyProbeTimeout)
 			err := c.probe(pctx)
 			cancel()
 			c.mu.Lock()
