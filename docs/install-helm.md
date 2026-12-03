@@ -30,3 +30,14 @@ helm install haven ./charts/haven --namespace haven-system --create-namespace \
 ```
 
 Controller and console default to `enabled: false`; the chart installs RBAC by default.
+
+### The console needs the admin client secret
+
+The console reads Secret `platform-idp` (key `admin-client-secret`) from the release namespace, but the controller writes it to the plane's namespace. Until it is copied, the console pod does not start. After applying a plane named `platform` in namespace `identity` ([deploy-native.md](deploy-native.md)):
+
+```bash
+kubectl -n identity get secret platform-idp -o jsonpath='{.data.admin-client-secret}' | base64 -d |
+  kubectl -n haven-system create secret generic platform-idp --from-file=admin-client-secret=/dev/stdin
+```
+
+Repeat the copy if that secret changes. For another plane or namespace, adjust the names and set `identity.url` and `identity.adminClientSecretRef` to match.

@@ -205,7 +205,7 @@ helm install haven ./charts/haven --namespace haven-system --create-namespace \
   --set console.enabled=true
 ```
 
-Controller and console default to `enabled: false`; the chart installs RBAC by default. Details: [docs/install-helm.md](docs/install-helm.md).
+Controller and console default to `enabled: false`; the chart installs RBAC by default. The console starts only once the plane's admin client secret has been [copied into the release namespace](docs/install-helm.md#the-console-needs-the-admin-client-secret). Details: [docs/install-helm.md](docs/install-helm.md).
 
 <a id="production-overlay"></a>
 

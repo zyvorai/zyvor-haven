@@ -116,7 +116,7 @@ helm install haven oci://ghcr.io/$o/charts/haven --version $v \\
   --set console.enabled=true
 \`\`\`
 
-Install CloudNativePG and cert-manager first, and see [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY:-$o/zyvor-haven}/blob/v$v/CHANGELOG.md).
+Install CloudNativePG and cert-manager first. The console starts only after the plane's admin client secret is copied into the release namespace ([install guide](https://github.com/${GITHUB_REPOSITORY:-$o/zyvor-haven}/blob/v$v/docs/install-helm.md)). See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY:-$o/zyvor-haven}/blob/v$v/CHANGELOG.md).
 Haven is licensed under the [Zyvor Production Licence v2.0](https://github.com/${GITHUB_REPOSITORY:-$o/zyvor-haven}/blob/v$v/LICENSE).
 NOTES
     ;;
