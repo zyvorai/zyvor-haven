@@ -6,11 +6,11 @@
 # the release source tarball. Nothing here is signed or published by this repo.
 class Haven < Formula
   desc "haven-idp (OIDC identity server) and the haven CLI"
-  homepage "https://github.com/zyvorai/haven"
-  url "https://github.com/zyvorai/haven/archive/refs/tags/v@VERSION@.tar.gz"
+  homepage "https://github.com/zyvorai/zyvor-haven"
+  url "https://github.com/zyvorai/zyvor-haven/archive/refs/tags/v@VERSION@.tar.gz"
   sha256 "@SHA256@"
   license :cannot_represent # LicenseRef-Zyvor-Production-2.0, see LICENSE in the tarball
-  head "https://github.com/zyvorai/haven.git", branch: "main"
+  head "https://github.com/zyvorai/zyvor-haven.git", branch: "main"
 
   depends_on "go" => :build
 

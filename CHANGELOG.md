@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+To be released as 0.2.0. Nothing in this section has been published yet.
+
 ### Added
 
+- `haven-idp`, Haven's own OpenID Connect identity server, as the only identity engine, with its container image (`ghcr.io/zyvorai/haven-idp`, first published with 0.2.0), the `haven` CLI and the `OIDCClient` resource
 - Haven Guard: deterministic OIDC/Keycloak security posture scoring and drift detection, a live `/api/v1/security/posture` + SARIF API, an offline `haven-audit` CI CLI, and a console Guard page
 - Time Machine: immutable per-realm recovery points with drift diff (clients, users, roles, groups, IdPs, access bindings) and safe restore into a new realm
 - Credential Center: confidential-client secret inventory, rotation with overlap detection, and explicit retirement, never exposing the previous secret
@@ -31,11 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Console usability pass: an expired session now returns to the sign-in page with a notice and, after signing in, back to the exact page and query you were on; API and network failures show readable messages with a retry instead of raw JSON/HTML; dialogs (create realm, set password, client secret, confirmations) are real modals with focus trap, Escape, focus return, inline validation and disabled-while-submitting; irreversible actions (delete realm, remove identity provider) need the name typed, and secret rotation/retirement and closing an access-review campaign now ask first; tables sort, filter and page and show a next-step empty state; IDs and secrets have copy buttons; times show relative with the exact time on hover; toasts confirm actions; skip link, focus-to-content and page titles on navigation; form validation for realm names, redirect URIs, emails, passwords and server URLs. Adds vitest unit tests
 - Go 1.27.1, controller-runtime v0.25.2, current golang.org/x, Prometheus, zap and OpenAPI modules (Kubernetes libraries stay on v0.37.1, the latest stable)
-- Operators: CloudNativePG 1.30.1, Keycloak Operator/server 26.8.0, cert-manager v1.21.2; PostgreSQL image 16.15
+- PostgreSQL image 16.15
 - Images: golang 1.27.1-alpine, node 24 LTS, nginx 1.30.5-alpine, distroless static-debian13, all pinned by digest
 - Release workflow: Helm v4.3.0, setup-buildx-action v4, action-gh-release v3; UI on Vite 8.3.2
 - Dependencies refreshed (`go get -u`): controller-runtime v0.25.3, client-go/api/apimachinery v0.37.2, prometheus client_golang v1.25.0, golang.org/x; UI on react-router-dom 7.18.6 and @vitejs/plugin-react 6.3.0
-- Operators: CloudNativePG 1.30.2, Keycloak Operator/server 26.8.2 (security fixes), cert-manager v1.21.3; docs build runs on Python 3.14
+- Operators: CloudNativePG 1.30.2, cert-manager v1.21.3; docs build runs on Python 3.14
+- Version 0.2.0 everywhere, kept in step by `hack/check-versions.sh` in CI (source of truth: `HAVEN_VERSION` in `versions.env`); chart image tags default to `appVersion`
+- Release workflow: refuses a tag that does not match the tree, an undated changelog or an already published chart; publishes nothing on a manual run unless asked; creates the GitHub release only once images and chart can be pulled anonymously
+- `make dev` builds `haven-idp` from the clone and loads it into kind, k3d, k3s or minikube instead of expecting a published image
 
 ### Removed
 
@@ -54,6 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Image licence labels said `LicenseRef-Zyvor-Production-1.0`; they now match `LICENSE` (`LicenseRef-Zyvor-Production-2.0`), including on locally built images
+- Chart metadata and documentation pointed at `zyvorai.github.io/haven/`, which does not exist
+- `make dev` and the dev overlay referred to an image that cannot be pulled
 - haven-console: the unauthenticated `/readyz` caches its result (3 s, up and down alike) and shares one identity-backend call between concurrent requests, so it can no longer be used to drive one backend `Status` call per request; error strings are unchanged
 - haven-console: every response carries a Content-Security-Policy (self-only, no inline script), `X-Content-Type-Options`, `X-Frame-Options`/`frame-ancestors`, `Referrer-Policy` and `Permissions-Policy`, plus HSTS when the request is HTTPS (directly or via `X-Forwarded-Proto: https`)
 - haven-console API: an identity-backend 404 or 501 is relayed as 404 or 501 with a clear message instead of 502 (5xx stays 502); unknown `/api/` paths answer a JSON 404
@@ -71,17 +80,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Each new IdentityPlane gets a random database password instead of the fixed `change-me-dev-only`; existing planes keep their stored password
 - OIDC PKCE cookies are always cleared with HttpOnly and SameSite attributes
 
+## 0.1.1 – 0.1.4 — 2026-11-20
+
+Images (`haven-console`, `haven-controller`) and the Helm chart were published to GHCR as `0.1.1` to `0.1.4`. No changelog entries were written for them, and the repository has no Git tag or GitHub release for them today. They are builds of the earlier Keycloak-based Haven and do not match the current code or documentation; no `haven-idp` image was published. Their licence metadata is that of the time of publication (the `0.1.1` chart is annotated `Apache-2.0`, the `0.1.4` chart and images `LicenseRef-Zyvor-Production-1.0`).
+
 ## [0.1.0] — 2026-09-04
 
 ### Added
 
 - Initial Haven identity plane: compose overlays, console, controller scaffolding, Helm chart, and documentation
-- Full Apache License 2.0 `LICENSE` and `NOTICE`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, DCO
+- Full Apache License 2.0 `LICENSE` and `NOTICE`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, DCO (the licence has changed since; see `LICENSE`)
 - GitHub Actions CI and Dependabot
-- Published multi-arch images and Helm chart to GHCR:
-  - `ghcr.io/zyvorai/haven-console:0.1.0`
-  - `ghcr.io/zyvorai/haven-controller:0.1.0`
-  - `oci://ghcr.io/zyvorai/charts/haven:0.1.0`
+- Multi-arch `haven-console` and `haven-controller` images and a Helm chart, pushed to GHCR by the release workflow
 
-[Unreleased]: https://github.com/zyvorai/haven/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/zyvorai/haven/releases/tag/v0.1.0
+The `0.1.0` images and chart are no longer on GHCR, and there is no `v0.1.0` tag or GitHub release.
+
+[Unreleased]: https://github.com/zyvorai/zyvor-haven/commits/main

@@ -7,7 +7,7 @@
 #   packaging/homebrew/render-formula.sh VERSION TARBALL > Formula/haven.rb
 #
 # TARBALL is the GitHub source archive of tag vVERSION that you downloaded
-# (https://github.com/zyvorai/haven/archive/refs/tags/vVERSION.tar.gz); its
+# (https://github.com/zyvorai/zyvor-haven/archive/refs/tags/vVERSION.tar.gz); its
 # SHA-256 is computed here, locally. Nothing is downloaded or published.
 set -euo pipefail
 

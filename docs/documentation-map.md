@@ -2,7 +2,7 @@
 
 Every Haven doc and when to read it.
 
-[Back to the README](https://github.com/zyvorai/haven#readme) · [Documentation map](documentation-map.md)
+[Back to the README](https://github.com/zyvorai/zyvor-haven#readme) · [Documentation map](documentation-map.md)
 
 ---
 
@@ -10,7 +10,7 @@ Every Haven doc and when to read it.
 
 | Doc | When to read |
 |---|---|
-| [zyvorai.github.io/haven](https://zyvorai.github.io/haven/) | Product docs |
+| [zyvorai.github.io/zyvor-haven](https://zyvorai.github.io/zyvor-haven/) | Product docs |
 | [docs/faq.md](faq.md) | Deciding whether to adopt |
 | [docs/getting-started.md](getting-started.md) | First deploy |
 | [docs/troubleshooting.md](troubleshooting.md) | Real operational issues |
@@ -18,7 +18,7 @@ Every Haven doc and when to read it.
 | [docs/architecture.md](architecture.md) | CRDs, reconcile order |
 | [docs/roadmap.md](roadmap.md) | v0 / v1 / v2 scope |
 
-Social assets: [docs/social/](https://github.com/zyvorai/haven/tree/main/docs/social).
+Social assets: [docs/social/](https://github.com/zyvorai/zyvor-haven/tree/main/docs/social).
 
 ## More
 

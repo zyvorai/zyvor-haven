@@ -1,6 +1,6 @@
 # Contributing to Haven
 
-Please read the full guide in **[docs/contributing.md](docs/contributing.md)** (also published at [zyvorai.github.io/haven/contributing/](https://zyvorai.github.io/haven/contributing/)).
+Please read the full guide in **[docs/contributing.md](docs/contributing.md)** (also published at [zyvorai.github.io/zyvor-haven/contributing/](https://zyvorai.github.io/zyvor-haven/contributing/)).
 
 Also see:
 

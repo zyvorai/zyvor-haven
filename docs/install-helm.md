@@ -1,18 +1,28 @@
 # Install with Helm
 
-Installing the Haven chart from the OCI registry.
+Installing the Haven chart, from the OCI registry or from a clone.
 
-[Back to the README](https://github.com/zyvorai/haven#readme) · [Documentation map](documentation-map.md)
+[Back to the README](https://github.com/zyvorai/zyvor-haven#readme) · [Documentation map](documentation-map.md)
 
 ---
 
 ## Helm install
 
-No published chart or image matches `main` today: there is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4`
-charts there were published before the Keycloak engine was removed. Install the chart from a clone instead:
+**Releases:** version 0.2.0 is the first release of the current code. It is published only once `v0.2.0` appears on the [Releases page](https://github.com/zyvorai/zyvor-haven/releases); until then nothing on GHCR matches this repository. There is no `0.1.0` artifact there, and the `0.1.1` to `0.1.4` charts and images predate the removal of the Keycloak engine, so do not use them with these docs.
+
+Once released (with the CloudNativePG and cert-manager operators installed):
 
 ```bash
-make images        # haven-console, haven-controller and haven-idp as :0.1.0; needs Docker
+helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.2.0 \
+  --namespace haven-system --create-namespace \
+  --set controller.enabled=true \
+  --set console.enabled=true
+```
+
+From a clone:
+
+```bash
+make images                # haven-console, haven-controller and haven-idp, tagged with HAVEN_VERSION; needs Docker
 # make the three images available to your cluster (import or push them), then:
 helm install haven ./charts/haven --namespace haven-system --create-namespace \
   --set controller.enabled=true \

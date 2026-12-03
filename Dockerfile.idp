@@ -12,6 +12,9 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/haven-idp ./cmd/ha
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:e2e927ec666bae08560abb3c55d0659eceabb657f56b6782ab500a9fc7f555e3
 COPY --from=gobuild /out/haven-idp /haven-idp
+LABEL org.opencontainers.image.title="haven-idp" \
+      org.opencontainers.image.licenses="LicenseRef-Zyvor-Production-2.0" \
+      org.opencontainers.image.source="https://github.com/zyvorai/zyvor-haven"
 # 8081 http (OIDC, login, admin API, /healthz, /readyz); 9100 Prometheus /metrics
 EXPOSE 8081 9100
 # Numeric: Kubernetes cannot verify runAsNonRoot against a user name ("nonroot").

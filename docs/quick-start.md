@@ -2,7 +2,7 @@
 
 From a clone to a running identity plane (haven-idp + Postgres), plus the local console UI.
 
-[Back to the README](https://github.com/zyvorai/haven#readme) · [Documentation map](documentation-map.md)
+[Back to the README](https://github.com/zyvorai/zyvor-haven#readme) · [Documentation map](documentation-map.md)
 
 ---
 
@@ -17,17 +17,14 @@ go build -o haven-idp ./cmd/haven-idp
 ## Local cluster
 
 ```bash
-git clone https://github.com/zyvorai/haven.git
-cd haven
+git clone https://github.com/zyvorai/zyvor-haven.git
+cd zyvor-haven
 
 # 1. Operators (once per cluster): CloudNativePG and cert-manager
 ./deploy/operators/install.sh
 
 # 2. Postgres + haven-idp
-# no public haven-idp image: build and load it first (see the README quickstart)
-make image-idp
-docker save ghcr.io/zyvorai/haven-idp:0.1.0 | sudo k3s ctr images import -
-make dev
+make dev     # builds haven-idp from this clone, loads it into kind/k3d/k3s/minikube, applies the overlay
 make wait
 make doctor
 make admin

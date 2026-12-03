@@ -21,7 +21,7 @@ Apply to `.go`, `.sh`, `.ts`, `.tsx`, `.css`, `.mjs`, Makefiles, the `cli/haven`
 
 Skip auto-generated files (`zz_generated.*`).
 
-Full license: [Zyvor Production Licence v2.0 on GitHub](https://github.com/zyvorai/haven/blob/main/LICENSE).
+Full license: [Zyvor Production Licence v2.0 on GitHub](https://github.com/zyvorai/zyvor-haven/blob/main/LICENSE).
 
 ---
 

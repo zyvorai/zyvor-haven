@@ -1,3 +1,9 @@
+# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
+#
+# A vX.Y.Z tag publishes the three images, the Helm chart and a GitHub release, all as X.Y.Z.
+# The tagged tree must already say X.Y.Z (hack/check-versions.sh); nothing is rewritten here.
+# A manual run is a dry run unless dry_run is unticked: it builds and packages, and publishes nothing.
 name: Release
 
 on:
@@ -7,195 +13,225 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build (e.g. v0.1.0). Must already exist or will be created for the current SHA.'
-        required: true
+        description: 'Existing release tag, e.g. vX.Y.Z. May be empty for a dry run of the selected branch.'
+        required: false
         type: string
+      dry_run:
+        description: 'Build and package only; publish nothing.'
+        required: true
+        default: true
+        type: boolean
 
 permissions:
-  contents: write
-  packages: write
-  attestations: write
-  id-token: write
+  contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
-  OWNER: ${{ github.repository_owner }}
 
 jobs:
-  release:
+  prepare:
+    name: Check the release
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      publish: ${{ steps.meta.outputs.publish }}
+      latest: ${{ steps.meta.outputs.latest }}
+      owner: ${{ steps.owner.outputs.name }}
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
-      - name: Resolve tag
-        id: meta
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
-          else
-            TAG="${GITHUB_REF_NAME}"
-          fi
-          case "$TAG" in
-            v*) ;;
-            *) echo "Tag must start with v (got: $TAG)"; exit 1 ;;
-          esac
-          VERSION="${TAG#v}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "console_image=${{ env.REGISTRY }}/${{ env.OWNER }}/haven-console" >> "$GITHUB_OUTPUT"
-          echo "controller_image=${{ env.REGISTRY }}/${{ env.OWNER }}/haven-controller" >> "$GITHUB_OUTPUT"
-          echo "idp_image=${{ env.REGISTRY }}/${{ env.OWNER }}/haven-idp" >> "$GITHUB_OUTPUT"
-          echo "chart_oci=${{ env.REGISTRY }}/${{ env.OWNER }}/charts/haven" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          # A publishing manual run builds the tag; it must exist.
+          ref: ${{ github.event_name == 'workflow_dispatch' && !inputs.dry_run && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+      - name: Resolve tag
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: bash hack/release.sh meta
+
+      - name: Lowercase owner (GHCR requires lowercase)
+        id: owner
+        run: echo "name=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Versions, licence labels and URLs agree
+        if: steps.meta.outputs.publish != 'true'
+        run: bash hack/check-versions.sh
+
+      - name: Tag, changelog, versions and licence labels agree
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: bash hack/check-versions.sh --tag "$TAG"
+
+      - name: The tagged commit is on main
+        if: steps.meta.outputs.publish == 'true'
+        run: git merge-base --is-ancestor HEAD origin/main || { echo "tagged commit is not on main"; exit 1; }
+
+      - name: The version has not been published
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          OWNER: ${{ steps.owner.outputs.name }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: bash hack/release.sh unpublished
+
+  images:
+    name: Image ${{ matrix.name }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: haven-console
+            file: Dockerfile.console
+            description: Haven identity console (API + embedded SPA)
+          - name: haven-controller
+            file: Dockerfile.controller
+            description: Haven IdentityPlane controller
+          - name: haven-idp
+            file: Dockerfile.idp
+            description: Haven native OIDC identity server
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      - uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
 
       - name: Log in to GHCR
+        if: needs.prepare.outputs.publish == 'true'
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Lowercase owner (GHCR requires lowercase)
-        id: owner
-        run: echo "name=${OWNER,,}" >> "$GITHUB_OUTPUT"
+      - name: Tags
+        id: tags
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ needs.prepare.outputs.owner }}/${{ matrix.name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+        run: |
+          {
+            echo 'list<<EOF'
+            echo "$IMAGE:$VERSION"
+            echo "$IMAGE:$TAG"
+            if [ "$LATEST" = true ]; then echo "$IMAGE:latest"; fi
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Build and push haven-console
+      - name: Build (and push when publishing)
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: Dockerfile.console
+          file: ${{ matrix.file }}
           platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-console:${{ steps.meta.outputs.version }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-console:${{ steps.meta.outputs.tag }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-console:latest
+          push: ${{ needs.prepare.outputs.publish == 'true' }}
+          tags: ${{ steps.tags.outputs.list }}
           labels: |
-            org.opencontainers.image.title=haven-console
-            org.opencontainers.image.description=Haven identity console (API + embedded SPA)
+            org.opencontainers.image.title=${{ matrix.name }}
+            org.opencontainers.image.description=${{ matrix.description }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
-            org.opencontainers.image.licenses=LicenseRef-Zyvor-Production-1.0
-          provenance: true
-          sbom: true
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.revision=${{ needs.prepare.outputs.sha }}
+            org.opencontainers.image.licenses=LicenseRef-Zyvor-Production-2.0
+          provenance: ${{ needs.prepare.outputs.publish == 'true' }}
+          sbom: ${{ needs.prepare.outputs.publish == 'true' }}
 
-      - name: Build and push haven-controller
-        uses: docker/build-push-action@v7
+  chart:
+    name: Helm chart
+    needs: [prepare, images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
         with:
-          context: .
-          file: Dockerfile.controller
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-controller:${{ steps.meta.outputs.version }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-controller:${{ steps.meta.outputs.tag }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-controller:latest
-          labels: |
-            org.opencontainers.image.title=haven-controller
-            org.opencontainers.image.description=Haven IdentityPlane controller
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
-            org.opencontainers.image.licenses=LicenseRef-Zyvor-Production-1.0
-          provenance: true
-          sbom: true
+          ref: ${{ needs.prepare.outputs.sha }}
 
-      - name: Build and push haven-idp
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.idp
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-idp:${{ steps.meta.outputs.version }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-idp:${{ steps.meta.outputs.tag }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.name }}/haven-idp:latest
-          labels: |
-            org.opencontainers.image.title=haven-idp
-            org.opencontainers.image.description=Haven native OIDC identity server
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
-            org.opencontainers.image.licenses=LicenseRef-Zyvor-Production-1.0
-          provenance: true
-          sbom: true
-
-      - name: Set up Helm
-        uses: azure/setup-helm@v5
+      - uses: azure/setup-helm@v5
         with:
           version: v4.3.0
 
-      - name: Package and push Helm chart
-        run: |
-          OWNER_LC="${{ steps.owner.outputs.name }}"
-          VERSION="${{ steps.meta.outputs.version }}"
-          sed -i "s/^version: .*/version: ${VERSION}/" charts/haven/Chart.yaml
-          sed -i "s/^appVersion: .*/appVersion: \"${VERSION}\"/" charts/haven/Chart.yaml
-          sed -i "s|repository: ghcr.io/.*/haven-controller|repository: ghcr.io/${OWNER_LC}/haven-controller|" charts/haven/values.yaml
-          sed -i "s|repository: ghcr.io/.*/haven-console|repository: ghcr.io/${OWNER_LC}/haven-console|" charts/haven/values.yaml
-          sed -i "s|repository: ghcr.io/.*/haven-idp|repository: ghcr.io/${OWNER_LC}/haven-idp|" charts/haven/values.yaml
-          sed -i "s|tag: \".*\"|tag: \"${VERSION}\"|" charts/haven/values.yaml
-          helm package charts/haven --destination /tmp
-          helm push "/tmp/haven-${VERSION}.tgz" "oci://ghcr.io/${OWNER_LC}/charts"
-
-      - name: Make GHCR packages public
+      - name: Lint and package
         env:
+          OWNER: ${{ needs.prepare.outputs.owner }}
+        run: bash hack/release.sh package dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chart
+          path: dist/*.tgz
+          if-no-files-found: error
+
+      - name: Push the chart
+        if: needs.prepare.outputs.publish == 'true'
+        env:
+          OWNER: ${{ needs.prepare.outputs.owner }}
+          VERSION: ${{ needs.prepare.outputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          OWNER_LC="${{ steps.owner.outputs.name }}"
-          for pkg in haven-console haven-controller haven-idp 'charts/haven'; do
-            encoded=$(printf %s "$pkg" | jq -sRr @uri)
-            echo "Setting $pkg public…"
-            gh api --method PUT "/user/packages/container/${encoded}/visibility" -f visibility=public \
-              || gh api --method PUT "/orgs/${OWNER_LC}/packages/container/${encoded}/visibility" -f visibility=public \
-              || echo "WARN: could not set visibility for $pkg (set public in GitHub UI → Packages)"
-          done
+          echo "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "dist/haven-${VERSION}.tgz" "oci://ghcr.io/${OWNER}/charts"
+
+  release:
+    name: GitHub release
+    needs: [prepare, chart]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+
+      # GitHub has no API to change a package's visibility, and a new package may start private.
+      # Do not announce a release that cannot be pulled.
+      - name: Images and chart are publicly pullable
+        env:
+          OWNER: ${{ needs.prepare.outputs.owner }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: bash hack/release.sh public
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: chart
+          path: dist
+
+      - name: Release notes
+        env:
+          OWNER: ${{ needs.prepare.outputs.owner }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: bash hack/release.sh notes > notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: Haven ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Haven ${{ needs.prepare.outputs.tag }}
+          body_path: notes.md
           generate_release_notes: true
-          body: |
-            ## Images (multi-arch: linux/amd64, linux/arm64)
-
-            ```text
-            ghcr.io/${{ steps.owner.outputs.name }}/haven-console:${{ steps.meta.outputs.version }}
-            ghcr.io/${{ steps.owner.outputs.name }}/haven-controller:${{ steps.meta.outputs.version }}
-            ghcr.io/${{ steps.owner.outputs.name }}/haven-idp:${{ steps.meta.outputs.version }}
-            ```
-
-            Also tagged `:latest` and `:${{ steps.meta.outputs.tag }}`.
-
-            ## Helm
-
-            ```bash
-            helm install haven oci://ghcr.io/${{ steps.owner.outputs.name }}/charts/haven --version ${{ steps.meta.outputs.version }}
-            ```
-
-            Enable workloads:
-
-            ```bash
-            helm upgrade --install haven oci://ghcr.io/${{ steps.owner.outputs.name }}/charts/haven \
-              --version ${{ steps.meta.outputs.version }} \
-              --set controller.enabled=true \
-              --set console.enabled=true
-            ```
-
-            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${{ steps.meta.outputs.tag }}/CHANGELOG.md).
-          files: |
-            /tmp/haven-${{ steps.meta.outputs.version }}.tgz
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          prerelease: ${{ needs.prepare.outputs.latest != 'true' }}
+          files: dist/haven-${{ needs.prepare.outputs.version }}.tgz
+          fail_on_unmatched_files: true

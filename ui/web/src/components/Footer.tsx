@@ -19,7 +19,7 @@ export function Footer() {
         </div>
         <div className="footer-links">
           <a
-            href="https://github.com/zyvorai/haven"
+            href="https://github.com/zyvorai/zyvor-haven"
             target="_blank"
             rel="noreferrer"
           >

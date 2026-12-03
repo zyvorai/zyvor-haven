@@ -15,8 +15,8 @@ hero:
 ## 1. Deploy
 
 ```bash
-git clone https://github.com/zyvorai/haven.git
-cd haven
+git clone https://github.com/zyvorai/zyvor-haven.git
+cd zyvor-haven
 ./deploy/operators/install.sh
 make dev && make wait
 ```

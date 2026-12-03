@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             allowPrivilegeEscalation: false
@@ -38,7 +38,7 @@ spec:
           env:
             # Default haven-idp image for planes the controller manages (spec.idp.image overrides).
             - name: HAVEN_IDP_IMAGE
-              value: "{{ .Values.idp.image.repository }}:{{ .Values.idp.image.tag }}"
+              value: "{{ .Values.idp.image.repository }}:{{ .Values.idp.image.tag | default .Chart.AppVersion }}"
           resources:
             {{- toYaml .Values.controller.resources | nindent 12 }}
 {{- end }}
@@ -73,7 +73,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: console
-          image: "{{ .Values.console.image.repository }}:{{ .Values.console.image.tag }}"
+          image: "{{ .Values.console.image.repository }}:{{ .Values.console.image.tag | default .Chart.AppVersion }}"
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
