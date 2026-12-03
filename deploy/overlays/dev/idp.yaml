@@ -122,7 +122,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: haven-idp
-          image: ghcr.io/zyvorai/haven-idp:0.1.0
+          image: ghcr.io/zyvorai/haven-idp:0.2.0
           args: ["serve"]
           ports:
             - name: http

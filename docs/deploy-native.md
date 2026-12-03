@@ -23,14 +23,15 @@ Migrating from another identity server? See [migrate-from-keycloak.md](migrate-f
 ## 2. Controller and console
 
 ```bash
-# no published chart or image matches main: build with `make images`, load them into the cluster, then
+# from a clone: build with `make images`, load them into the cluster, then (released versions:
+# oci://ghcr.io/zyvorai/charts/haven, see install-helm.md)
 helm install haven ./charts/haven \
   --namespace haven-system --create-namespace \
   --set controller.enabled=true --set console.enabled=true
 ```
 
-The chart defaults to `identity.backend: native`, so the console talks to
-`http://platform-idp.identity.svc:8081` and reads its admin client secret from
+The console talks to
+`http://platform-idp.identity.svc:8081` by default and reads its admin client secret from
 Secret `platform-idp`. Override with `identity.url`, `identity.adminRealm` and
 `identity.adminClientSecretRef` if your plane is not called `platform` in `identity`.
 

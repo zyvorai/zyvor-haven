@@ -39,10 +39,7 @@ The controller (`haven-controller`, see [install-helm.md](install-helm.md)) buil
 ### Path B: dev overlay (no controller)
 
 ```bash
-# no public haven-idp image: build and load it first (see the README quickstart)
-make image-idp
-docker save ghcr.io/zyvorai/haven-idp:0.1.0 | sudo k3s ctr images import -
-make dev
+make dev     # builds haven-idp from this clone, loads it into kind/k3d/k3s/minikube, applies the overlay
 make wait
 make admin
 ```
@@ -55,6 +52,8 @@ make admin
 ```bash
 ./cli/haven admin -n identity    # prints the kubectl command that reads the password
 ```
+
+`make dev` needs Docker. On another kind of cluster push the image yourself and run `make dev IDP_IMAGE=<registry>/haven-idp:<tag> DEV_IMAGE=pull`; for a released version `make dev DEV_IMAGE=pull` uses the published image. On k3s the import runs `sudo k3s ctr`.
 
 `make dev` applies the Haven CRDs and `deploy/overlays/dev`, which renders the same objects as the controller with `CHANGE_ME_DEV_ONLY` placeholder secrets. Dev only.
 

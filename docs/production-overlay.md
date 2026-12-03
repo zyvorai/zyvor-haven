@@ -12,7 +12,7 @@ This overlay is a **shape**, not a one-command install. It will not become Ready
 
 The NetworkPolicy `platform-idp` assumes the gateway namespace is labelled `app.kubernetes.io/name: gateway`, Prometheus runs in `monitoring` and an OTLP collector in `observability`; adjust to your cluster. `haven-idp` connects to Postgres with `sslmode=require`, so no CA ConfigMap is needed.
 
-Manifests live in [`deploy/overlays/prod/`](https://github.com/zyvorai/haven/tree/main/deploy/overlays/prod).
+Manifests live in [`deploy/overlays/prod/`](https://github.com/zyvorai/zyvor-haven/tree/main/deploy/overlays/prod).
 
 ---
 

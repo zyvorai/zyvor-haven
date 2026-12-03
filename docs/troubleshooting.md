@@ -71,5 +71,5 @@ see [`docs/install-helm.md`](install-helm.md) and
 
 Check [`runbook.md`](runbook.md) and [`architecture.md`](architecture.md)
 for the full operational and design picture, then
-[open an issue](https://github.com/zyvorai/haven/issues) with
+[open an issue](https://github.com/zyvorai/zyvor-haven/issues) with
 `./cli/haven doctor` output and relevant logs (redact secrets).

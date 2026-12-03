@@ -14,6 +14,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-consistency:
+    name: Release consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Versions, licence labels and URLs agree
+        run: bash hack/check-versions.sh
+
+      - name: The checks reject drift and bad tags
+        run: bash hack/check-versions-test.sh
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.0
+
+      - name: Lint and package the chart
+        run: OWNER=zyvorai bash hack/release.sh package "$RUNNER_TEMP/dist"
+
   go:
     name: Go
     runs-on: ubuntu-latest

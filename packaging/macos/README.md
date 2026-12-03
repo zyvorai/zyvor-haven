@@ -6,8 +6,8 @@ notarize or read any credential. Those are manual steps for the release
 maintainer, on the signing Mac (the Mac mini).
 
 ```sh
-make macos-pkg VERSION=0.1.0          # or: bash packaging/macos/build-pkg.sh --version 0.1.0
-# -> dist/macos/haven-0.1.0-unsigned.pkg
+make macos-pkg VERSION=0.2.0          # or: bash packaging/macos/build-pkg.sh --version 0.2.0
+# -> dist/macos/haven-0.2.0-unsigned.pkg
 ```
 
 ## Signing and notarizing (run these yourself)
@@ -27,15 +27,15 @@ for c in haven-idp haven; do
 done
 
 # 2. package from the signed binaries
-bash packaging/macos/build-pkg.sh --version 0.1.0 --prebuilt stage
+bash packaging/macos/build-pkg.sh --version 0.2.0 --prebuilt stage
 
 # 3. sign the package with the Developer ID Installer identity
-productsign --sign "<Developer ID Installer identity>" dist/macos/haven-0.1.0-unsigned.pkg dist/macos/haven-0.1.0.pkg
+productsign --sign "<Developer ID Installer identity>" dist/macos/haven-0.2.0-unsigned.pkg dist/macos/haven-0.2.0.pkg
 
 # 4. notarize and staple (keychain profile created once with `notarytool store-credentials`)
-xcrun notarytool submit dist/macos/haven-0.1.0.pkg --keychain-profile "<profile>" --wait
-xcrun stapler staple dist/macos/haven-0.1.0.pkg
-spctl -a -vv -t install dist/macos/haven-0.1.0.pkg
+xcrun notarytool submit dist/macos/haven-0.2.0.pkg --keychain-profile "<profile>" --wait
+xcrun stapler staple dist/macos/haven-0.2.0.pkg
+spctl -a -vv -t install dist/macos/haven-0.2.0.pkg
 ```
 
 Notes:

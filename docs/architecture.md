@@ -61,7 +61,7 @@ spec:
       retention: 14d
   idp:
     replicas: 3                # defaults from the profile
-    # image: ghcr.io/zyvorai/haven-idp:0.1.0   # defaults to HAVEN_IDP_IMAGE
+    # image: ghcr.io/zyvorai/haven-idp:0.2.0   # defaults to HAVEN_IDP_IMAGE
   expose:
     class: gateway             # ingress | gateway | none
     tls:

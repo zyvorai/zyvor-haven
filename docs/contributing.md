@@ -13,8 +13,8 @@ Thanks for helping improve Haven. This guide covers local development, documenta
 - Run commands from the **repo root** (directory containing `Makefile`, `cli/haven`, `scripts/`).
 - Haven is under the Zyvor Production Licence v2.0. By contributing, you agree your changes are licensed under the same terms.
 - Add the standard SPDX header to new source files — see [LICENSE headers](LICENSE_HEADERS.md).
-- Follow the [Code of Conduct](https://github.com/zyvorai/haven/blob/main/CODE_OF_CONDUCT.md).
-- Report security issues privately — see [SECURITY.md](https://github.com/zyvorai/haven/blob/main/SECURITY.md). Do not file public issues for vulnerabilities.
+- Follow the [Code of Conduct](https://github.com/zyvorai/zyvor-haven/blob/main/CODE_OF_CONDUCT.md).
+- Report security issues privately — see [SECURITY.md](https://github.com/zyvorai/zyvor-haven/blob/main/SECURITY.md). Do not file public issues for vulnerabilities.
 
 ### Developer Certificate of Origin (DCO)
 
@@ -33,6 +33,17 @@ Signed-off-by: Your Name <you@example.com>
 Use the same name and email as your GitHub account. PRs without DCO sign-off will not be merged.
 
 ---
+
+## Releasing
+
+`HAVEN_VERSION` in `versions.env` is the version; `make check-versions` fails when the chart, overlays, UI package, docs, licence labels or project URLs disagree with it or with `LICENSE`. To release X.Y.Z:
+
+1. In a pull request, set the version, run `make check-versions`, and turn the changelog's `[Unreleased]` entries into `## [X.Y.Z] — YYYY-MM-DD`.
+2. Optionally dry-run the Release workflow from the Actions tab (`dry_run` ticked): it builds both architectures and packages the chart without publishing.
+3. After the merge, tag that commit on `main` as `vX.Y.Z` and push the tag.
+4. If the last job reports that a package is not publicly pullable, make it public in the GitHub package settings and re-run the failed jobs. The GitHub release is created only after that check passes.
+
+Published versions are never rebuilt: fix forward with a new version.
 
 ## Development setup
 
@@ -92,7 +103,7 @@ Documentation lives in `docs/` and is published with MkDocs Material.
 - Keep operational content in runbook/tutorials; keep design rationale in architecture/ux.
 - Update `mkdocs.yml` nav when adding a new doc page.
 
-Published site (after merge to `main`): **https://zyvorai.github.io/haven/**
+Published site (after merge to `main`): **https://zyvorai.github.io/zyvor-haven/**
 
 ---
 
@@ -133,5 +144,5 @@ Endpoints and OIDC wiring: [lab-host.md](lab-host.md).
 
 - Architecture and scope: [Architecture](architecture.md), [Roadmap](roadmap.md)
 - User-facing manuals: [Haven manual on zyvor.dev](https://zyvor.dev/docs/haven-manual)
-- Conduct: [CODE_OF_CONDUCT.md](https://github.com/zyvorai/haven/blob/main/CODE_OF_CONDUCT.md)
-- Security: [SECURITY.md](https://github.com/zyvorai/haven/blob/main/SECURITY.md)
+- Conduct: [CODE_OF_CONDUCT.md](https://github.com/zyvorai/zyvor-haven/blob/main/CODE_OF_CONDUCT.md)
+- Security: [SECURITY.md](https://github.com/zyvorai/zyvor-haven/blob/main/SECURITY.md)

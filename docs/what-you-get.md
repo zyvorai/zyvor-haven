@@ -2,7 +2,7 @@
 
 The moving parts of a Haven plane, how they fit together, and the design principles behind them.
 
-[Back to the README](https://github.com/zyvorai/haven#readme) · [Documentation map](documentation-map.md)
+[Back to the README](https://github.com/zyvorai/zyvor-haven#readme) · [Documentation map](documentation-map.md)
 
 ---
 
@@ -28,7 +28,7 @@ The moving parts of a Haven plane, how they fit together, and the design princip
   no controller: deploy/overlays/{dev,prod} render the same objects
 ```
 
-**Scope:** Haven deploys and operates its identity server and the PostgreSQL cluster behind it (CloudNativePG). It is **not** an AI agent or app-data tool: the Postgres cluster is the identity store, not your app OLTP. Pinned versions: [`versions.env`](https://github.com/zyvorai/haven/blob/main/versions.env).
+**Scope:** Haven deploys and operates its identity server and the PostgreSQL cluster behind it (CloudNativePG). It is **not** an AI agent or app-data tool: the Postgres cluster is the identity store, not your app OLTP. Pinned versions: [`versions.env`](https://github.com/zyvorai/zyvor-haven/blob/main/versions.env).
 
 ### Design principles
 

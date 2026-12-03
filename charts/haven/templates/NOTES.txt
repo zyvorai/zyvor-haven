@@ -6,9 +6,9 @@ CRs, not from this chart. The console talks to haven-idp.
 
 Images:
 
-  Controller: {{ .Values.image.repository }}:{{ .Values.image.tag }}
-  Console:    {{ .Values.console.image.repository }}:{{ .Values.console.image.tag }}
-  haven-idp:  {{ .Values.idp.image.repository }}:{{ .Values.idp.image.tag }}
+  Controller: {{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
+  Console:    {{ .Values.console.image.repository }}:{{ .Values.console.image.tag | default .Chart.AppVersion }}
+  haven-idp:  {{ .Values.idp.image.repository }}:{{ .Values.idp.image.tag | default .Chart.AppVersion }}
 
 Next:
 

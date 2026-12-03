@@ -2,9 +2,9 @@ apiVersion: v2
 name: haven
 description: Haven Identity Plane — deploy and operate haven-idp (native OIDC) + PostgreSQL as one private-cloud product.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
-home: https://github.com/zyvorai/haven
+version: 0.2.0
+appVersion: "0.2.0"
+home: https://github.com/zyvorai/zyvor-haven
 keywords:
   - oidc
   - identity
@@ -16,12 +16,12 @@ maintainers:
     email: info@zyvor.dev
     url: https://zyvor.dev
 sources:
-  - https://github.com/zyvorai/haven
+  - https://github.com/zyvorai/zyvor-haven
   - https://cloudnative-pg.io
 annotations:
   artifacthub.io/license: LicenseRef-Zyvor-Production-2.0
   artifacthub.io/links: |
     - name: Documentation
-      url: https://zyvorai.github.io/haven/
+      url: https://zyvorai.github.io/zyvor-haven/
     - name: Source
-      url: https://github.com/zyvorai/haven
+      url: https://github.com/zyvorai/zyvor-haven

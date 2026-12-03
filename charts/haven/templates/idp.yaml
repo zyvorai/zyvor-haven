@@ -65,7 +65,7 @@ spec:
       {{- end }}
       containers:
         - name: haven-idp
-          image: "{{ .Values.idp.image.repository }}:{{ .Values.idp.image.tag }}"
+          image: "{{ .Values.idp.image.repository }}:{{ .Values.idp.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: ["serve"]
           ports:

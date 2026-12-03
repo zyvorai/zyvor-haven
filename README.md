@@ -7,7 +7,7 @@
 [![Go](https://img.shields.io/badge/Go-identity%20server%20%C2%B7%20controller%20%C2%B7%20console-00ADD8?style=flat-square&labelColor=1d1d1f&logo=go&logoColor=white)](go.mod)
 [![Docs](https://img.shields.io/badge/docs-live-0071e3?style=flat-square&labelColor=1d1d1f)](https://zyvorai.github.io/zyvor-haven/)
 [![CloudNativePG](https://img.shields.io/badge/CloudNativePG-1.30.2-0071e3?style=flat-square&labelColor=1d1d1f)](versions.env)
-[![Version](https://img.shields.io/badge/version-0.1.0-0071e3?style=flat-square&labelColor=1d1d1f)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-0071e3?style=flat-square&labelColor=1d1d1f)](CHANGELOG.md)
 
 [![Book a demo](https://img.shields.io/badge/Book_a_demo-0071e3?style=for-the-badge)](https://zyvor.dev/schedule?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
 [![30-day PoC](https://img.shields.io/badge/30--day_PoC-000000?style=for-the-badge)](https://zyvor.dev/poc?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
@@ -165,12 +165,8 @@ cd zyvor-haven
 # 1. Operators (once per cluster): CloudNativePG and cert-manager
 ./deploy/operators/install.sh
 
-# 2. Build the haven-idp image (no public one to pull) and load it into your cluster
-make image-idp             # builds ghcr.io/zyvorai/haven-idp:0.1.0 locally; needs Docker
-docker save ghcr.io/zyvorai/haven-idp:0.1.0 | sudo k3s ctr images import -
-#   kind instead of k3s: kind load docker-image ghcr.io/zyvorai/haven-idp:0.1.0
-
-# 3. Postgres + haven-idp
+# 2. Postgres + haven-idp: builds the haven-idp image from your clone (needs Docker),
+#    loads it into kind, k3d, k3s (asks for sudo) or minikube, and applies the dev overlay
 make dev
 make wait
 make doctor
@@ -188,10 +184,21 @@ Requirements: a Kubernetes cluster you can install operators into. Pinned versio
 
 ## Install with Helm
 
-Use the chart in this repository. **No published chart or image matches `main` today:** there is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4` charts there were published before the Keycloak engine was removed, so do not use them with these docs.
+**Releases:** version 0.2.0 is the first release of the current code. It is published only once `v0.2.0` appears on the [Releases page](https://github.com/zyvorai/zyvor-haven/releases); until then nothing on GHCR matches this repository. There is no `0.1.0` artifact there, and the `0.1.1` to `0.1.4` charts and images predate the removal of the Keycloak engine, so do not use them with these docs.
+
+Once released (with the CloudNativePG and cert-manager operators installed):
 
 ```bash
-make images                # builds haven-console, haven-controller and haven-idp as :0.1.0; needs Docker
+helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.2.0 \
+  --namespace haven-system --create-namespace \
+  --set controller.enabled=true \
+  --set console.enabled=true
+```
+
+From a clone:
+
+```bash
+make images                # haven-console, haven-controller and haven-idp, tagged with HAVEN_VERSION; needs Docker
 # make the three images available to your cluster (import or push them), then:
 helm install haven ./charts/haven --namespace haven-system --create-namespace \
   --set controller.enabled=true \
@@ -237,7 +244,7 @@ Every page, with the design principles: [docs/documentation-map.md](docs/documen
 | Identity server (`haven-idp`), Admin API, OIDC core, MFA, sessions, federation, SCIM | On `main`, tested; core deployed on k3s |
 | Controller, `IdentityPlane`, `OIDCClient`, database NetworkPolicy | On `main`; deployed on k3s |
 | Console (Command Deck, Planes, Atlas, Realm Studio, Clients, Settings), console OIDC | On `main`; the December 2026 usability pass has unit tests |
-| Guard, Time Machine, Credential Center, Federation Hub, Access Review | On `main`, unreleased |
+| Guard, Time Machine, Credential Center, Federation Hub, Access Review | On `main`; first released in 0.2.0 |
 | macOS service and Keychain support | On `main`; unsigned, user LaunchAgent run for real |
 | SAML, LDAP, organizations, i18n, mTLS client authentication | Not started |
 | Multi-site status, backup restore wizard, Zeus OS Identity Center embed | v2 roadmap |

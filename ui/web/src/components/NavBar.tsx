@@ -28,7 +28,7 @@ export function NavBar() {
             Console
           </Link>
           <a
-            href="https://github.com/zyvorai/haven"
+            href="https://github.com/zyvorai/zyvor-haven"
             target="_blank"
             rel="noreferrer"
           >

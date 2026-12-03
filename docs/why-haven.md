@@ -2,7 +2,7 @@
 
 Why running identity yourself needs more than an identity server, and an honest maturity note.
 
-[Back to the README](https://github.com/zyvorai/haven#readme) · [Documentation map](documentation-map.md)
+[Back to the README](https://github.com/zyvorai/zyvor-haven#readme) · [Documentation map](documentation-map.md)
 
 ---
 

@@ -5,7 +5,7 @@
 # Build an UNSIGNED, UNNOTARIZED macOS installer package that installs the
 # universal (arm64 + x86_64) `haven-idp` and `haven` binaries into /usr/local/bin.
 #
-#   packaging/macos/build-pkg.sh --version 0.1.0 [--out dist/macos] [--prebuilt DIR]
+#   packaging/macos/build-pkg.sh --version 0.2.0 [--out dist/macos] [--prebuilt DIR]
 #
 # --prebuilt DIR  use DIR/haven-idp and DIR/haven (already universal, and already
 #                 code-signed if you want a notarizable package) instead of
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$VERSION" ] || { echo "--version is required (e.g. 0.1.0)" >&2; exit 2; }
+[ -n "$VERSION" ] || { echo "--version is required (e.g. 0.2.0)" >&2; exit 2; }
 case "$VERSION" in
   *[!0-9A-Za-z.+-]*|"") echo "invalid --version: $VERSION" >&2; exit 2 ;;
 esac
