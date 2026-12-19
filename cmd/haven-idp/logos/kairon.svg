@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="ka" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2dd4bf"/>
-      <stop offset="1" stop-color="#0e7490"/>
+      <stop offset="0" stop-color="#5ac8fa"/>
+      <stop offset="1" stop-color="#0071e3"/>
     </linearGradient>
   </defs>
   <circle cx="32" cy="32" r="27" fill="url(#ka)"/>

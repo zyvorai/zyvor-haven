@@ -81,4 +81,4 @@ The console (`ui/web`) uses the icon set (`Glyph`) in realm tabs and tables, dis
 
 ## Adding a graphic
 
-Keep to the house style: system fonts only, 1.5 to 3 px strokes with round ends, the blue to indigo gradient for the one accent object, theme colours rather than literals in hosted pages, a `<title>` and `<desc>` (or `aria-hidden` for decoration), and under 12 KB where you can. Check it in light and dark, and at 320 px wide.
+Keep to the house style: system fonts only, 1.5 to 3 px strokes with round ends, the Apple blue gradient (light to deep blue, no purple or indigo) for the one accent object, theme colours rather than literals in hosted pages, a `<title>` and `<desc>` (or `aria-hidden` for decoration), and under 12 KB where you can. Check it in light and dark, and at 320 px wide.

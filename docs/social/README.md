@@ -15,7 +15,7 @@ browser with `CHROME=/path/to/chrome`. The script takes optional output paths:
 Apple-style blue and white. White to `#f5f5f7` background with a faint blue wash, ink `#1d1d1f`,
 secondary `#6e6e73`, hairline `#d2d2d7`, blue `#0071e3` to `#2997ff`. Dark: `#000`/`#0b0b0f`, text
 `#f5f5f7`, cards `#1d1d1f`, blue `#0a84ff`. Type: Helvetica Neue and Menlo. The Zyvor Z mark is
-drawn inline in blue. Orange (`#ff6a2a`) appears exactly once per image, as a single dot.
+drawn inline in blue. Blue dot (`#2997ff`) appears exactly once per image, as a single dot.
 
 ## GitHub Social preview
 

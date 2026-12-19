@@ -18,27 +18,24 @@
   --zy-slate: #636366;
   --zy-muted: #636366;
 
-  /* Apple blue. --zy-500 is accent/link text (WCAG AA on the tinted surfaces too); --zy-btn is a filled button. */
-  --zy-500: #005fc2;
+  /* apple.com blue. --zy-500 is link/accent text (#0066cc light, #2997ff dark; WCAG AA on the tinted surfaces too);
+     --zy-btn / -hover / -active are the filled pill button (white text). */
+  --zy-500: #0066cc;
   --zy-600: #0077ed;
   --zy-700: #006edb;
   --zy-btn: #0071e3;
   --zy-btn-hover: #0077ed;
+  --zy-btn-active: #006edb;
   --zy-tint: rgba(0, 113, 227, 0.1);
   --zy-ring: rgba(0, 113, 227, 0.25);
   --zy-mist: #96aed1;
   --zy-mist-tint: rgba(150, 174, 209, 0.22);
 
-  /* Zyvor brand (logo only) */
-  --zyvor-orange: #ff5a15;
-  --zyvor-orange-dark: #cc420a;
-  --zyvor-orange-tint: rgba(255, 90, 21, 0.1);
-
   /* Status */
   --zy-ok: #187030;
   --zy-ok-tint: rgba(36, 138, 61, 0.1);
-  --zy-warn: #b64400;
-  --zy-warn-tint: rgba(191, 72, 0, 0.1);
+  --zy-warn: #8a5000;
+  --zy-warn-tint: rgba(138, 80, 0, 0.1);
   --zy-err: #d70015;
   --zy-err-tint: rgba(215, 0, 21, 0.08);
   --zy-danger: #d70015;
@@ -46,30 +43,30 @@
   /* Severity (text-safe on --zy-surface) */
   --zy-sev-critical: #8f0a1a;
   --zy-sev-high: #d70015;
-  --zy-sev-medium: #b64400;
+  --zy-sev-medium: #8a5000;
   --zy-sev-low: #0066cc;
   --zy-sev-info: #636366;
 
   /* Chart palette (fills; always paired with a text label or value) */
   --zy-chart-1: #0071e3;
   --zy-chart-2: #30b050;
-  --zy-chart-3: #ff9f0a;
+  --zy-chart-3: #ffcc00;
   --zy-chart-4: #ff453a;
-  --zy-chart-5: #5e5ce6;
+  --zy-chart-5: #1d4f9c;
   --zy-chart-6: #30b0c7;
   --zy-chart-track: rgba(0, 0, 0, 0.07);
   --zy-chart-grid: rgba(0, 0, 0, 0.08);
 
   /* Gradient accents for icons and illustrations */
-  --zy-grad-1: #0a84ff;
-  --zy-grad-2: #5e5ce6;
-  --zy-grad-3: #30b0c7;
+  --zy-grad-1: #2997ff;
+  --zy-grad-2: #0071e3;
+  --zy-grad-3: #0058c8;
 
   /* Mesh backdrop (sign-in, empty states) */
-  --zy-mesh-1: rgba(10, 132, 255, 0.28);
-  --zy-mesh-2: rgba(94, 92, 230, 0.2);
-  --zy-mesh-3: rgba(48, 176, 199, 0.22);
-  --zy-mesh-4: rgba(255, 159, 10, 0.12);
+  --zy-mesh-1: rgba(0, 113, 227, 0.22);
+  --zy-mesh-2: rgba(41, 151, 255, 0.16);
+  --zy-mesh-3: rgba(0, 113, 227, 0.12);
+  --zy-mesh-4: rgba(41, 151, 255, 0.1);
 
   /* Spacing */
   --zy-s1: 4px;
@@ -142,9 +139,10 @@
 
     --zy-500: #2997ff;
     --zy-600: #0077ed;
-    --zy-700: #147ce5;
+    --zy-700: #006edb;
     --zy-btn: #0071e3;
     --zy-btn-hover: #0077ed;
+    --zy-btn-active: #006edb;
     --zy-tint: rgba(41, 151, 255, 0.16);
     --zy-ring: rgba(41, 151, 255, 0.35);
     --zy-mist: #8e9fb8;
@@ -152,35 +150,35 @@
 
     --zy-ok: #30d158;
     --zy-ok-tint: rgba(48, 209, 88, 0.14);
-    --zy-warn: #ff9f0a;
-    --zy-warn-tint: rgba(255, 159, 10, 0.14);
+    --zy-warn: #ffd60a;
+    --zy-warn-tint: rgba(255, 214, 10, 0.14);
     --zy-err: #ff6961;
     --zy-err-tint: rgba(255, 105, 97, 0.14);
     --zy-danger: #ff6961;
 
     --zy-sev-critical: #ff8a80;
     --zy-sev-high: #ff6961;
-    --zy-sev-medium: #ff9f0a;
+    --zy-sev-medium: #ffd60a;
     --zy-sev-low: #64b5ff;
     --zy-sev-info: #a1a1a6;
 
     --zy-chart-1: #2997ff;
     --zy-chart-2: #30d158;
-    --zy-chart-3: #ff9f0a;
+    --zy-chart-3: #ffd60a;
     --zy-chart-4: #ff6961;
-    --zy-chart-5: #7d7aff;
+    --zy-chart-5: #8cc4ff;
     --zy-chart-6: #40c8e0;
     --zy-chart-track: rgba(255, 255, 255, 0.1);
     --zy-chart-grid: rgba(255, 255, 255, 0.1);
 
-    --zy-grad-1: #2997ff;
-    --zy-grad-2: #7d7aff;
-    --zy-grad-3: #40c8e0;
+    --zy-grad-1: #5eb0ff;
+    --zy-grad-2: #2997ff;
+    --zy-grad-3: #0071e3;
 
     --zy-mesh-1: rgba(41, 151, 255, 0.34);
-    --zy-mesh-2: rgba(125, 122, 255, 0.28);
-    --zy-mesh-3: rgba(64, 200, 224, 0.2);
-    --zy-mesh-4: rgba(255, 159, 10, 0.1);
+    --zy-mesh-2: rgba(0, 113, 227, 0.3);
+    --zy-mesh-3: rgba(41, 151, 255, 0.2);
+    --zy-mesh-4: rgba(0, 113, 227, 0.16);
 
     --zy-e1: 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 12px rgba(0, 0, 0, 0.45);
     --zy-e2: 0 4px 24px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -211,9 +209,10 @@
 
   --zy-500: #2997ff;
   --zy-600: #0077ed;
-  --zy-700: #147ce5;
+  --zy-700: #006edb;
   --zy-btn: #0071e3;
   --zy-btn-hover: #0077ed;
+  --zy-btn-active: #006edb;
   --zy-tint: rgba(41, 151, 255, 0.16);
   --zy-ring: rgba(41, 151, 255, 0.35);
   --zy-mist: #8e9fb8;
@@ -221,35 +220,35 @@
 
   --zy-ok: #30d158;
   --zy-ok-tint: rgba(48, 209, 88, 0.14);
-  --zy-warn: #ff9f0a;
-  --zy-warn-tint: rgba(255, 159, 10, 0.14);
+  --zy-warn: #ffd60a;
+  --zy-warn-tint: rgba(255, 214, 10, 0.14);
   --zy-err: #ff6961;
   --zy-err-tint: rgba(255, 105, 97, 0.14);
   --zy-danger: #ff6961;
 
   --zy-sev-critical: #ff8a80;
   --zy-sev-high: #ff6961;
-  --zy-sev-medium: #ff9f0a;
+  --zy-sev-medium: #ffd60a;
   --zy-sev-low: #64b5ff;
   --zy-sev-info: #a1a1a6;
 
   --zy-chart-1: #2997ff;
   --zy-chart-2: #30d158;
-  --zy-chart-3: #ff9f0a;
+  --zy-chart-3: #ffd60a;
   --zy-chart-4: #ff6961;
-  --zy-chart-5: #7d7aff;
+  --zy-chart-5: #8cc4ff;
   --zy-chart-6: #40c8e0;
   --zy-chart-track: rgba(255, 255, 255, 0.1);
   --zy-chart-grid: rgba(255, 255, 255, 0.1);
 
-  --zy-grad-1: #2997ff;
-  --zy-grad-2: #7d7aff;
-  --zy-grad-3: #40c8e0;
+  --zy-grad-1: #5eb0ff;
+  --zy-grad-2: #2997ff;
+  --zy-grad-3: #0071e3;
 
   --zy-mesh-1: rgba(41, 151, 255, 0.34);
-  --zy-mesh-2: rgba(125, 122, 255, 0.28);
-  --zy-mesh-3: rgba(64, 200, 224, 0.2);
-  --zy-mesh-4: rgba(255, 159, 10, 0.1);
+  --zy-mesh-2: rgba(0, 113, 227, 0.3);
+  --zy-mesh-3: rgba(41, 151, 255, 0.2);
+  --zy-mesh-4: rgba(0, 113, 227, 0.16);
 
   --zy-e1: 0 1px 0 rgba(255, 255, 255, 0.04), 0 2px 12px rgba(0, 0, 0, 0.45);
   --zy-e2: 0 4px 24px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.06);

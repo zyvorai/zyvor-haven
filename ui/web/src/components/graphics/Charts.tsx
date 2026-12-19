@@ -6,14 +6,14 @@ import { useEffect, useState } from 'react';
 /* Hand-written SVG charts. No chart library. Every chart is role="img" with an
  * aria-label that carries the same information as the picture. */
 
-export type Tone = 'ok' | 'warn' | 'err' | 'blue' | 'violet' | 'teal' | 'muted';
+export type Tone = 'ok' | 'warn' | 'err' | 'blue' | 'deep' | 'teal' | 'muted';
 
 const toneVar: Record<Tone, string> = {
   ok: 'var(--zy-chart-2)',
   warn: 'var(--zy-chart-3)',
   err: 'var(--zy-chart-4)',
   blue: 'var(--zy-chart-1)',
-  violet: 'var(--zy-chart-5)',
+  deep: 'var(--zy-chart-5)',
   teal: 'var(--zy-chart-6)',
   muted: 'var(--zy-muted)',
 };

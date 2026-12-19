@@ -939,7 +939,7 @@ func svgLogo(fill string) string {
 
 func TestOIDCClientSendsLogo(t *testing.T) {
 	e := newOCEnv(t, readyPlane("identity", allowApps), webApp())
-	e.update("web", func(oc *havenv1.OIDCClient) { oc.Spec.Logo = svgLogo("#ff7a2e") })
+	e.update("web", func(oc *havenv1.OIDCClient) { oc.Spec.Logo = svgLogo("#0071e3") })
 	e.reconcile("web")
 	first := e.idp.onlyClient(t).LogoURI
 	if !strings.HasPrefix(first, "/realms/identity/clients/web/logo?v=") {

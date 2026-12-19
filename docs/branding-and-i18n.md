@@ -71,7 +71,7 @@ The server stores the rebuilt form and **validates it again** each time a page i
 
 ## The Haven mark and the "Secured by Haven" footer
 
-Haven has its own logomark: a shield with a keyhole, in the blue to violet of the page glow. The files live in [`docs/assets/brand/`](assets/brand/mark.svg): `mark.svg` (full colour), `mark-mono.svg` (one colour, for print and stamps), `wordmark.svg` and `wordmark-dark.svg` (mark plus hand-drawn lettering, for light and dark backgrounds), `favicon.svg` and `social-card.svg` (1200 x 630). Everything is plain SVG paths: no fonts, no images, no scripts.
+Haven has its own logomark: a shield with a keyhole, in the apple.com blue of the page glow. The files live in [`docs/assets/brand/`](assets/brand/mark.svg): `mark.svg` (full colour), `mark-mono.svg` (one colour, for print and stamps), `wordmark.svg` and `wordmark-dark.svg` (mark plus hand-drawn lettering, for light and dark backgrounds), `favicon.svg` and `social-card.svg` (1200 x 630). Everything is plain SVG paths: no fonts, no images, no scripts.
 
 | Where | What it shows |
 |---|---|
@@ -117,7 +117,7 @@ A client can carry a logo that the hosted pages show for it: the sign-in page (i
 
 **Dynamic registration and CIMD.** A `logo_uri` in a dynamic client registration (RFC 7591) is kept as metadata and returned as before, but Haven does **not** fetch it and no hosted page shows it. Only an administrator can give a client a logo. (The same holds for the `logo_uri` of a client ID metadata document.)
 
-**Products.** `haven-idp client create --product kryton|kairon|veyron|fluxvm` sets a small built-in logo for the product (Kryton: its orange hexagon mark; the other three are simple original marks of about 0.5 KB each), when the client is created and with `--update` when the client has none. See [integrations](integrations/README.md).
+**Products.** `haven-idp client create --product kryton|kairon|veyron|fluxvm` sets a small built-in logo for the product (Kryton: its blue hexagon mark; the other three are simple original marks of about 0.5 KB each), when the client is created and with `--update` when the client has none. See [integrations](integrations/README.md).
 
 ## Email templates
 

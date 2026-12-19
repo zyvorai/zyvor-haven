@@ -13,7 +13,7 @@ Client `kryton`, confidential, authorization code + PKCE. Redirect URIs: `<base>
 
 Run Haven with `HAVEN_IDP_GROUPS_CLAIM_CLIENTS=platform/kryton`.
 
-The client is created with the Kryton logo: orange hexagon with a K built from two blocks (the Kryton brand mark, `docs/assets/brand/mark.svg` of the Kryton repository). It is shown on the Haven sign-in, consent and sign-out pages; `--logo-file PATH` uses another image, `--no-logo` none (`--update` adds the logo only when the client has none).
+The client is created with the Kryton logo: blue hexagon with a K built from two blocks (the Kryton brand mark, `docs/assets/brand/mark.svg` of the Kryton repository). It is shown on the Haven sign-in, consent and sign-out pages; `--logo-file PATH` uses another image, `--no-logo` none (`--update` adds the logo only when the client has none).
 
 ## Kryton settings
 

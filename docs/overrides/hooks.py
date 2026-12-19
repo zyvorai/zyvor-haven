@@ -14,7 +14,7 @@ A page opts in with front matter like:
       eyebrow: "PRODUCT"
       title: "Universal Runtime Portability"
       lead: "Deploy once. Move workloads across containers, Kubernetes, and VMs."
-      tone: violet
+      tone: sky
       swatches:
         - {label: Podman, tone: sky}
       highlights:

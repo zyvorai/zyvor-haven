@@ -6,12 +6,12 @@
 <!--
   1600x900 (16:9) card for LinkedIn and X. Every claim is already sourced in the README / docs.
   Palette: white/#f5f5f7, ink #1d1d1f, secondary #6e6e73, hairline #d2d2d7, blue #0071e3 -> #2997ff.
-  Orange (#ff6a2a) appears once, as a single dot in the plane strip.
+  Blue dot (#2997ff) appears once, as a single dot in the plane strip.
   Build:  ./docs/social/build-social-card.sh   ->  haven-social-card.jpg
 -->
 <style>
   :root { --ink:#1d1d1f; --soft:#6e6e73; --hair:#d2d2d7; --blue:#0071e3; --blue2:#2997ff; --deep:#0066cc; --wash:#f5f5f7;
-    --pill:#e8f2fd; --pill-line:#b9d7f7; --orange:#ff6a2a;
+    --pill:#e8f2fd; --pill-line:#b9d7f7; --dot:#2997ff;
     --sans:'Helvetica Neue',Helvetica,Arial,sans-serif; --mono:'SF Mono',Menlo,Consolas,monospace; }
   * { box-sizing:border-box; }
   html,body { margin:0; padding:0; }
@@ -42,7 +42,7 @@
 
   .attr { margin-top:26px; display:flex; align-items:center; gap:16px; background:var(--ink); color:#f5f5f7; border-radius:16px; padding:15px 24px; font-family:var(--mono); font-size:22px; white-space:nowrap; }
   .attr .tag { color:#64b5ff; font-weight:700; letter-spacing:.1em; font-size:16px; display:flex; align-items:center; gap:10px; }
-  .attr .tag i { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--orange); }
+  .attr .tag i { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--dot); }
   .attr .why { margin-left:auto; color:#a1a1a6; font-size:15px; letter-spacing:.06em; text-transform:uppercase; }
 
   .chips { margin-top:auto; padding-top:24px; display:flex; flex-wrap:wrap; gap:10px; }

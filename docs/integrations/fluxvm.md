@@ -25,7 +25,7 @@ haven-idp client create --product fluxvm --user-login --redirect-uri http://loca
 
 This keeps the service account and also enables the authorization code flow with the redirect URI (default `http://localhost:8089/callback`; https, or http for localhost only), and registers the claim mapping group `fluxvm-admins` to `fluxvm_role=admin`, default `viewer` ([claim-mapping.md](../claim-mapping.md)). On an existing client use `--update`. The secret file has no trailing newline, so `kubectl create secret --from-file` works as is.
 
-The client is created with the FluxVM logo: violet rounded square with three stacked bars. It is shown on the Haven sign-in, consent and sign-out pages; `--logo-file PATH` uses another image, `--no-logo` none (`--update` adds the logo only when the client has none).
+The client is created with the FluxVM logo: blue rounded square with three stacked bars. It is shown on the Haven sign-in, consent and sign-out pages; `--logo-file PATH` uses another image, `--no-logo` none (`--update` adds the logo only when the client has none).
 
 ## Get an ID token and use it in Studio
 

@@ -26,24 +26,24 @@
   pointer-events: none;
   background:
     radial-gradient(38% 38% at 24% 22%, rgba(0, 113, 227, 0.16), transparent 70%),
-    radial-gradient(36% 40% at 80% 16%, rgba(94, 92, 230, 0.14), transparent 70%),
-    radial-gradient(42% 38% at 68% 84%, rgba(191, 90, 242, 0.11), transparent 70%);
+    radial-gradient(36% 40% at 80% 16%, rgba(41, 151, 255, 0.14), transparent 70%),
+    radial-gradient(42% 38% at 68% 84%, rgba(0, 113, 227, 0.1), transparent 70%);
   animation: lg-drift 32s ease-in-out infinite alternate;
 }
 
 [data-theme='dark'] .lg-shell::before {
   background:
     radial-gradient(38% 38% at 24% 22%, rgba(10, 132, 255, 0.34), transparent 70%),
-    radial-gradient(36% 40% at 80% 16%, rgba(94, 92, 230, 0.3), transparent 70%),
-    radial-gradient(42% 38% at 68% 84%, rgba(191, 90, 242, 0.22), transparent 70%);
+    radial-gradient(36% 40% at 80% 16%, rgba(41, 151, 255, 0.3), transparent 70%),
+    radial-gradient(42% 38% at 68% 84%, rgba(0, 113, 227, 0.22), transparent 70%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .lg-shell::before {
     background:
       radial-gradient(38% 38% at 24% 22%, rgba(10, 132, 255, 0.34), transparent 70%),
-      radial-gradient(36% 40% at 80% 16%, rgba(94, 92, 230, 0.3), transparent 70%),
-      radial-gradient(42% 38% at 68% 84%, rgba(191, 90, 242, 0.22), transparent 70%);
+      radial-gradient(36% 40% at 80% 16%, rgba(41, 151, 255, 0.3), transparent 70%),
+      radial-gradient(42% 38% at 68% 84%, rgba(0, 113, 227, 0.22), transparent 70%);
   }
 }
 
@@ -100,7 +100,7 @@
 }
 .lg-pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--zy-muted); }
 .lg-pill--ok .lg-pill-dot { background: #30b050; }
-.lg-pill--warn .lg-pill-dot { background: #ff9f0a; }
+.lg-pill--warn .lg-pill-dot { background: #ffd60a; }
 .lg-pill--down .lg-pill-dot { background: var(--zy-err); }
 .lg-pill--checking .lg-pill-dot { animation: lg-pulse 1.2s ease-in-out infinite; }
 @keyframes lg-pulse { 50% { opacity: 0.3; } }
@@ -114,9 +114,9 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 36px rgba(60, 60, 140, 0.1);
   animation: lg-rise 0.3s ease-out backwards;
 }
-[data-theme='dark'] .lg-card { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 90px rgba(94, 92, 230, 0.22); }
+[data-theme='dark'] .lg-card { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 90px rgba(41, 151, 255, 0.22); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .lg-card { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 90px rgba(94, 92, 230, 0.22); }
+  :root:not([data-theme='light']) .lg-card { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 90px rgba(41, 151, 255, 0.22); }
 }
 @keyframes lg-rise { from { opacity: 0; transform: translateY(8px); } }
 

@@ -86,7 +86,7 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
           ) : (
             <span
               aria-label="Preview of the generated initial tile, shown when there is no logo"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 72, height: 72, borderRadius: 20, color: '#fff', fontSize: 32, fontWeight: 600, background: 'linear-gradient(135deg,#0a84ff,#5e5ce6 60%,#bf5af2)' }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 72, height: 72, borderRadius: 20, color: '#fff', fontSize: 32, fontWeight: 600, background: 'linear-gradient(135deg,#2997ff,#0071e3 60%,#0058c8)' }}
             >
               {initialLetter}
             </span>

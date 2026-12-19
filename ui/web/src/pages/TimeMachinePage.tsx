@@ -106,7 +106,7 @@ export function TimeMachinePage() {
                     label={`Users per recovery point, from ${chrono[0].users} to ${chrono[chrono.length - 1].users}`}
                     from={`${chrono[0].users} users`}
                     to={`${chrono[chrono.length - 1].users} users`}
-                    tone="violet"
+                    tone="deep"
                   />
                 )}
               </>
