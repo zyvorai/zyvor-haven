@@ -82,5 +82,6 @@ func fromIDPClient(c idp.Client) Client {
 		RedirectURIs: c.RedirectURIs, Origins: c.WebOrigins,
 		BackchannelLogoutURL: idmodel.FromClient(c).BackchannelLogoutURL,
 		DeviceFlowEnabled:    c.DeviceFlowEnabled,
+		ClaimMappings:        c.ClaimMappings, ClaimDefaults: c.ClaimDefaults,
 	}
 }

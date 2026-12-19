@@ -62,6 +62,10 @@ func FromClient(c idp.Client) Client {
 		FullScopeAllowed:     c.FullScopeAllowed,
 		DefaultScopes:        c.DefaultClientScopes,
 	}
+	for _, m := range c.ClaimMappings {
+		out.ClaimRules = append(out.ClaimRules, ClaimRule{Claim: m.Claim, From: m.From, Match: m.Match, Value: m.Value, Prefix: m.Prefix})
+	}
+	out.ClaimDefaults = c.ClaimDefaults
 	if out.BackchannelLogoutURL == "" {
 		out.BackchannelLogoutURL = c.Attributes[BackchannelLogoutAttr]
 	}

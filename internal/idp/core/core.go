@@ -74,7 +74,11 @@ type Client struct {
 	// DeviceFlow lets the client use the OAuth 2.0 Device Authorization Grant
 	// (RFC 8628). Off by default; see DeviceStore.
 	DeviceFlow bool
-	CreatedAt  time.Time
+	// ClaimMappings and ClaimDefaults derive custom string claims from the
+	// user's groups and roles (claimmap.go). Empty = none.
+	ClaimMappings []ClaimMapping
+	ClaimDefaults map[string]string
+	CreatedAt     time.Time
 }
 
 // Role and Group are realm-scoped names/paths.
