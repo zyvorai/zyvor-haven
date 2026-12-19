@@ -77,6 +77,8 @@ Usage:
   haven-idp import-users    -f users.json --realm NAME [--dev | --url URL --admin-realm R]
   haven-idp kube-config generate --issuer URL [--bind GROUP=ROLE[@NS]]... [--ensure-client]
   haven-idp kube-config check    --issuer URL [--ca-file PEM] [--token-file FILE|-]
+  haven-idp client create --product kryton|kairon|veyron|fluxvm|generic --base-url URL [--dev | --url URL --admin-realm R]
+  haven-idp client products
   haven-idp keygen          print a new HAVEN_IDP_SECRET_KEY (TOTP seeds, upstream IdP secrets)
   haven-idp install-service | uninstall-service | service-status [--system] [--label L]   (macOS launchd, see docs/macos.md)
   haven-idp version
@@ -104,6 +106,8 @@ func main() {
 		os.Exit(cmdImport(cmd, args, osCfgIO()))
 	case "kube-config":
 		os.Exit(cmdKubeConfig(args, osCfgIO()))
+	case "client":
+		os.Exit(cmdClient(args, osCfgIO()))
 	case "install-service", "uninstall-service", "service-status":
 		err = cmdService(cmd, args)
 	case "keygen":

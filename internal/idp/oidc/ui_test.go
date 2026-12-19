@@ -70,13 +70,13 @@ func putBranding(t *testing.T, e *aenv, b core.Branding) {
 func TestPageLanguageSelection(t *testing.T) {
 	e := newAEnv(t, true)
 	body := must200(t, e.page(uiAuthPath(""), ""))
-	wantAll(t, body, `<html lang="en">`, "<h1>Sign in to r</h1>", "Forgot your password?")
+	wantAll(t, body, `<html lang="en">`, "<h1>Sign in to app</h1>", "Use your r account", "Forgot your password?")
 	if strings.Contains(body, `<footer`) || strings.Contains(body, `<svg class="logo`) {
 		t.Error("unbranded page has branding")
 	}
 
 	body = must200(t, e.page(uiAuthPath(""), "de-DE,de;q=0.9,en;q=0.5"))
-	wantAll(t, body, `<html lang="de">`, "<title>Anmelden</title>", "<h1>Bei r anmelden</h1>", "um mit app fortzufahren",
+	wantAll(t, body, `<html lang="de">`, "<title>Anmelden</title>", "<h1>Bei app anmelden</h1>", "Verwenden Sie Ihr r-Konto",
 		"Benutzername oder E-Mail-Adresse", ">Passwort</label>", "Passwort vergessen?")
 	if strings.Contains(afterStyle(body), "Sign in") {
 		t.Errorf("English left on the German page: %s", afterStyle(body))
@@ -85,7 +85,7 @@ func TestPageLanguageSelection(t *testing.T) {
 	// ui_locales wins, and follows the user to the next page and the post.
 	body = must200(t, e.page(uiAuthPath("&ui_locales=fr+hi"), "de"))
 	// ("+" is written &#43; inside an attribute.)
-	wantAll(t, body, `<html lang="hi">`, "r में साइन इन करें", "forgot-password?ui_locales=fr&#43;hi", "&amp;ui_locales=fr&#43;hi")
+	wantAll(t, body, `<html lang="hi">`, "app में साइन इन करें", "forgot-password?ui_locales=fr&#43;hi", "&amp;ui_locales=fr&#43;hi")
 
 	putBranding(t, e, core.Branding{DefaultLocale: "de"})
 	wantAll(t, must200(t, e.page(uiAuthPath(""), "")), `<html lang="de">`)
@@ -252,7 +252,7 @@ func TestBrandingOnPages(t *testing.T) {
 			t.Errorf("%s: CSP changed by branding:\n%s\n%s", name, plain[name], got)
 		}
 	}
-	wantAll(t, e.page(uiAuthPath(""), "").Body.String(), "<h1>Sign in to Acme &amp; Sons</h1>")
+	wantAll(t, e.page(uiAuthPath(""), "").Body.String(), "<h1>Sign in to app</h1>", "Use your Acme &amp; Sons account")
 }
 
 // Values that never passed validation (a tampered database) must not reach a
@@ -271,7 +271,7 @@ func TestHostileStoredBrandingIsNotRendered(t *testing.T) {
 			t.Errorf("%q reached the page", bad)
 		}
 	}
-	wantAll(t, body, `<html lang="en">`, `<svg class="hero"`, "<h1>Sign in to r</h1>")
+	wantAll(t, body, `<html lang="en">`, `class="tile h`, "<h1>Sign in to app</h1>")
 }
 
 type brokenBranding struct{ core.Store }
@@ -301,7 +301,7 @@ func TestBrandingStoreFailureKeepsPages(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
 	body := must200(t, w)
-	wantAll(t, body, `<html lang="de">`, `<svg class="hero"`)
+	wantAll(t, body, `<html lang="de">`, `class="tile h`)
 	if strings.Contains(body, "--accent:#000000") {
 		t.Error("partial branding used after an error")
 	}

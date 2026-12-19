@@ -20,6 +20,9 @@ type Session struct {
 	Role      string    `json:"role"`
 	Auth      string    `json:"auth"`
 	ExpiresAt time.Time `json:"expiresAt"`
+	// IDToken is the identity server's ID token of an SSO sign-in, kept only to
+	// end the session there at sign-out (id_token_hint). Never serialised.
+	IDToken string `json:"-"`
 }
 
 type Store struct {
@@ -98,6 +101,16 @@ func (s *Store) Issue(user, role, method string) Session {
 	s.active[token] = sess
 	s.mu.Unlock()
 	return sess
+}
+
+// SetIDToken remembers the SSO ID token of a session (for provider sign-out).
+func (s *Store) SetIDToken(token, idToken string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if sess, ok := s.active[token]; ok {
+		sess.IDToken = idToken
+		s.active[token] = sess
+	}
 }
 
 func (s *Store) Get(token string) (Session, bool) {

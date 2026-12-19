@@ -4,6 +4,7 @@
 package oidc
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/zyvorai/haven/internal/idp/branding"
 	"github.com/zyvorai/haven/internal/idp/core"
@@ -133,7 +135,7 @@ func (l Loc) RealmName(rl core.Realm) string {
 // two built-in login clients are ours to translate.
 func (l Loc) clientName(cl core.Client) string {
 	switch {
-	case cl.ClientID == deviceClientID || cl.ClientID == cibaClientID:
+	case cl.ClientID == deviceClientID || cl.ClientID == cibaClientID || cl.ClientID == accountClientID:
 		return l.T(cl.Name)
 	case cl.Name != "":
 		return cl.Name
@@ -147,6 +149,25 @@ func (l Loc) brandedName(fallback string) string {
 		return l.look.name
 	}
 	return fallback
+}
+
+// clientInitial is the letter on the application tile of the sign-in page:
+// the first letter or digit of the name, upper-cased ("•" when there is none).
+func clientInitial(name string) string {
+	for _, r := range name {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return string(unicode.ToUpper(r))
+		}
+	}
+	return "•"
+}
+
+// clientHue picks one of six tile gradients from the client id, so the same
+// application always looks the same (a class, not a style attribute: the
+// page policy allows no inline style attributes).
+func clientHue(clientID string) string {
+	h := sha256.Sum256([]byte(clientID))
+	return strconv.Itoa(int(h[0]) % 6)
 }
 
 var policyTermRE = regexp.MustCompile(`^password policy: ([A-Za-z]+)\(([0-9]+)\) not satisfied$`)

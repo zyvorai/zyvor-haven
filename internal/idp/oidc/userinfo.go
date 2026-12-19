@@ -131,6 +131,11 @@ func (p *Provider) userinfo(w http.ResponseWriter, r *http.Request) {
 		out["given_name"], out["family_name"] = u.FirstName, u.LastName
 		out["name"] = strings.TrimSpace(u.FirstName + " " + u.LastName)
 	}
+	// Custom claims (claimmap.go) for the client the token was issued to.
+	if cl, err := p.cfg.Store.GetClientByClientID(r.Context(), name, claimStr(c, "azp")); err == nil {
+		rl, _ := p.realm(r.Context(), name)
+		addMappedClaims(cl, u, p.effectiveRoles(r.Context(), rl, u), scopes, out)
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 

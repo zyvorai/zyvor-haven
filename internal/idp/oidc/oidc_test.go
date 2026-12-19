@@ -806,3 +806,8 @@ func TestBodyLimitAndProxyTrust(t *testing.T) {
 		t.Fatalf("XFF ignored when trusted: %s", ip)
 	}
 }
+
+// HitRateLimit allows everything: tests that exercise a ceiling wrap the store.
+func (s *fakeStore) HitRateLimit(context.Context, string, time.Time, time.Duration, int) (bool, error) {
+	return true, nil
+}

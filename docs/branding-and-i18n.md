@@ -218,3 +218,7 @@ Included in `haven-idp dev --persist` snapshots.
 * Branding and templates are not part of config as code (`plan`/`apply`), the realm export or the console UI, and are
   not gated by Haven Guard.
 * No plural rules beyond the two fixed sentences about link lifetime; minutes use "minute(s)".
+
+## Sign-in page
+
+The sign-in page is headed "Sign in to {application}" with a tile showing the client's initial (or the realm logo, if set) and "Use your {realm} account". It is self-contained (no external requests), follows the light or dark preference, works down to 320 px and honours reduced motion. Passkeys come first when the browser supports them, with the password form as fallback.

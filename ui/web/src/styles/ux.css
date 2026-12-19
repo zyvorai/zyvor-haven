@@ -166,15 +166,6 @@ th[aria-sort='descending'] .th-sort-ind { opacity: 1; color: var(--zy-500); }
   color: var(--zy-ink);
 }
 .error-notice p { margin: 4px 0 0; font-size: 14px; color: var(--zy-ink); }
-.login-expired {
-  margin: 0 0 16px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--zy-warn);
-  background: var(--zy-warn-tint);
-  color: var(--zy-ink);
-  font-size: 14px;
-}
 .field-invalid { border-color: var(--zy-danger) !important; }
 
 @media (max-width: 720px) {

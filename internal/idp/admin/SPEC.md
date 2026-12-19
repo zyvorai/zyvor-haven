@@ -195,6 +195,15 @@ Events (when `Realm.AdminEventsLogged`): `ROLE_GRANT_CREATED`, `ROLE_GRANT_REVOK
 `UserID` = the user, `Detail` = `grant <role> until <RFC3339> by <actor>`) and `ROLE_GRANT_EXPIRED` (appended by the
 purge loop once per expired grant, `Detail` = `grant <role> until <RFC3339>`). The reason text is never
 put in an event. Obs: `AdminOp(realm,"role-grant","create"|"delete",ok)`, `AdminOp(realm,"grants-policy","update",ok)`.
+## Claim mappings (docs/claim-mapping.md)
+* Client: `ClaimMappings` / `ClaimDefaults` = `core.Client.ClaimMappings` / `ClaimDefaults`
+  (`claimMappings`, `claimDefaults`, omitted when empty). Client PUT is a full replace, so
+  omitting them clears them. Validated by `core.ValidateClaimMappings` (at most 20 rules and 20
+  defaults, claim `^[a-z][a-z0-9_]{0,63}$` and not reserved, `from` group|role, match and value
+  1..128 printable characters, no wildcard in match, priority 0..10000); a violation is a 400
+  and the stored client is unchanged. A change also writes `ADMIN_UPDATE client-claim-mappings
+  <clientId> <rules>`. Guard rule HAVEN031 reads them.
+
 ## Device authorization grant (RFC 8628)
 * Client: `DeviceFlowEnabled`=`core.Client.DeviceFlow` (`deviceFlowEnabled`, omitted
   when false). Default false; opt-in per client. Client PUT is a full replace, so

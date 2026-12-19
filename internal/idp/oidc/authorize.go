@@ -343,18 +343,18 @@ func (p *Provider) pageHeaders(w http.ResponseWriter, nonce string) {
 var pageTmpl = template.Must(template.New("page").Parse(withTheme(`<!doctype html>
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
-<!--theme--></head><body><main>
-{{if .Login}}<!--hero:lock-->{{else if eq .Form "forgot"}}<!--hero:envelope-->{{else if eq .Form "reset"}}<!--hero:lock-->{{else if .Form}}<!--hero:envelope-->{{else}}<!--hero:compass-->{{end}}
-{{if .Login}}<h1>{{.L.T "Sign in to %s" .Realm}}</h1>
-<p class="sub">{{.L.T "to continue to %s" .Client}}</p>
-{{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
+<!--theme--></head><body><a class="skip" href="#main">{{.L.T "Skip to content"}}</a><main id="main">
+{{if .Login}}{{if .L.Logo}}{{.L.Logo}}{{else}}<span class="tile h{{.Hue}}" aria-hidden="true">{{.Initial}}</span>{{end}}{{else if eq .Form "forgot"}}<!--hero:envelope-->{{else if eq .Form "reset"}}<!--hero:lock-->{{else if .Form}}<!--hero:envelope-->{{else if ge .Status 400}}<!--hero:alert-->{{else}}<!--hero:compass-->{{end}}
+{{if .Login}}<h1>{{.L.T "Sign in to %s" .Client}}</h1>
+<p class="sub">{{.L.T "Use your %s account" .Realm}}</p>
+{{if .Error}}<p class="err" id="e" role="alert">{{.Error}}</p>{{if .Hint}}<p class="sub hint">{{.Hint}}</p>{{end}}{{end}}
+{{if .Passkey}}{{template "passkey" .}}{{end}}
 <form method="post" action="{{.Action}}" autocomplete="on">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
-<label for="u">{{.L.T "Username or email"}}</label><input id="u" name="username" value="{{.Username}}" autocomplete="{{if .Passkey}}username webauthn{{else}}username{{end}}" autofocus required maxlength="256">
-<label for="p">{{.L.T "Password"}}</label><input id="p" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+<label for="u">{{.L.T "Username or email"}}</label><input id="u" name="username" value="{{.Username}}" autocomplete="{{if .Passkey}}username webauthn{{else}}username{{end}}"{{if not .Username}} autofocus{{end}} required maxlength="256" autocapitalize="none" spellcheck="false"{{if .Error}} aria-invalid="true" aria-describedby="e"{{end}}>
+<label for="p">{{.L.T "Password"}}</label><input id="p" name="password" type="password" autocomplete="current-password"{{if .Username}} autofocus{{end}} required maxlength="1024"{{if .Error}} aria-invalid="true" aria-describedby="e"{{end}}>
 {{if .RememberMe}}<label class="check"><input type="checkbox" name="remember_me" value="on"{{if .Remembered}} checked{{end}}> {{.L.T "Keep me signed in"}}</label>
 {{end}}<button type="submit">{{.L.T "Sign in"}}</button></form>
-{{if .Passkey}}{{template "passkey" .}}{{end}}
 {{if .Note}}<p class="sub">{{.Note}}</p>{{end}}
 {{if .ForgotURL}}<p class="sub"><a href="{{.ForgotURL}}">{{.L.T "Forgot your password?"}}</a></p>{{end}}
 {{range .Providers}}<a class="fed" href="{{.URL}}">{{$.L.T "Continue with %s" .Name}}</a>
@@ -373,7 +373,7 @@ var pageTmpl = template.Must(template.New("page").Parse(withTheme(`<!doctype htm
 {{else}}<input type="hidden" name="token" value="{{.Token}}">
 <button type="submit">{{.L.T "Confirm email address"}}</button>{{end}}
 </form>
-{{else}}<h1>{{.Title}}</h1><p>{{.Message}}</p>{{end}}
+{{else}}<h1>{{.Title}}</h1><p{{if ge .Status 400}} role="alert"{{end}}>{{.Message}}</p>{{if ge .Status 400}}<p class="sub">{{.L.T "Close this page, or go back to the application and try again."}}</p>{{end}}{{end}}
 </main></body></html>`)))
 
 type pageData struct {
@@ -384,6 +384,8 @@ type pageData struct {
 	Providers                                                           []fedButton   // federation.go
 	RememberMe, Remembered                                              bool          // sessioncontrols.go
 	Note                                                                string        // passkeyonly.go
+	Hint, Initial, Hue                                                  string        // login page: lock-out hint, client tile
+	Status                                                              int           // error pages: HTTP status
 	L                                                                   Loc           // ui.go
 }
 
@@ -396,10 +398,20 @@ func (p *Provider) simplePage(w http.ResponseWriter, status int, title, msg stri
 	p.pageHeaders(w, nonce)
 	l := p.loc(w)
 	w.WriteHeader(status)
-	_ = pageTmpl.Execute(w, pageData{Title: l.T(title), Nonce: nonce, Message: l.T(msg), L: l})
+	_ = pageTmpl.Execute(w, pageData{Title: l.T(title), Nonce: nonce, Message: l.T(msg), Status: status, L: l})
 }
 
+const (
+	loginWindow     = 10 * time.Minute
+	loginPerIP      = 40 // password attempts per address and realm in loginWindow
+	msgLoginLimited = "Too many sign-in attempts from this network. Wait a few minutes and try again."
+)
+
 func (p *Provider) loginPage(w http.ResponseWriter, r *http.Request, ar *authzReq, errMsg, username string) {
+	p.loginPageStatus(w, r, ar, http.StatusOK, errMsg, username)
+}
+
+func (p *Provider) loginPageStatus(w http.ResponseWriter, r *http.Request, ar *authzReq, status int, errMsg, username string) {
 	csrf := p.newCSRF(ar.realm.Name)
 	// #nosec G124 -- HttpOnly and SameSite are set; Secure follows p.secure (config-driven, off only for plain-HTTP dev installs)
 	http.SetCookie(w, &http.Cookie{Name: csrfCookie, Value: csrf, Path: "/realms/" + ar.realm.Name + oidcPath + "/auth",
@@ -410,13 +422,19 @@ func (p *Provider) loginPage(w http.ResponseWriter, r *http.Request, ar *authzRe
 	disp := l.RealmName(ar.realm)
 	cn := l.clientName(ar.client)
 	pd := pageData{Title: l.T("Sign in"), Nonce: nonce, Login: true, Realm: disp, Client: cn,
+		Initial: clientInitial(cn), Hue: clientHue(ar.client.ClientID),
 		Error: l.T(errMsg), Username: username, CSRF: csrf, ForgotURL: keepUILocales(w, p.forgotURL(ar.realm.Name)),
 		Action: r.URL.Path + "?" + r.URL.RawQuery, Providers: p.loginProviders(r, ar.realm), L: l}
 	if loginPageHook != nil {
 		loginPageHook(p, w, ar, nonce, &pd) // passkeys: adds the button and its nonce'd script
 	}
 	p.loginSessionOptions(r, ar, &pd) // sessioncontrols.go: keep-me-signed-in, passkey-only note
-	w.WriteHeader(http.StatusOK)
+	if errMsg == badCreds && ar.realm.BruteForceProtection {
+		// Said after EVERY failed attempt, so it never tells a visitor whether
+		// this particular account is the one that is paused.
+		pd.Hint = l.T("After %d failed attempts, sign-in pauses for %d minutes.", lockThreshold, int(lockDuration/time.Minute))
+	}
+	w.WriteHeader(status)
 	_ = pageTmpl.Execute(w, pd)
 }
 
@@ -453,6 +471,20 @@ func (p *Provider) login(w http.ResponseWriter, r *http.Request, ar *authzReq) {
 		if h.fn(p, w, r, ar) {
 			return
 		}
+	}
+	// A per-address ceiling on password attempts, before any account is looked
+	// at: it names the network, never an account, so it can say so plainly.
+	// A store failure here does not block sign-in (per-account lock-out and the
+	// password hash cost still apply); it is logged.
+	ok, err := p.cfg.Store.HitRateLimit(r.Context(), fedKey("pwlogin", rl.Name, p.clientIP(r)), p.now(), loginWindow, loginPerIP)
+	if err != nil {
+		p.cfg.Logger.Error("oidc: login rate limit store error; not limiting", "err", err)
+	} else if !ok {
+		p.cfg.Obs.Login(rl.Name, "rate_limited")
+		p.event(r.Context(), rl, "LOGIN_ERROR", "", ar.client.ClientID, p.clientIP(r), "rate_limited")
+		w.Header().Set("Retry-After", strconv.Itoa(int(loginWindow/time.Second)))
+		p.loginPageStatus(w, r, ar, http.StatusTooManyRequests, msgLoginLimited, strings.TrimSpace(r.PostForm.Get("username")))
+		return
 	}
 	ctx := r.Context()
 	ip := p.clientIP(r)

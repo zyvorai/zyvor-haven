@@ -26,6 +26,12 @@ type AuthContextValue = {
   defaultUsername: string;
   labHint: string | null;
   oidcLoginUrl: string | null;
+  /** SSO is configured and the operator wants the password form hidden. */
+  ssoOnly: boolean;
+  /** Name for the SSO button ("Sign in with Zyvor"). */
+  providerName: string;
+  /** Plain text the operator put on the sign-in page. */
+  notice: string;
   /** True when the last sign-out was caused by an expired session (shown on the sign-in page). */
   expired: boolean;
   /** Resolves to null on success, otherwise a message to show the operator. */
@@ -46,16 +52,14 @@ function initials(name: string) {
   );
 }
 
-function consumeHavenTokenFromURL() {
+/** The SSO callback hands the session token over in the URL fragment: a fragment is never sent to a server, so it stays out of logs and Referer headers. */
+export function consumeHavenTokenFromURL() {
   if (typeof window === 'undefined') return;
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
   const tok = params.get('haven_token');
   if (!tok) return;
   setToken(tok);
-  params.delete('haven_token');
-  params.delete('sso');
-  const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`;
-  window.history.replaceState({}, '', next || window.location.pathname);
+  window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -64,6 +68,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [defaultUsername, setDefaultUsername] = useState('admin');
   const [labHint, setLabHint] = useState<string | null>(null);
   const [oidcLoginUrl, setOidcLoginUrl] = useState<string | null>(null);
+  const [ssoOnly, setSsoOnly] = useState(false);
+  const [providerName, setProviderName] = useState('');
+  const [notice, setNotice] = useState('');
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
@@ -104,6 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (p.local?.default_username) setDefaultUsername(p.local.default_username);
         setLabHint(p.lab?.operator_login ? p.lab.hint ?? 'demo / demo' : null);
         setOidcLoginUrl(p.oidc?.enabled && p.oidc.login_url ? p.oidc.login_url : null);
+        setSsoOnly(Boolean(p.oidc?.enabled && p.ssoOnly));
+        setProviderName(p.providerName ?? '');
+        setNotice(p.notice ?? '');
       } catch {
         /* ignore */
       }
@@ -130,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         const status = (e as { status?: number }).status;
         if (status === 401 || status === 400) return 'Sign in failed. Check your username and password.';
-        if (status === 429) return 'Too many sign-in attempts. Wait a minute and try again.';
+        if (status === 429) return 'Too many failed sign-in attempts. Wait a few minutes, then try again.';
         return errorMessage(e, 'Sign in failed. Try again.');
       }
     },
@@ -138,18 +148,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    let endSessionUrl = '';
     try {
-      await api.authLogout();
+      const out = (await api.authLogout()) as { endSessionUrl?: string } | undefined;
+      endSessionUrl = out?.endSessionUrl ?? '';
     } catch {
       /* ignore */
     }
     setToken(null);
     setUser(null);
+    // An SSO session can also be ended at the identity server (HAVEN_OIDC_IDP_LOGOUT).
+    if (endSessionUrl) window.location.assign(endSessionUrl);
   }, []);
 
   const value = useMemo(
-    () => ({ user, ready, defaultUsername, labHint, oidcLoginUrl, expired, signIn, signOut }),
-    [user, ready, defaultUsername, labHint, oidcLoginUrl, expired, signIn, signOut],
+    () => ({
+      user, ready, defaultUsername, labHint, oidcLoginUrl, ssoOnly, providerName, notice, expired, signIn, signOut,
+    }),
+    [user, ready, defaultUsername, labHint, oidcLoginUrl, ssoOnly, providerName, notice, expired, signIn, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

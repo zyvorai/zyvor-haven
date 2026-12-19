@@ -380,7 +380,7 @@ func TestMFAEnrollOnAccountPageAndLogin(t *testing.T) {
 	e := newMFA(t, true)
 	b := e.mfaBrowser()
 
-	if w := b.get("/realms/r/account/totp"); w.Code != http.StatusUnauthorized {
+	if w := b.get("/realms/r/account/totp"); signInAs401(w) != http.StatusUnauthorized {
 		t.Fatalf("account page without SSO session: %d", w.Code)
 	}
 	if w := b.password("alice", "pw"); !isRedirectWithCode(w) || !b.hasSSO() {
@@ -960,7 +960,7 @@ func TestMFARequiredForcesEnrollment(t *testing.T) {
 	if got := b.get(authURL()); isRedirectWithCode(got) {
 		t.Error("GET /auth issued a code for a half-finished login")
 	}
-	if got := b.get("/realms/r/account/totp"); got.Code != http.StatusUnauthorized {
+	if got := b.get("/realms/r/account/totp"); signInAs401(got) != http.StatusUnauthorized {
 		t.Errorf("account page reachable by a half-finished login: %d", got.Code)
 	}
 	if c, _ := e.st.GetTOTP(context.Background(), "r", "id-alice"); c.Confirmed {
@@ -1254,7 +1254,7 @@ func TestMFAAccountPageUnauthenticatedVariants(t *testing.T) {
 	}
 	// A session of another realm does not open this realm's page.
 	b2 := e.mfaBrowser()
-	if w := b2.get("/realms/other/account/totp"); w.Code != http.StatusUnauthorized {
+	if w := b2.get("/realms/other/account/totp"); signInAs401(w) != http.StatusUnauthorized {
 		t.Errorf("other realm without session: %d", w.Code)
 	}
 }

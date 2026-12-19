@@ -4,6 +4,7 @@
 package admin
 
 import (
+	"maps"
 	"net/url"
 	"regexp"
 	"strings"
@@ -118,6 +119,10 @@ func clientToWire(c core.Client) idp.Client {
 		ServiceAccountsEnabled: c.ServiceAccount, BackchannelLogoutURL: c.BackchannelLogoutURI,
 		DeviceFlowEnabled: c.DeviceFlow,
 	}
+	for _, m := range c.ClaimMappings {
+		w.ClaimMappings = append(w.ClaimMappings, idp.ClaimMapping(m))
+	}
+	w.ClaimDefaults = maps.Clone(c.ClaimDefaults)
 	if c.RequirePKCE {
 		w.Attributes = map[string]string{pkceAttr: "S256"}
 	}
@@ -176,7 +181,15 @@ func clientFromWire(w idp.Client) (core.Client, error) {
 			return core.Client{}, bad("invalid backchannelLogoutUrl: " + err.Error())
 		}
 	}
+	var rules []core.ClaimMapping
+	for _, m := range w.ClaimMappings {
+		rules = append(rules, core.ClaimMapping(m))
+	}
+	if err := core.ValidateClaimMappings(rules, w.ClaimDefaults); err != nil {
+		return core.Client{}, bad(err.Error())
+	}
 	return core.Client{
+		ClaimMappings: rules, ClaimDefaults: maps.Clone(w.ClaimDefaults),
 		BackchannelLogoutURI: w.BackchannelLogoutURL, DeviceFlow: w.DeviceFlowEnabled,
 		ClientID: w.ClientID, Name: w.Name, Enabled: w.Enabled, Public: w.PublicClient,
 		RedirectURIs: w.RedirectURIs, Origins: w.WebOrigins,

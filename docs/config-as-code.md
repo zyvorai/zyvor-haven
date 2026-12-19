@@ -28,7 +28,7 @@ Try it locally with `haven-idp dev` and add `--dev` to `plan`, `apply` and
 | `settings.authEvents`, `adminEvents`, `refreshTokenRotation` | Booleans |
 | `roles[]` | `name`, `description` |
 | `groups[]` | `name` |
-| `clients[]` | `clientId`, `name`, `enabled`, `public`, `serviceAccount`, `authCodeFlow`, `requirePKCE`, `redirectUris`, `origins`, `backchannelLogoutUrl` |
+| `clients[]` | `clientId`, `name`, `enabled`, `public`, `serviceAccount`, `authCodeFlow`, `requirePKCE`, `redirectUris`, `origins`, `backchannelLogoutUrl`, `claimMappings`, `claimDefaults` (see [claim-mapping.md](claim-mapping.md)) |
 
 `backchannelLogoutUrl` is the OIDC Back-Channel Logout endpoint that is sent a
 logout token when a session the client took part in ends. It must be `https`

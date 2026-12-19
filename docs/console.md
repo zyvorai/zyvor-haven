@@ -54,6 +54,20 @@ At startup the console creates or updates the public `haven-console` client (PKC
 
 The console reaches the identity server with `HAVEN_IDP_BACKEND=native`, `HAVEN_IDP_URL`, `HAVEN_IDP_ADMIN_REALM`, `HAVEN_IDP_ADMIN_CLIENT_ID` (default `haven-admin`) and `HAVEN_IDP_ADMIN_CLIENT_SECRET` (or `HAVEN_IDP_ADMIN_CLIENT_SECRET_FILE`). The Helm chart wires these from the plane's `platform-idp` secret ([deploy-native.md](deploy-native.md#2-controller-and-console)).
 
+### Single sign-on settings
+
+| Variable | Effect |
+|---|---|
+| `HAVEN_OIDC_ADMIN_GROUPS` | Comma separated groups (ID token `groups`) allowed to sign in. Adds the `groups` scope. Add the console client to `HAVEN_IDP_GROUPS_CLAIM_CLIENTS` on the server. |
+| `HAVEN_OIDC_ADMIN_ROLES` | Same with realm roles from the access token (`realm_access.roles`). If both are unset every realm user becomes admin (legacy default). |
+| `HAVEN_OIDC_SSO_ONLY` | Hide the password form (still reachable with `/login?method=password`). |
+| `HAVEN_OIDC_PROVIDER_NAME` | Button label, default `Haven`. |
+| `HAVEN_LOGIN_NOTICE` | Banner on the sign-in page. |
+| `HAVEN_OIDC_IDP_LOGOUT` | Sign-out also ends the Haven session (RP-initiated logout; `post_logout_redirect_uri` is `<console>/login`, registered automatically). |
+| `HAVEN_TRUST_PROXY` | Read the client address from `X-Forwarded-For` (only behind a trusted proxy). |
+
+The callback returns the session token in the URL fragment (`/login#haven_token=...`) and errors as `/login?sso_error=` with `denied`, `state`, `unavailable`, `exchange`, `token` or `no_access`; details are only logged. Password logins pause after 5 failures in 10 minutes (429 with `Retry-After`) and every sign-in event is logged with `audit=true`.
+
 ### Change passwords (UI)
 
 | Target | Where |

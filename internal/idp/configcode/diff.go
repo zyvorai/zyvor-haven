@@ -4,6 +4,9 @@
 package configcode
 
 import (
+	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -150,6 +153,7 @@ func clientFields(c Client) []kv {
 		{"origins", strings.Join(c.Origins, ", ")},
 		{"backchannelLogoutUrl", c.BackchannelLogoutURL},
 		{"deviceFlowEnabled", flagIf(c.DeviceFlowEnabled)},
+		{"claimMappings", claimMapString(c)},
 	}
 }
 
@@ -257,4 +261,20 @@ func Diff(desired, live *Spec, o Options) *Plan {
 		}
 	}
 	return plan
+}
+
+// claimMapString renders claim mappings for a plan: rules in order, then defaults by claim.
+func claimMapString(c Client) string {
+	var parts []string
+	for _, m := range c.ClaimMappings {
+		op := "="
+		if m.Prefix {
+			op = "^="
+		}
+		parts = append(parts, fmt.Sprintf("%s=%q when %s%s%q prio=%d", m.Claim, m.Value, m.From, op, m.Match, m.Priority))
+	}
+	for _, k := range slices.Sorted(maps.Keys(c.ClaimDefaults)) {
+		parts = append(parts, fmt.Sprintf("default %s=%q", k, c.ClaimDefaults[k]))
+	}
+	return strings.Join(parts, "; ")
 }
