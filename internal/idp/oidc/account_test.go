@@ -1488,3 +1488,59 @@ func TestAccountSignInRedirect(t *testing.T) {
 		t.Fatalf("continue: %d %q", cont.Code, cont.Header().Get("Location"))
 	}
 }
+
+// The account console navigation is a sticky top bar that works without script:
+// the phone menu is a CSS-only checkbox, the current page is marked, and the
+// page keeps its nonce'd-style-only CSP.
+func TestAccountTopNav(t *testing.T) {
+	e := newConEnv(t, conOpts{})
+	e.seed("u-alice", "alicemark")
+	b := e.visitor("NavUA", "192.0.2.1")
+	b.signIn("alice", "alice-pass")
+	for _, slug := range []string{"", "sessions", "security", "activity"} {
+		w := b.do("GET", strings.TrimSuffix(acctRoot+"/"+slug, "/"), nil)
+		body := w.Body.String()
+		if w.Code != 200 {
+			t.Fatalf("%q: %d", slug, w.Code)
+		}
+		csp := w.Header().Get("Content-Security-Policy")
+		if strings.Contains(csp, "script-src") || strings.Contains(csp, "unsafe") || !strings.Contains(csp, "default-src 'none'") {
+			t.Errorf("%q: CSP changed: %q", slug, csp)
+		}
+		if strings.Contains(body, "<script") || strings.Contains(body, "style=") || strings.Contains(body, " onclick") {
+			t.Errorf("%q: nav needs script or inline style", slug)
+		}
+		if strings.Contains(body, `<aside`) || strings.Contains(body, `class="seg"`) {
+			t.Errorf("%q: sidebar markup is back", slug)
+		}
+		i := strings.Index(body, `<header class="topnav">`)
+		j := strings.Index(body, `<main class="console">`)
+		if i < 0 || j < i {
+			t.Fatalf("%q: top nav missing or after the content", slug)
+		}
+		nav := body[i:j]
+		for _, want := range []string{`aria-label="Account sections"`, `type="checkbox" id="navtoggle"`, `for="navtoggle"`, `class="out desk"`, `class="out mob"`} {
+			if !strings.Contains(nav, want) {
+				t.Errorf("%q: nav lacks %s", slug, want)
+			}
+		}
+		if n := strings.Count(nav, `aria-current="page"`); n != 1 {
+			t.Errorf("%q: %d current links, want 1", slug, n)
+		}
+		want := `href="` + strings.TrimSuffix(acctRoot+"/"+slug, "/") + `" aria-current="page"`
+		if slug == "" {
+			want = `href="` + acctRoot + `" aria-current="page"`
+		}
+		if !strings.Contains(nav, want) {
+			t.Errorf("%q: current marker not on its own link (want %s)", slug, want)
+		}
+		for _, s := range []string{"Overview", "Sessions", "Security", "Activity"} {
+			if !strings.Contains(nav, ">"+s+"</a>") {
+				t.Errorf("%q: nav lacks %s", slug, s)
+			}
+		}
+		if !strings.Contains(body, "@media (max-width:834px)") || !strings.Contains(body, ".navtoggle:checked~.bar .links{display:flex}") {
+			t.Errorf("%q: CSS-only menu rules missing", slug)
+		}
+	}
+}

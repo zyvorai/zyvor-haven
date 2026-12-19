@@ -12,12 +12,12 @@ Create and manage realms as tenant boundaries.
 
 - Operate **Realm Studio** when your job matches this screen
 - Prefer **Command Deck** after login if you are unsure where to start
-- Confirm the identity server shows as connected in the sidebar status chip
+- Confirm the identity server shows as connected in the navbar realm chip
 
 ## How to get there
 
 - Route: `/realms`
-- Nav: **Sidebar → Realm Studio**
+- Nav: **Top navbar → Identity → Realm Studio**
 
 ## Operate from the console (UX)
 

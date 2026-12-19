@@ -220,49 +220,6 @@
   line-height: 1.4;
 }
 
-.console-topbar-realm {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--zy-mono);
-  font-size: 13px;
-  color: var(--zy-slate);
-}
-
-.console-topbar-realm-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--zy-btn);
-}
-
-.console-palette-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: var(--zy-r-pill);
-  border: 1px solid var(--zy-hairline);
-  background: var(--zy-surface);
-  color: var(--zy-slate);
-  font-size: 13px;
-  transition: border-color var(--zy-fast), background var(--zy-fast);
-}
-
-.console-palette-btn:hover {
-  border-color: var(--zy-muted);
-  background: var(--zy-surface-2);
-}
-
-.console-palette-btn kbd {
-  font-family: var(--zy-mono);
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--zy-surface-2);
-  border: 1px solid var(--zy-hairline);
-}
-
 .console-page-header {
   display: flex;
   flex-wrap: wrap;
@@ -277,20 +234,12 @@
   gap: 10px;
 }
 
-.sidebar-logo,
+
 .gnav-logo,
 .footer-logo {
   height: 30px;
   width: auto;
   display: block;
-}
-
-.sidebar-brand-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 0;
 }
 
 .timeline-panel {
@@ -307,54 +256,6 @@
   width: 40px;
   height: 40px;
   font-size: 15px;
-}
-
-.console-mobile-nav {
-  display: none;
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: var(--gnav-bg);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--gnav-border);
-  padding: 10px var(--zy-gutter);
-}
-
-.console-mobile-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.console-mobile-brand img {
-  height: 20px;
-}
-
-.console-mobile-pills {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.console-mobile-pill {
-  flex-shrink: 0;
-  padding: 6px 14px;
-  border-radius: var(--zy-r-pill);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--zy-slate);
-  background: var(--zy-surface);
-  border: 1px solid var(--zy-hairline);
-  text-decoration: none;
-}
-
-.console-mobile-pill.active {
-  background: var(--zy-surface-2);
-  color: var(--zy-ink);
-  border-color: var(--zy-hairline);
-  font-weight: 600;
 }
 
 .realm-tabs {
@@ -398,10 +299,6 @@
   .deck-quick-actions {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .console-mobile-nav {
-    display: block;
-  }
 }
 
 @media (max-width: 600px) {
@@ -418,24 +315,6 @@
 .deck-btn {
   padding: 10px 20px;
   font-size: 14px;
-}
-
-.theme-toggle-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--zy-r-pill);
-  border: 1px solid var(--zy-hairline);
-  background: var(--zy-surface);
-  color: var(--zy-slate);
-  font-size: 16px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.theme-toggle-btn:hover {
-  background: var(--zy-surface-2);
 }
 
 .console-toast {
@@ -482,12 +361,6 @@
   border: 1px solid var(--zy-hairline);
 }
 
-.console-mobile-brand-name {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--zy-ink);
-}
-
 .deck-action-card {
   background: var(--zy-surface);
   border: 1px solid var(--card-border);
@@ -506,18 +379,6 @@
   border: 1px solid var(--card-border);
   border-radius: var(--zy-r-xl);
   padding: var(--zy-s5);
-}
-
-[data-theme="dark"] .console-palette-btn {
-  background: var(--zy-surface-2);
-  border-color: var(--card-border);
-  color: var(--zy-slate);
-}
-
-[data-theme="dark"] .theme-toggle-btn {
-  background: var(--zy-surface-2);
-  border-color: var(--card-border);
-  color: var(--zy-ink);
 }
 
 .palette-empty {
@@ -651,39 +512,6 @@
 /* Dim the icon only: opacity on the whole step would drop its text below AA. */
 .timeline-step--pending .timeline-step-icon {
   opacity: 0.6;
-}
-
-.console-user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.console-user-chip {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--zy-tint);
-  color: var(--zy-500);
-  border: 1px solid var(--card-border);
-}
-
-.console-signout {
-  font-size: 12px;
-  color: var(--zy-slate);
-  padding: 6px 10px;
-  border-radius: var(--zy-r-pill);
-  border: 1px solid var(--zy-hairline);
-  background: var(--zy-surface);
-}
-
-.console-signout:hover {
-  color: var(--zy-ink);
-  background: var(--zy-surface-2);
 }
 
 .planes-grid {

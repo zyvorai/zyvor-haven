@@ -102,8 +102,6 @@
   --zy-max-narrow: 692px;
   --zy-gutter: 22px;
   --zy-nav-h: 44px;
-  --zy-sidebar-w: 224px;
-  --zy-sidebar-w-collapsed: 60px;
   --zy-control-h: 44px;
 
   /* Motion */
@@ -118,7 +116,6 @@
   --gnav-bg-solid: #ffffff;
   --gnav-border: rgba(0, 0, 0, 0.08);
   --topbar-bg: rgba(245, 245, 247, 0.72);
-  --sidebar-bg: rgba(255, 255, 255, 0.72);
   --overlay-bg: rgba(0, 0, 0, 0.4);
   --palette-bg: rgba(255, 255, 255, 0.92);
   --glass-bg: rgba(255, 255, 255, 0.72);
@@ -188,7 +185,6 @@
     --gnav-bg-solid: #1d1d1f;
     --gnav-border: rgba(255, 255, 255, 0.1);
     --topbar-bg: rgba(0, 0, 0, 0.6);
-    --sidebar-bg: rgba(29, 29, 31, 0.72);
     --overlay-bg: rgba(0, 0, 0, 0.62);
     --palette-bg: rgba(44, 44, 46, 0.92);
     --glass-bg: rgba(29, 29, 31, 0.72);
@@ -258,7 +254,6 @@
   --gnav-bg-solid: #1d1d1f;
   --gnav-border: rgba(255, 255, 255, 0.1);
   --topbar-bg: rgba(0, 0, 0, 0.6);
-  --sidebar-bg: rgba(29, 29, 31, 0.72);
   --overlay-bg: rgba(0, 0, 0, 0.62);
   --palette-bg: rgba(44, 44, 46, 0.92);
   --glass-bg: rgba(29, 29, 31, 0.72);

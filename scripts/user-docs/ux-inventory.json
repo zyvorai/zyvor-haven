@@ -27,14 +27,14 @@
         "Or **Sign in with single sign-on**, or `HAVEN_CONSOLE_USER`+`PASSWORD`.",
         "**Sign in** \u2014 failures show an inline error.",
         "**Empty / fail:** Wrong password \u2192 check `HAVEN_CONSOLE_*` (or the plane's `platform-idp` secret for single sign-on); lab demo cannot change its own password.",
-        "**Success:** Redirect to Command Deck; sidebar shows the identity server as connected."
+        "**Success:** Redirect to Command Deck; the navbar realm chip shows a green dot for the connected identity server."
       ]
     },
     {
       "path": "/deck",
       "label": "Command Deck",
       "category": "CONSOLE",
-      "nav": "Sidebar \u2192 Command Deck",
+      "nav": "Top navbar \u2192 Overview \u2192 Command Deck",
       "purpose": "Home operations surface \u2014 identity-server connection, IdentityPlane health cards, reconcile timeline.",
       "operate": [
         "Land on `/deck` after sign-in.",
@@ -51,7 +51,7 @@
       "path": "/deploy",
       "label": "Deploy wizard",
       "category": "CONSOLE",
-      "nav": "Sidebar \u2192 Deploy wizard",
+      "nav": "Top navbar \u2192 Overview \u2192 Deploy wizard",
       "purpose": "Create an `IdentityPlane` when the console has cluster write RBAC, or bootstrap the first realm against the connected identity server when it does not.",
       "operate": [
         "Open `/deploy`.",
@@ -66,7 +66,7 @@
       "path": "/planes",
       "label": "Planes",
       "category": "CONSOLE",
-      "nav": "Sidebar \u2192 Planes",
+      "nav": "Top navbar \u2192 Overview \u2192 Planes",
       "purpose": "IdentityPlane instances \u2014 health, profile, and endpoints.",
       "operate": [
         "Open `/planes`.",
@@ -80,7 +80,7 @@
       "path": "/atlas",
       "label": "Atlas",
       "category": "CONSOLE",
-      "nav": "Sidebar \u2192 Atlas",
+      "nav": "Top navbar \u2192 More \u2192 Atlas",
       "purpose": "Traffic path to identity \u2014 Console \u2192 Ingress \u2192 haven-idp \u2192 Postgres.",
       "operate": [
         "Open `/atlas`.",
@@ -94,7 +94,7 @@
       "path": "/realms",
       "label": "Realm Studio",
       "category": "CONSOLE",
-      "nav": "Sidebar \u2192 Realm Studio",
+      "nav": "Top navbar \u2192 Identity \u2192 Realm Studio",
       "purpose": "Create and manage realms as tenant boundaries.",
       "operate": [
         "Open `/realms`.",
@@ -123,7 +123,7 @@
       "path": "/clients",
       "label": "Clients",
       "category": "CONSOLE",
-      "nav": "Sidebar \u2192 Clients",
+      "nav": "Top navbar \u2192 Identity \u2192 Clients",
       "purpose": "OIDC clients across all realms \u2014 mint, rotate secrets, manage redirect URIs.",
       "operate": [
         "Open `/clients`.",
@@ -137,7 +137,7 @@
       "path": "/settings",
       "label": "Settings",
       "category": "CONSOLE",
-      "nav": "Sidebar \u2192 Settings",
+      "nav": "Top navbar \u2192 More \u2192 Settings",
       "purpose": "Check the identity-server connection and manage console appearance / passwords.",
       "operate": [
         "Open `/settings`.",

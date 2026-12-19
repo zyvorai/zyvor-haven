@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 To be released as 0.2.0. Nothing in this section has been published yet.
 
+### Changed (top navigation)
+
+- Console and account console: the sidebar is gone. A sticky 44px translucent top navbar (apple.com style) carries the Haven mark, the twelve console pages in four dropdown groups (Overview, Identity, Security, More), the command palette button, realm chip with identity-server status dot, theme toggle and sign out. Keyboard accessible (Esc, arrow keys, focus returns to the trigger); under 834px it becomes a full-screen accordion menu with page scroll locked. Pages use the full width up to 1360px.
+- Account console (`/realms/{realm}/account`): the seven pages sit inline in the same kind of bar, with a CSS-only hamburger on phones. It works without JavaScript and the CSP is unchanged.
+
 ### Added (cloud federation)
 
 - Workload identities gain three optional, default-off fields so a Haven token can be trusted by AWS, GCP or Azure: `audiences` (allow-list for the `audience`/`resource` request parameter; the granted value becomes `aud`), `omitAzp` (leave `azp` out, which AWS reads as the audience) and `subjectTemplate` (the `sub`, from `{client_id}` and `{realm}` plus safe static text). Postgres migration `0029_workload_cloud_federation.sql`. `haven-idp` logs a startup warning when `HAVEN_IDP_BASE_URL` cannot work as a public HTTPS cloud issuer. Signing stays ES256 only. Docs: [cloud-federation.md](docs/cloud-federation.md) (cloud-side snippets are unreviewed examples; nothing was run against a real cloud account)

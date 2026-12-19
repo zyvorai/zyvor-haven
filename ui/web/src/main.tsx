@@ -13,6 +13,7 @@ import './styles/guard.css';
 import './styles/identityops.css';
 import './styles/graphics.css';
 import './styles/ux.css';
+import './styles/navbar.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

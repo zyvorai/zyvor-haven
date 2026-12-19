@@ -523,9 +523,14 @@ const accountHidden = `<input type="hidden" name="csrf" value="{{$.CSRF}}">`
 var accountTmpl = template.Must(template.New("account").Parse(withTheme(`<!doctype html>
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}} - Account</title>
-<!--theme--></head><body><main class="console">
+<!--theme--></head><body>
+<header class="topnav"><input type="checkbox" id="navtoggle" class="navtoggle" aria-label="Menu" aria-controls="acctnav"><div class="bar">
+<a class="brand" href="{{.Base}}" aria-label="Account home"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M32 3 54 10.5V30C54 44.5 44.5 54.5 32 61 19.5 54.5 10 44.5 10 30V10.5ZM32 20.5a7.5 7.5 0 0 1 3.6 14.1L37.8 47H26.2l2.2-12.4A7.5 7.5 0 0 1 32 20.5Z"/></svg></a>
+<nav class="links" id="acctnav" aria-label="Account sections">{{range .Nav}}<a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}<a class="out mob" href="{{.LogoutURL}}">Sign out</a></nav>
+<a class="out desk" href="{{.LogoutURL}}">Sign out</a><label class="burger" for="navtoggle" aria-hidden="true"></label>
+</div></header>
+<main class="console">
 <header class="who"><!--hero:haven--><p><strong>{{.Username}}</strong><span class="sub">{{.Realm}}</span></p></header>
-<nav class="seg" aria-label="Account sections">{{range .Nav}}<a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}<a class="out" href="{{.LogoutURL}}">Sign out</a></nav>
 <div class="content">
 <h1>{{.Title}}</h1>
 {{if .Msg}}<p class="ok" role="status">{{.Msg}}</p>{{end}}

@@ -12,12 +12,12 @@ OIDC clients across all realms — mint, rotate secrets, manage redirect URIs.
 
 - Operate **Clients** when your job matches this screen
 - Prefer **Command Deck** after login if you are unsure where to start
-- Confirm the identity server shows as connected in the sidebar status chip
+- Confirm the identity server shows as connected in the navbar realm chip
 
 ## How to get there
 
 - Route: `/clients`
-- Nav: **Sidebar → Clients**
+- Nav: **Top navbar → Identity → Clients**
 
 ## Operate from the console (UX)
 

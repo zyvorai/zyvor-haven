@@ -12,12 +12,12 @@ Check the identity-server connection and manage console appearance / passwords.
 
 - Operate **Settings** when your job matches this screen
 - Prefer **Command Deck** after login if you are unsure where to start
-- Confirm the identity server shows as connected in the sidebar status chip
+- Confirm the identity server shows as connected in the navbar realm chip
 
 ## How to get there
 
 - Route: `/settings`
-- Nav: **Sidebar → Settings**
+- Nav: **Top navbar → More → Settings**
 
 ## Operate from the console (UX)
 
