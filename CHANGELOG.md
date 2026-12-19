@@ -11,6 +11,9 @@ To be released as 0.2.0. Nothing in this section has been published yet.
 
 ### Added
 
+- Redesigned sign-in for all hosted pages and the console: "Sign in to {product}" header, passkey first with password fallback, light/dark, 320 px, accessible errors, per-address login limit, lock-out hint; the account console now redirects to sign-in instead of a dead end ([docs/ux-login-gaps.md](docs/ux-login-gaps.md))
+- Console SSO: `HAVEN_OIDC_ADMIN_GROUPS`/`ROLES` gate, `HAVEN_OIDC_SSO_ONLY`, `HAVEN_OIDC_PROVIDER_NAME`, `HAVEN_LOGIN_NOTICE`, `HAVEN_OIDC_IDP_LOGOUT`, token handed over in the URL fragment, friendly `sso_error` codes, password-login guard and audit log
+- `haven-idp client create|products`: register Kryton, Kairon, Veyron, FluxVM or any app as an OIDC client ([docs/integrations](docs/integrations/README.md))
 - `haven-idp`, Haven's own OpenID Connect identity server, as the only identity engine, with its container image (`ghcr.io/zyvorai/haven-idp`, first published with 0.2.0), the `haven` CLI and the `OIDCClient` resource
 - Haven Guard: deterministic OIDC/Keycloak security posture scoring and drift detection, a live `/api/v1/security/posture` + SARIF API, an offline `haven-audit` CI CLI, and a console Guard page
 - Time Machine: immutable per-realm recovery points with drift diff (clients, users, roles, groups, IdPs, access bindings) and safe restore into a new realm

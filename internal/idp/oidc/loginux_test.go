@@ -99,7 +99,7 @@ func TestClientTile(t *testing.T) {
 	if clientInitial("  kryton") != "K" || clientInitial("") != "•" || clientInitial("Ärzte") != "Ä" {
 		t.Error("clientInitial")
 	}
-	if clientHue("app") != clientHue("app") || len(clientHue("x")) != 1 {
+	if h1, h2 := clientHue("app"), clientHue("app"); h1 != h2 || len(clientHue("x")) != 1 {
 		t.Error("clientHue")
 	}
 	_ = core.Client{}

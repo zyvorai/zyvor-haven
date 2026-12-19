@@ -353,11 +353,11 @@ var catalogDE = map[string]string{ // #nosec G101 -- translated page text; no cr
 	"read which groups you belong to":                                                                        "lesen, zu welchen Gruppen Sie gehören",
 	"See which groups you belong to":                                                                         "Sehen, zu welchen Gruppen Sie gehören",
 	// ---- sign-in page redesign ----
-	"Skip to content": "Zum Inhalt springen",
+	"Skip to content":     "Zum Inhalt springen",
 	"Use your %s account": "Verwenden Sie Ihr %s-Konto",
-	"or use a password": "oder ein Passwort verwenden",
-	"Close this page, or go back to the application and try again.": "Schließen Sie diese Seite oder kehren Sie zur Anwendung zurück und versuchen Sie es erneut.",
-	"After %d failed attempts, sign-in pauses for %d minutes.": "Nach %d fehlgeschlagenen Versuchen wird die Anmeldung für %d Minuten pausiert.",
+	"or use a password":   "oder ein Passwort verwenden",
+	"Close this page, or go back to the application and try again.":                  "Schließen Sie diese Seite oder kehren Sie zur Anwendung zurück und versuchen Sie es erneut.",
+	"After %d failed attempts, sign-in pauses for %d minutes.":                       "Nach %d fehlgeschlagenen Versuchen wird die Anmeldung für %d Minuten pausiert.",
 	"Too many sign-in attempts from this network. Wait a few minutes and try again.": "Zu viele Anmeldeversuche aus diesem Netzwerk. Warten Sie einige Minuten und versuchen Sie es erneut.",
 	"Haven account": "Haven-Konto",
 }

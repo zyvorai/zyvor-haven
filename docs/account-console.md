@@ -118,3 +118,7 @@ None added. Administrators keep using the session, device, consent and agent rou
   although the realm's logo, name, accent colours and footer links apply (footer link labels follow the browser's
   language). Session and activity times are UTC.
 - Behind a reverse proxy under a path prefix the console, like the other account pages, is not supported.
+
+## Signing in
+
+Opening an account page (overview, sessions, passkeys, two-step verification and so on) without a session redirects to the sign-in page (shown as "Haven account") and returns to the account overview afterwards. It uses the built-in `haven-account` client; no code or token reaches any application. POST requests without a session still answer 401.

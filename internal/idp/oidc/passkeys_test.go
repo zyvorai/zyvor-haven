@@ -571,7 +571,7 @@ func TestPasskeyFeatureOffWithoutStoreSupport(t *testing.T) {
 func TestPasskeyAccountPage(t *testing.T) {
 	e := newPKEnv(t, nil, nil, nil)
 	// No session: refused.
-	if w := e.do("GET", e.accountPath(), nil); w.Code != http.StatusUnauthorized {
+	if w := e.do("GET", e.accountPath(), nil); signInAs401(w) != http.StatusUnauthorized {
 		t.Fatalf("anonymous: %d", w.Code)
 	}
 	a := e.register(-7)

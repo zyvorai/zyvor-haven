@@ -77,10 +77,10 @@ func TestCallbackErrorsReturnToSignInWithACode(t *testing.T) {
 	idp := fakeIdP(t, map[string]any{"preferred_username": "alice"}, nil, 0)
 	_, h := newAuthServer(t, idp.URL)
 	cases := map[string]string{
-		"error=access_denied":     "denied",
-		"code=c&state=wrong":      "state",
-		"error=server_error":      "unavailable",
-		"state=st":                "state",
+		"error=access_denied": "denied",
+		"code=c&state=wrong":  "state",
+		"error=server_error":  "unavailable",
+		"state=st":            "state",
 	}
 	for q, want := range cases {
 		w := callback(h, q)
@@ -194,8 +194,7 @@ func TestLogoutEndsProviderSessionWhenAsked(t *testing.T) {
 	s, h := newAuthServer(t, idp.URL)
 	_ = s
 	loc := callback(h, "code=c&state=st").Header().Get("Location")
-	tok := strings.TrimSuffix(strings.TrimPrefix(loc, "/login#haven_token="), "&sso=1")
-	tok, _ = url.QueryUnescape(tok)
+	_ = loc
 	out := func() *httptest.ResponseRecorder {
 		// the session is revoked by each logout, so sign in again every time
 		loc := callback(h, "code=c&state=st").Header().Get("Location")
