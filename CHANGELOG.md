@@ -11,6 +11,7 @@ To be released as 0.2.0. Nothing in this section has been published yet.
 
 ### Added
 
+- `haven-idp client create --product fluxvm --user-login [--redirect-uri URI]`: also enables the authorization code flow and the `fluxvm_role` claim mapping so a user can get an ID token for FluxVM Studio's token page; `--product veyron` now registers a `veyron_group` claim mapping (groups `veyron-admins` and `editors`) and prints `VEYRON_OIDC_ROLE_CLAIM=veyron_group` (`--role-claim=false` skips it); `--update` adds missing mappings to an existing client
 - Redesigned sign-in for all hosted pages and the console: "Sign in to {product}" header, passkey first with password fallback, light/dark, 320 px, accessible errors, per-address login limit, lock-out hint; the account console now redirects to sign-in instead of a dead end ([docs/ux-login-gaps.md](docs/ux-login-gaps.md))
 - Console SSO: `HAVEN_OIDC_ADMIN_GROUPS`/`ROLES` gate, `HAVEN_OIDC_SSO_ONLY`, `HAVEN_OIDC_PROVIDER_NAME`, `HAVEN_LOGIN_NOTICE`, `HAVEN_OIDC_IDP_LOGOUT`, token handed over in the URL fragment, friendly `sso_error` codes, password-login guard and audit log
 - `haven-idp client create|products`: register Kryton, Kairon, Veyron, FluxVM or any app as an OIDC client ([docs/integrations](docs/integrations/README.md))
@@ -39,6 +40,7 @@ To be released as 0.2.0. Nothing in this section has been published yet.
 
 ### Changed
 
+- Docs: integration pages updated to the end-to-end results: Veyron works with Veyron main (ES256, zyvorai/veyron PR #319; not in the 0.7.0 image), FluxVM verified (an ID token gives the role, access tokens are read-only, Studio takes a pasted token), Kairon has no RP-initiated logout yet
 - Console usability pass: an expired session now returns to the sign-in page with a notice and, after signing in, back to the exact page and query you were on; API and network failures show readable messages with a retry instead of raw JSON/HTML; dialogs (create realm, set password, client secret, confirmations) are real modals with focus trap, Escape, focus return, inline validation and disabled-while-submitting; irreversible actions (delete realm, remove identity provider) need the name typed, and secret rotation/retirement and closing an access-review campaign now ask first; tables sort, filter and page and show a next-step empty state; IDs and secrets have copy buttons; times show relative with the exact time on hover; toasts confirm actions; skip link, focus-to-content and page titles on navigation; form validation for realm names, redirect URIs, emails, passwords and server URLs. Adds vitest unit tests
 - Go 1.27.1, controller-runtime v0.25.2, current golang.org/x, Prometheus, zap and OpenAPI modules (Kubernetes libraries stay on v0.37.1, the latest stable)
 - PostgreSQL image 16.15
@@ -67,6 +69,7 @@ To be released as 0.2.0. Nothing in this section has been published yet.
 
 ### Fixed
 
+- `haven-idp client create` wrote the client secret file with a trailing newline, which made kairon-ui fail with `invalid_client`; the file now holds exactly the secret (still 0600, create-only), so `kubectl create secret --from-file` works as is
 - Image licence labels said `LicenseRef-Zyvor-Production-1.0`; they now match `LICENSE` (`LicenseRef-Zyvor-Production-2.0`), including on locally built images
 - Chart metadata and documentation pointed at `zyvorai.github.io/haven/`, which does not exist
 - `make dev` and the dev overlay referred to an image that cannot be pulled
