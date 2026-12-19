@@ -73,6 +73,10 @@ func (p *Provider) accountTOTP(w http.ResponseWriter, r *http.Request) {
 	}
 	sess, ok := p.currentSession(r, rl)
 	if !ok {
+		if r.Method == http.MethodGet { // account_signin.go: sign in, then come back to the overview
+			http.Redirect(w, r, p.accountSignInURL(w, rl.Name), http.StatusSeeOther)
+			return
+		}
 		p.errorPage(w, http.StatusUnauthorized, "Sign in first, then open this page again.")
 		return
 	}

@@ -401,7 +401,8 @@ func TestAccountNeedsLiveSession(t *testing.T) {
 			tc.mut(e, b)
 			for _, slug := range acctSlugs {
 				w := b.do("GET", strings.TrimSuffix(acctRoot+"/"+slug, "/"), nil)
-				if w.Code != tc.want && (tc.want != 0 || (w.Code != 401 && w.Code != 403)) {
+				code := signInAs401(w)
+				if code != tc.want && (tc.want != 0 || (code != 401 && code != 403)) {
 					t.Fatalf("GET %q: %d, want %d", slug, w.Code, tc.want)
 				}
 				if s := w.Body.String(); strings.Contains(s, "alicemark") || strings.Contains(s, "alice@example.test") {
@@ -1017,7 +1018,7 @@ func TestAccountSessions(t *testing.T) {
 	if !e.revoked("rt2") || e.revoked("rt2off") || e.revoked("rtcur") {
 		t.Fatal("wrong refresh tokens revoked")
 	}
-	if w := b2.do("GET", acctRoot, nil); w.Code != 401 {
+	if w := b2.do("GET", acctRoot, nil); signInAs401(w) != 401 {
 		t.Fatalf("revoked session still works: %d", w.Code)
 	}
 	if strings.Contains(a.get("sessions"), "Firefox on Windows") {
@@ -1185,7 +1186,7 @@ func TestAccountChangePassword(t *testing.T) {
 	if a.session().ID != cur.ID {
 		t.Fatal("session id changed")
 	}
-	if w := oldCookie.do("GET", acctRoot, nil); w.Code != 401 {
+	if w := oldCookie.do("GET", acctRoot, nil); signInAs401(w) != 401 {
 		t.Fatalf("old cookie still works: %d", w.Code)
 	}
 	if !strings.Contains(a.get("password"), "Change password") {
@@ -1448,5 +1449,41 @@ func TestUASummary(t *testing.T) {
 		if got := uaSummary(ua); got != want {
 			t.Errorf("%q: %q want %q", ua, got, want)
 		}
+	}
+}
+
+// signInAs401 maps "sent to sign in" (a visitor without a session is redirected
+// to the account sign-in) to 401, so the tests of who is let in stay uniform.
+func signInAs401(w *httptest.ResponseRecorder) int {
+	if w.Code == http.StatusSeeOther && strings.Contains(w.Header().Get("Location"), "client_id="+accountClientID) {
+		return 401
+	}
+	return w.Code
+}
+
+func TestAccountSignInRedirect(t *testing.T) {
+	e := newConEnv(t, conOpts{})
+	e.seed("u-alice", "alicemark")
+	b := e.visitor("UA", "192.0.2.1")
+	w := b.do("GET", acctRoot+"/sessions", nil)
+	loc := strings.TrimPrefix(w.Header().Get("Location"), "https://idp.example")
+	if w.Code != 303 || !strings.HasPrefix(loc, "/realms/r/protocol/openid-connect/auth?") || !strings.Contains(loc, "code_challenge_method=S256") {
+		t.Fatalf("no sign-in redirect: %d %q", w.Code, loc)
+	}
+	if strings.Contains(loc, "alicemark") {
+		t.Fatal("redirect leaks account data")
+	}
+	page := b.do("GET", loc, nil)
+	if page.Code != 200 || !strings.Contains(page.Body.String(), "Sign in to Haven account") {
+		t.Fatalf("sign-in page: %d", page.Code)
+	}
+	// A POST without a session is still refused outright, never redirected.
+	if w := b.do("POST", acctRoot+"/sessions", url.Values{"action": {"revoke-others"}}); w.Code != 401 && w.Code != 403 {
+		t.Fatalf("POST without a session: %d", w.Code)
+	}
+	// The code of the pseudo client can never be redeemed.
+	cont := b.do("GET", acctRoot+"/continue?code=abc&state=x", nil)
+	if cont.Code != 303 || cont.Header().Get("Location") != acctRoot {
+		t.Fatalf("continue: %d %q", cont.Code, cont.Header().Get("Location"))
 	}
 }

@@ -13,7 +13,7 @@ import (
 )
 
 func NewRouter(be idp.Backend, pr *plane.Reader, sessions *auth.Store) http.Handler {
-	s := &Server{Backend: be, Plane: pr, Auth: sessions}
+	s := &Server{Backend: be, Plane: pr, Auth: sessions, Guard: auth.DefaultGuard()}
 	mux := http.NewServeMux()
 
 	// Public

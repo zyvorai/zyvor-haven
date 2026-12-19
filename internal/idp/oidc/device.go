@@ -88,6 +88,9 @@ func (p *Provider) authorizeClient(ctx context.Context, realm, clientID string) 
 			Public: true, AuthCodeFlow: true, RequirePKCE: true,
 			RedirectURIs: []string{p.deviceURL(realm) + "/continue"}}, nil
 	}
+	if clientID == accountClientID { // account console sign-in (account_signin.go)
+		return p.accountLoginClient(realm)
+	}
 	if clientID == cibaClientID { // CIBA approver login (ciba.go)
 		return p.cibaLoginClient(realm)
 	}

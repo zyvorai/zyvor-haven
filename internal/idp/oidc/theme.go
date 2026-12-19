@@ -112,7 +112,23 @@ strong{unicode-bidi:isolate}
 code,pre,.code,input[name=code],input[name=user_code],input[type=email],input[type=password]{direction:ltr;unicode-bidi:isolate}
 :lang(hi),:lang(hi) :not(code):not(pre):not(.code):not(input){letter-spacing:0}
 :lang(hi) h1{line-height:1.35}
+
+.tile{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:0 auto 20px;border-radius:20px;color:#fff;font:600 2rem/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;letter-spacing:0;background:linear-gradient(135deg,var(--g1),var(--g2) 60%,var(--g3));box-shadow:0 8px 22px rgba(94,92,230,.35),inset 0 1px 0 rgba(255,255,255,.35);-webkit-user-select:none;user-select:none}
+.tile.h1{background:linear-gradient(135deg,#0fb5ae,#2f7de1)}.tile.h2{background:linear-gradient(135deg,#34c759,#0a9d8f)}.tile.h3{background:linear-gradient(135deg,#ff9f0a,#ff5e3a)}.tile.h4{background:linear-gradient(135deg,#ff5e8a,#bf5af2)}.tile.h5{background:linear-gradient(135deg,#5e5ce6,#2a2fa8)}
+.or{display:flex;align-items:center;gap:12px;margin:20px 0 4px;color:var(--muted);font-size:.82rem}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.sub.hint{margin:12px 0 0;text-align:center}
+.skip{position:absolute;left:-9999px;top:8px;z-index:9;padding:8px 14px;background:var(--card);color:var(--link);border-radius:10px}
+.skip:focus{left:8px}
+#pkform:not([hidden])~form button[type=submit]{color:var(--link);background:transparent;border-color:var(--line)}
+#pkform:not([hidden])~form button[type=submit]:hover{background:var(--surface)}
+#pkform:not([hidden]){margin:0 0 4px}
+#pkform:not([hidden]) button{margin-top:20px;color:var(--on-accent);background:var(--accent);border-color:transparent}
+#pkform:not([hidden]) button:hover{background:var(--accent-h)}
+input[aria-invalid=true]{border-color:var(--err)}
+@media (prefers-color-scheme:dark){main{box-shadow:var(--shadow),0 0 90px rgba(94,92,230,.22)}}
 @media (max-width:480px){main{padding:32px 20px 28px;border-radius:24px;margin-top:12px}}
+@media (max-width:340px){main{padding:28px 14px 24px}h1{font-size:1.5rem}.tile{width:60px;height:60px;font-size:1.6rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (forced-colors:active){body::before{display:none}main{background:Canvas;border:1px solid CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}h1{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText}.hero{filter:none;forced-color-adjust:none}.hero .tile{fill:Canvas;stroke:CanvasText}.hero .gl{stroke:CanvasText}.hero .gf{fill:CanvasText}.hero .shine{display:none}button{background:ButtonFace;color:ButtonText;border-color:ButtonText}input{border-color:CanvasText}a{color:LinkText}}
 `
@@ -145,6 +161,7 @@ var heroGlyphs = map[string]string{ // #nosec G101 -- SVG path data, no credenti
 	"person":       `<circle class="gl" cx="32" cy="25" r="8"/><path class="gl" d="M18 47c1-9 7-13 14-13s13 4 14 13"/>`,
 	"bell":         `<path class="gl" d="M32 17a9 9 0 0 0-9 9v7l-3 5h24l-3-5v-7a9 9 0 0 0-9-9z"/><path class="gl" d="M28 44a4 4 0 0 0 8 0"/>`,
 	"compass":      `<circle class="gl" cx="32" cy="32" r="14"/><path class="gl" d="M38.5 25.5l-3.5 9-9 3.5 3.5-9z"/>`,
+	"alert":        `<path class="gl" d="M32 16l16 28H16z"/><path class="gl" d="M32 26v8"/><circle class="gf" cx="32" cy="39" r="1.8"/>`,
 	"check":        `<circle class="gl draw" cx="32" cy="32" r="14"/><path class="gl draw" d="M25.5 32.5l5 5 9-10"/>`,
 }
 
