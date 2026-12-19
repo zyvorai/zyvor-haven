@@ -4,7 +4,7 @@ Ranked by user or security value. "Fixed" means this change; "Open" is left for 
 
 | # | Gap | Status |
 |---|---|---|
-| 1 | The console OIDC callback made **every** user of the realm an admin. | Fixed: `HAVEN_OIDC_ADMIN_GROUPS` / `HAVEN_OIDC_ADMIN_ROLES` gate access (`no_access` otherwise). **Default is still open** when both are unset (decision below). |
+| 1 | The console OIDC callback made **every** user of the realm an admin. | Fixed: `HAVEN_OIDC_ADMIN_GROUPS` / `HAVEN_OIDC_ADMIN_ROLES` gate access (`no_access` otherwise). **Default is closed**: with both unset, SSO sign-in is refused (`admin_not_configured`) unless the local-development opt-in `HAVEN_CONSOLE_ALLOW_ANY_USER=true` is set; see [console.md](console.md#who-may-sign-in). |
 | 2 | The console session token travelled in the callback **query string** (history, logs, Referer). | Fixed: it is handed over in the URL fragment (`/login#haven_token=...`) and removed from the address bar at once. |
 | 3 | The console password login had no brute-force guard, no audit trail. | Fixed: 5 failures in 10 minutes pause that user and address for 10 minutes (429 + `Retry-After`); every sign-in event is logged with `audit=true`. |
 | 4 | The hosted login had no per-address limit across usernames (spraying). | Fixed: 40 password attempts per address per 10 minutes (429); it fails open if the store errors. |

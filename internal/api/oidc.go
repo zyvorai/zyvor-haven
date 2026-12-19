@@ -116,6 +116,13 @@ func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Default closed: do not send anyone through the identity server to be
+	// refused afterwards. The callback checks again (oidcAdminAllowed).
+	if oidcGateClosed() {
+		s.ssoFail(w, r, "admin_not_configured", "", "no admin group or role configured (HAVEN_OIDC_ADMIN_GROUPS / HAVEN_OIDC_ADMIN_ROLES) and HAVEN_CONSOLE_ALLOW_ANY_USER is not set")
+		return
+	}
+
 	base := s.publicBase(r)
 	// Only Provider methods are used here, so this path works for any backend.
 	if c := s.backendClient(); c != nil {
@@ -174,7 +181,7 @@ func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 // ssoFail ends an SSO attempt: it drops the PKCE cookies, records the event and
 // sends the browser back to the sign-in page with a short code that the page
 // turns into a sentence (denied, state, unavailable, exchange, token,
-// no_access). The detail goes to the log only, never into the URL.
+// no_access, admin_not_configured). The detail goes to the log only, never into the URL.
 func (s *Server) ssoFail(w http.ResponseWriter, r *http.Request, code, user, detail string) {
 	secure := s.requestSecure(r)
 	for _, name := range []string{oidcVerifierCookie, oidcStateCookie} {
@@ -255,6 +262,10 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		user = "oidc-user"
 	}
 	if !oidcAdminAllowed(tok.IDToken, tok.AccessToken) {
+		if oidcGateClosed() {
+			s.ssoFail(w, r, "admin_not_configured", user, "no admin group or role configured and HAVEN_CONSOLE_ALLOW_ANY_USER is not set")
+			return
+		}
 		s.ssoFail(w, r, "no_access", user, "no admin group or role in the token")
 		return
 	}
@@ -279,10 +290,41 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 // oidcAdminGroups and oidcAdminRoles are the identity-server groups and realm
-// roles whose members may use the console. Both empty (the default) keeps the
-// earlier behaviour: every user of the console's realm is an administrator.
+// roles whose members may use the console. The gate is closed by default:
+// with both empty nobody may sign in through SSO unless the operator opted in
+// to "any user of the realm" with HAVEN_CONSOLE_ALLOW_ANY_USER=true (local
+// development only, see docs/console.md).
 func oidcAdminGroups() []string { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_GROUPS")) }
 func oidcAdminRoles() []string  { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_ROLES")) }
+
+// oidcAllowAnyUser reports the explicit dev opt-in that lets every user of the
+// console's realm sign in when no admin group or role is configured.
+func oidcAllowAnyUser() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("HAVEN_CONSOLE_ALLOW_ANY_USER"))) {
+	case "1", "true", "yes", "on":
+		return true
+	}
+	return false
+}
+
+// oidcGateClosed is true when no admin group or role is configured and the
+// dev opt-in is not set: SSO sign-in is refused with "admin_not_configured".
+func oidcGateClosed() bool {
+	return len(oidcAdminGroups()) == 0 && len(oidcAdminRoles()) == 0 && !oidcAllowAnyUser()
+}
+
+// AdminGateWarning is the line haven-console logs at startup when the SSO admin
+// gate is closed (nobody can sign in) or wide open (HAVEN_CONSOLE_ALLOW_ANY_USER
+// without a group or role). It is empty when a group or role is configured.
+func AdminGateWarning() string {
+	if len(oidcAdminGroups()) > 0 || len(oidcAdminRoles()) > 0 {
+		return ""
+	}
+	if oidcAllowAnyUser() {
+		return "WARN: HAVEN_CONSOLE_ALLOW_ANY_USER is set and no admin group or role is configured: EVERY user of the identity server's realm can sign in to this console as an administrator. Use this for local development only. Set HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES instead (docs/console.md, \"Who may sign in\")."
+	}
+	return "WARN: no console admin is configured (HAVEN_OIDC_ADMIN_GROUPS and HAVEN_OIDC_ADMIN_ROLES are empty), so single sign-on sign-in is refused. Set one of them (docs/console.md, \"Who may sign in\"); for local development only, HAVEN_CONSOLE_ALLOW_ANY_USER=true lets any realm user in."
+}
 
 func splitList(v string) []string {
 	var out []string
@@ -300,7 +342,7 @@ func splitList(v string) []string {
 func oidcAdminAllowed(idToken, accessToken string) bool {
 	groups, roles := oidcAdminGroups(), oidcAdminRoles()
 	if len(groups) == 0 && len(roles) == 0 {
-		return true
+		return oidcAllowAnyUser()
 	}
 	have := map[string]bool{}
 	for _, g := range stringList(jwtClaims(idToken)["groups"]) {

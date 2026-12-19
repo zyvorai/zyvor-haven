@@ -17,3 +17,17 @@ Next:
   3. Compose path:       kubectl apply -k deploy/overlays/dev
   4. Enable workloads:   --set controller.enabled=true --set console.enabled=true
   5. Inspect:            ./cli/haven doctor -n identity
+{{- if .Values.console.enabled }}
+{{- if and (not .Values.console.sso.adminGroups) (not .Values.console.sso.adminRoles) }}
+{{- if .Values.console.sso.allowAnyUser }}
+
+WARNING: console.sso.allowAnyUser=true and no admin group or role is set: every
+user of the identity realm can sign in to the console as an administrator.
+Local development only. Set console.sso.adminGroups or console.sso.adminRoles.
+{{- else }}
+
+NOTE: no console admin is configured. Single sign-on sign-in is REFUSED until you set
+console.sso.adminGroups or console.sso.adminRoles (docs/console.md, "Who may sign in").
+{{- end }}
+{{- end }}
+{{- end }}

@@ -97,6 +97,18 @@ spec:
                 secretKeyRef:
                   name: {{ default (printf "%s-idp" .Values.plane.name) .Values.identity.adminClientSecretRef.name }}
                   key: {{ .Values.identity.adminClientSecretRef.key }}
+            {{- with .Values.console.sso.adminGroups }}
+            - name: HAVEN_OIDC_ADMIN_GROUPS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.console.sso.adminRoles }}
+            - name: HAVEN_OIDC_ADMIN_ROLES
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.console.sso.allowAnyUser }}
+            - name: HAVEN_CONSOLE_ALLOW_ANY_USER
+              value: "true"
+            {{- end }}
           volumeMounts:
             - name: haven-data
               mountPath: /var/lib/haven
