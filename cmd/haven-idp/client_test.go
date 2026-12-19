@@ -135,6 +135,11 @@ func TestClientCreateAgainstARealServer(t *testing.T) {
 		return full
 	}
 
+	// Kairon: the callback and the home page (a post_logout_redirect_uri must be a registered redirect URI).
+	if kc := get("kairon-ui"); len(kc.RedirectURIs) != 2 || kc.RedirectURIs[0] != "https://kairon.example.com/api/v1/auth/oidc/callback" || kc.RedirectURIs[1] != "https://kairon.example.com/" || !kc.StandardFlowEnabled {
+		t.Errorf("kairon redirect URIs: %+v", kc.RedirectURIs)
+	}
+
 	// Veyron: the role claim mapping and VEYRON_OIDC_ROLE_CLAIM=veyron_group by default.
 	if code, out, _ := run("--product", "veyron", "--base-url", "https://veyron.example.com", "--client-id", "veyron-b", "--secret-file", filepath.Join(dir, "vb.secret")); code != exitOK ||
 		!strings.Contains(out, "VEYRON_OIDC_ROLE_CLAIM=veyron_group") || !strings.Contains(out, "VEYRON_OIDC_GROUP_WRITE=editors") || strings.Contains(out, "ROLE_CLAIM=groups") {
