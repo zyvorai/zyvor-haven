@@ -54,6 +54,15 @@ At startup the console creates or updates the public `haven-console` client (PKC
 
 The console reaches the identity server with `HAVEN_IDP_BACKEND=native`, `HAVEN_IDP_URL`, `HAVEN_IDP_ADMIN_REALM`, `HAVEN_IDP_ADMIN_CLIENT_ID` (default `haven-admin`) and `HAVEN_IDP_ADMIN_CLIENT_SECRET` (or `HAVEN_IDP_ADMIN_CLIENT_SECRET_FILE`). The Helm chart wires these from the plane's `platform-idp` secret ([deploy-native.md](deploy-native.md#2-controller-and-console)).
 
+The `haven-console` client is created with the Haven shield mark as its logo, so Haven's sign-in page shows it instead of an initial tile. A logo you set on the client yourself is never replaced.
+
+To try the console against `haven-idp dev`, use the command its banner prints. `HAVEN_BOOTSTRAP_REALM` must name the realm the dev server runs (`demo` by default, or its `--realm`), otherwise "Sign in with Haven" fails with "OIDC client setup failed: identity backend returned 404":
+
+```sh
+HAVEN_IDP_BACKEND=native HAVEN_IDP_URL=http://127.0.0.1:8081 HAVEN_IDP_ADMIN_REALM=demo \
+HAVEN_BOOTSTRAP_REALM=demo HAVEN_IDP_ADMIN_CLIENT_SECRET=<printed secret> haven-console
+```
+
 ### Single sign-on settings
 
 | Variable | Effect |

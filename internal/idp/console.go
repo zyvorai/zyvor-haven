@@ -4,9 +4,28 @@
 package idp
 
 import (
+	_ "embed"
 	"os"
 	"strings"
+
+	"github.com/zyvorai/haven/internal/idp/clientlogo"
 )
+
+// consoleLogoSVG is the Haven shield mark, a copy of docs/assets/brand/mark.svg
+// (a test keeps the two identical). It is the console client's logo.
+//
+//go:embed console-logo.svg
+var consoleLogoSVG []byte
+
+// ConsoleLogo is the Haven mark as the data URI the Admin API takes for a
+// client logo, or "" if it does not pass the client logo validation.
+func ConsoleLogo() string {
+	img, err := clientlogo.Parse(consoleLogoSVG)
+	if err != nil {
+		return ""
+	}
+	return img.DataURI()
+}
 
 // BootstrapRealm is the realm used for Haven console OIDC (default platform).
 func BootstrapRealm() string {

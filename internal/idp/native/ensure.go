@@ -51,6 +51,14 @@ func originsOf(uris []string) []string {
 	return out
 }
 
+// consoleLogo is the console client's logo as a pointer for Client.Logo, nil if unavailable.
+func consoleLogo() *string {
+	if u := idp.ConsoleLogo(); u != "" {
+		return &u
+	}
+	return nil
+}
+
 // EnsureHavenConsoleClient creates or updates the public PKCE console client,
 // merging redirect URIs into any existing set. Wildcard URIs left by older
 // versions are dropped, since haven-idp rejects them.
@@ -68,6 +76,7 @@ func (c *Client) EnsureHavenConsoleClient(ctx context.Context, realm string, con
 	existing := found
 	if existing == nil || existing.ID == "" {
 		return c.CreateClient(ctx, realm, idp.Client{
+			Logo:                consoleLogo(),
 			ClientID:            clientID,
 			Name:                "Haven Console",
 			Enabled:             true,
@@ -90,6 +99,10 @@ func (c *Client) EnsureHavenConsoleClient(ctx context.Context, realm string, con
 	cl.DirectAccessGrantsEnabled = false
 	cl.Enabled = true
 	cl.Secret = ""
+	if cl.LogoURI == "" {
+		// Only fill in a missing logo: an operator's own logo is never replaced.
+		cl.Logo = consoleLogo()
+	}
 	attrs := make(map[string]string, len(cl.Attributes)+1)
 	for k, v := range cl.Attributes {
 		attrs[k] = v

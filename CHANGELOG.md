@@ -21,6 +21,8 @@ To be released as 0.2.0. Nothing in this section has been published yet.
 
 ### Fixed (end-to-end test findings)
 
+- The "Use it from the Haven console" command printed by `haven-idp dev` now includes `HAVEN_BOOTSTRAP_REALM=<realm>`; without it "Sign in with Haven" failed with "OIDC client setup failed: identity backend returned 404" because the console looks in `platform`. That error now says the realm may not exist and names `HAVEN_BOOTSTRAP_REALM`; docs/console.md shows the dev command
+- The `haven-console` OIDC client gets the Haven shield mark as its logo when the console creates it, and when it updates an existing console client that has none (an existing logo is never replaced), so Haven's sign-in shows the mark instead of an "H" tile
 - The account sign-in page is headed "Your Haven account" (de: "Ihr Haven-Konto", hi: "आपका Haven खाता") instead of "Sign in to Haven account", which wrapped onto two lines; page headings use `text-wrap: balance` and a long one is set slightly smaller (checked at 320, 400 px and desktop)
 - `haven-idp init --dir <missing>` creates the directory (mode 0700) instead of failing; `haven-idp --help` and `-h` print the usage and exit 0
 - `go test ./...` works on a fresh clone: `cmd/haven-console/dist/.gitkeep` is tracked so `//go:embed all:dist` compiles without a UI build (`make ui-build` keeps it; `make test` runs `./...`); haven-console logs a warning when no UI is embedded

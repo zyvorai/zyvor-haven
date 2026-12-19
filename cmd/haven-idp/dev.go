@@ -201,7 +201,7 @@ func printDevBanner(w io.Writer, base, issuer, realm, user string, c devCreds, r
 	p("  OIDC_ISSUER=%s OIDC_CLIENT_ID=%s\n\n", issuer, devAppClient)
 	p("Use it from the Haven console:\n")
 	p("  HAVEN_IDP_BACKEND=native HAVEN_IDP_URL=%s HAVEN_IDP_ADMIN_REALM=%s \\\n", base, realm)
-	p("  HAVEN_IDP_ADMIN_CLIENT_SECRET=%s haven-console\n\n", c.AdminSecret)
+	p("  HAVEN_BOOTSTRAP_REALM=%s HAVEN_IDP_ADMIN_CLIENT_SECRET=%s haven-console\n\n", realm, c.AdminSecret)
 	p("Ctrl-C to stop.\n\n")
 }
 
