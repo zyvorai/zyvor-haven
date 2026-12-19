@@ -418,7 +418,7 @@ func writeSecretFile(path, secret string) error {
 // that map groups to roles would then refuse everybody.
 func warnIfNoGroups(w io.Writer, issuer string) {
 	cl := &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	res, err := cl.Get(issuer + "/.well-known/openid-configuration") // #nosec G107 -- the operator's own issuer
+	res, err := cl.Get(issuer + "/.well-known/openid-configuration") // #nosec G107 G704 -- the operator's own issuer, given on the command line
 	if err != nil {
 		return
 	}
