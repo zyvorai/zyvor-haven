@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ZyvorLogo } from './ZyvorLogo';
+import { HavenLogo } from './HavenLogo';
 
 const mobileLinks = [
   { path: '/deck', label: 'Deck' },
@@ -35,7 +35,7 @@ export function ConsoleMobileNav() {
     <nav className="console-mobile-nav" aria-label="Console navigation">
       <div className="console-mobile-brand">
         <a href="https://zyvor.dev" target="_blank" rel="noreferrer">
-          <ZyvorLogo />
+          <HavenLogo />
         </a>
         <span className="console-mobile-brand-name">Haven</span>
       </div>

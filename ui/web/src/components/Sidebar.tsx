@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { sidebarNav } from '../data/mock';
 import { api, type IdentityServerStatus, type PlaneStatus } from '../api/client';
-import { ZyvorLogo } from './ZyvorLogo';
+import { HavenLogo } from './HavenLogo';
 import {
   IconChevronLeft,
   IconChevronRight,
@@ -54,7 +54,7 @@ export function Sidebar() {
       <div className="sidebar-brand">
         <div className="sidebar-brand-row">
           <a href="https://zyvor.dev" target="_blank" rel="noreferrer" title="Zyvor">
-            <ZyvorLogo className="sidebar-logo" />
+            <HavenLogo className="sidebar-logo" />
           </a>
           <button
             type="button"

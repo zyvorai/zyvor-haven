@@ -69,6 +69,30 @@ presentation attributes (for example "SVG 1.1, styling: presentation attributes"
 
 The server stores the rebuilt form and **validates it again** each time a page is rendered.
 
+## The Haven mark and the "Secured by Haven" footer
+
+Haven has its own logomark: a shield with a keyhole, in the blue to violet of the page glow. The files live in [`docs/assets/brand/`](assets/brand/mark.svg): `mark.svg` (full colour), `mark-mono.svg` (one colour, for print and stamps), `wordmark.svg` and `wordmark-dark.svg` (mark plus hand-drawn lettering, for light and dark backgrounds), `favicon.svg` and `social-card.svg` (1200 x 630). Everything is plain SVG paths: no fonts, no images, no scripts.
+
+| Where | What it shows |
+|---|---|
+| Account pages (`/account`) | the Haven mark on its gradient tile, in place of a realm logo |
+| Sign-in, consent, device, logout and step pages | the application's tile (or the realm logo) as before, and a small "Secured by Haven" line with the mark at the bottom of the card |
+| Playground (`/dev/`), console, docs site, README | mark or wordmark, plus the SVG favicon |
+
+The footer is inline SVG and text, so the pages' Content-Security-Policy is unchanged (still no images, no scripts). The text is translated through the catalogue key `Secured by Haven`. The hosted pages carry no `<link rel="icon">`, because that would need `img-src` in their policy; browsers show the default icon there.
+
+Before (left) and after (right), light theme, and the account overview:
+
+| Before | After |
+|---|---|
+| ![Sign-in page before](assets/screenshots/login-before.jpg) | ![Sign-in page after](assets/screenshots/login-after.jpg) |
+
+![Account overview](assets/screenshots/account-after.jpg)
+
+### What is per realm and what is per application
+
+Branding (accent colours, logo, name, support links) belongs to the **realm** and applies to every application that signs in through it. There is no per-application logo upload: each application gets a tile with the first letter of its name on a gradient picked from its client id, so it always looks the same. A realm logo replaces that tile. If you need a different logo per application, use one realm per brand.
+
 ## Email templates
 
 A realm can replace the wording of any email, per language. Where it has none for a language, the built-in wording

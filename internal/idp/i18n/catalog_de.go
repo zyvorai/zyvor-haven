@@ -8,6 +8,7 @@ package i18n
 var catalogDE = map[string]string{ // #nosec G101 -- translated page text; no credentials
 	// ---- sign-in, password reset, email verification ----
 	"Sign in":                      "Anmelden",
+	"Secured by Haven":             "Gesichert durch Haven",
 	"Sign in to %s":                "Bei %s anmelden",
 	"Username or email":            "Benutzername oder E-Mail-Adresse",
 	"Password":                     "Passwort",

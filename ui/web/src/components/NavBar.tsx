@@ -3,7 +3,7 @@
 
 import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
-import { ZyvorLogo } from './ZyvorLogo';
+import { HavenLogo } from './HavenLogo';
 
 export function NavBar() {
   const { pathname } = useLocation();
@@ -14,7 +14,7 @@ export function NavBar() {
     <nav className="gnav">
       <div className="gnav-inner">
         <Link to="/" className="gnav-brand">
-          <ZyvorLogo className="gnav-logo" />
+          <HavenLogo className="gnav-logo" />
           <div className="gnav-product">
             <span className="gnav-product-name">Haven</span>
             <span className="gnav-product-sub">Identity plane</span>

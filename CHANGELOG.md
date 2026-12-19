@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 To be released as 0.2.0. Nothing in this section has been published yet.
 
+### Added (brand and UI)
+
+- Haven now has its own logomark and wordmark (shield with keyhole), a small brand kit in `docs/assets/brand/` (mark, mono mark, wordmark light and dark, favicon, social card), used by the README, the docs site, the playground, the console and the hosted pages.
+- Every hosted page ends with a small "Secured by Haven" line (translated: de, hi); the account pages show the Haven mark. The pages' Content-Security-Policy is unchanged.
+- Account overview: a "Finish setting up" card that points to adding a passkey and turning on two-step verification.
+
 ### Fixed (end-to-end test findings)
 
 - `haven-idp init --dir <missing>` creates the directory (mode 0700) instead of failing; `haven-idp --help` and `-h` print the usage and exit 0

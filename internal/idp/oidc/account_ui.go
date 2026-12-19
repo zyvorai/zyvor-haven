@@ -488,7 +488,7 @@ var accountTmpl = template.Must(template.New("account").Parse(withTheme(`<!docty
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}} - Account</title>
 <!--theme--></head><body><main class="console">
-<header class="who"><!--hero:person--><p><strong>{{.Username}}</strong><span class="sub">{{.Realm}}</span></p></header>
+<header class="who"><!--hero:haven--><p><strong>{{.Username}}</strong><span class="sub">{{.Realm}}</span></p></header>
 <nav class="seg" aria-label="Account sections">{{range .Nav}}<a href="{{.URL}}"{{if .Current}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}<a class="out" href="{{.LogoutURL}}">Sign out</a></nav>
 <div class="content">
 <h1>{{.Title}}</h1>
@@ -503,6 +503,10 @@ var accountTmpl = template.Must(template.New("account").Parse(withTheme(`<!docty
 {{else}}<p class="sub">Your sign-in is older than 10 minutes. To make changes, <a href="{{.LogoutURL}}">sign out</a>, sign in again to an application, then come back here.</p>{{end}}</section>{{end}}
 
 {{if eq .Page ""}}
+{{if or (and .Passkeys (eq .PasskeyCount 0)) (and .TOTP (not .TOTPOn))}}<section class="panel next" aria-labelledby="next-title"><h2 id="next-title">Finish setting up</h2>
+<p class="sub">A few quick steps make your account much harder to take over.</p>
+<ul class="steps">{{if and .Passkeys (eq .PasskeyCount 0)}}<li><a href="{{.Base}}/passkeys"><strong>Add a passkey</strong><span class="sub">Sign in with your fingerprint, face or a security key. No password to steal.</span></a></li>{{end}}
+{{if and .TOTP (not .TOTPOn)}}<li><a href="{{.Base}}/totp"><strong>Turn on two-step verification</strong><span class="sub">Ask for a code from an authenticator app when you sign in.</span></a></li>{{end}}</ul></section>{{end}}
 <section class="panel"><dl>
 {{if .Name}}<dt>Name</dt><dd>{{.Name}}</dd>{{end}}
 <dt>Username</dt><dd>{{.Username}}</dd>

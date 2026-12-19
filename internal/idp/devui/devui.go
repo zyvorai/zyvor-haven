@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-//go:embed index.html app.js lib.js snippets.js wizard.js style.css
+//go:embed index.html app.js lib.js snippets.js wizard.js style.css favicon.svg mark.svg
 var assets embed.FS
 
 // Config injects deployment values into the page via /dev/config.json.
@@ -33,6 +33,8 @@ var files = map[string]struct{ name, ctype string }{
 	"/snippets.js": {"snippets.js", "text/javascript; charset=utf-8"},
 	"/wizard.js":   {"wizard.js", "text/javascript; charset=utf-8"},
 	"/style.css":   {"style.css", "text/css; charset=utf-8"},
+	"/favicon.svg": {"favicon.svg", "image/svg+xml"},
+	"/mark.svg":    {"mark.svg", "image/svg+xml"},
 }
 
 // New returns a handler meant to be mounted at /dev/. It accepts paths with

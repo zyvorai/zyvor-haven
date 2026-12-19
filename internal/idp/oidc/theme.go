@@ -38,6 +38,7 @@ main.wide{width:min(600px,calc(100% - 24px))}
 .hero .hs1{stop-color:var(--g1)}.hero .hs2{stop-color:var(--g2)}.hero .hs3{stop-color:var(--g3)}
 .hero .gl{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .hero .gf{fill:#fff;stroke:none}
+.hero .gs{fill:#fff;stroke:#fff;stroke-width:3;stroke-linejoin:round}
 .hero .shine{fill:#fff;opacity:.16}
 .hero .draw{stroke-dasharray:90;stroke-dashoffset:0;animation:draw .8s .2s ease-out backwards}
 @keyframes draw{from{stroke-dashoffset:90}}
@@ -108,6 +109,10 @@ dd{margin:2px 0 0;overflow-wrap:anywhere}
 .logo-dark{display:none}
 @media (prefers-color-scheme:dark){.logo-light{display:none}.logo-dark{display:block}}
 .legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin-top:32px;font-size:.82rem}
+.by{display:flex;align-items:center;justify-content:center;gap:8px;margin:28px 0 0;color:var(--muted);font-size:.78rem;line-height:1;letter-spacing:0}
+.by svg{width:16px;height:16px;flex:0 0 auto}
+.by .bs1{stop-color:var(--g1)}.by .bs2{stop-color:var(--g2)}
+.by .bm{fill:url(#bg)}
 strong{unicode-bidi:isolate}
 code,pre,.code,input[name=code],input[name=user_code],input[type=email],input[type=password]{direction:ltr;unicode-bidi:isolate}
 :lang(hi),:lang(hi) :not(code):not(pre):not(.code):not(input){letter-spacing:0}
@@ -133,6 +138,17 @@ input[aria-invalid=true]{border-color:var(--err)}
 @media (forced-colors:active){body::before{display:none}main{background:Canvas;border:1px solid CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}h1{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText}.hero{filter:none;forced-color-adjust:none}.hero .tile{fill:Canvas;stroke:CanvasText}.hero .gl{stroke:CanvasText}.hero .gf{fill:CanvasText}.hero .shine{display:none}button{background:ButtonFace;color:ButtonText;border-color:ButtonText}input{border-color:CanvasText}a{color:LinkText}}
 `
 
+// byMark is the Haven mark of the "Secured by Haven" footer: static markup,
+// aria-hidden, coloured by classes of themeCSS (no inline style, no image).
+const byMark = `<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="bg" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse"><stop class="bs1" offset="0"/><stop class="bs2" offset="1"/></linearGradient></defs><path class="bm" fill-rule="evenodd" stroke="url(#bg)" stroke-width="3" stroke-linejoin="round" d="M32 3 54 10.5V30C54 44.5 44.5 54.5 32 61 19.5 54.5 10 44.5 10 30V10.5ZM32 20.5a7.5 7.5 0 0 1 3.6 14.1L37.8 47H26.2l2.2-12.4A7.5 7.5 0 0 1 32 20.5Z"/></svg>`
+
+// byFooter is the discreet footer of every page; a page that has opted in to
+// translation says it in the page language.
+const (
+	byFooter    = `<div class="by">` + byMark + `<span>Secured by Haven</span></div>`
+	byFooterLoc = `<div class="by">` + byMark + `<span>{{$.L.T "Secured by Haven"}}</span></div>`
+)
+
 // themeStyle is the full nonce'd style element injected into every page.
 const themeStyle = `<style nonce="{{.Nonce}}">` + themeCSS + consoleCSS + `</style>`
 
@@ -144,13 +160,14 @@ const (
 	locAttrs = ` lang="{{$.L.Lang}}"{{if $.L.RTL}} dir="rtl"{{end}}`
 	// The realm's accent colours follow the theme inside the same element.
 	locStyle  = `<style nonce="{{.Nonce}}">` + themeCSS + consoleCSS + `{{$.L.CSS}}</style>`
-	locFooter = `{{with $.L.Links}}<footer class="legal">{{range .}}<a href="{{.URL}}" rel="noopener noreferrer">{{.Label}}</a>{{end}}</footer>{{end}}</main>`
+	locFooter = `{{with $.L.Links}}<footer class="legal">{{range .}}<a href="{{.URL}}" rel="noopener noreferrer">{{.Label}}</a>{{end}}</footer>{{end}}` + byFooterLoc + `</main>`
 )
 
 // heroGlyphs are the illustrations, drawn on a 64x64 tile in one style
 // (rounded 2.5 strokes, white glyph on a gradient tile with a soft glow). They
 // are static markup, aria-hidden, and use classes from themeCSS only.
 var heroGlyphs = map[string]string{ // #nosec G101 -- SVG path data, no credentials
+	"haven":        `<path class="gs" fill-rule="evenodd" transform="translate(32 32.5) scale(.64) translate(-32 -32)" d="M32 3 54 10.5V30C54 44.5 44.5 54.5 32 61 19.5 54.5 10 44.5 10 30V10.5ZM32 20.5a7.5 7.5 0 0 1 3.6 14.1L37.8 47H26.2l2.2-12.4A7.5 7.5 0 0 1 32 20.5Z"/>`,
 	"lock":         `<rect class="gl" x="19" y="29" width="26" height="19" rx="6"/><path class="gl" d="M24 29v-5a8 8 0 0 1 16 0v5"/><circle class="gf" cx="32" cy="37.5" r="2.6"/><path class="gl" d="M32 40v4"/>`,
 	"fingerprint":  `<path class="gl" d="M18 32c1-9 7-15 14-15s13 6 14 15"/><path class="gl" d="M22 41c0-8 4-14 10-14s10 6 10 14"/><path class="gl" d="M27 46c0-6 2-10 5-10s5 4 5 8"/><path class="gl" d="M32 47v-8"/>`,
 	"shield-code":  `<path class="gl" d="M32 15l14 5v10c0 9-6 15-14 19-8-4-14-10-14-19V20z"/><circle class="gf" cx="25" cy="31" r="1.8"/><circle class="gf" cx="32" cy="31" r="1.8"/><circle class="gf" cx="39" cy="31" r="1.8"/>`,
@@ -205,6 +222,8 @@ func withTheme(src string) string {
 		style = locStyle
 		src = strings.Replace(src, locMarker, locAttrs, 1)
 		src = strings.Replace(src, "</main>", locFooter, 1)
+	} else {
+		src = strings.Replace(src, "</main>", byFooter+"</main>", 1)
 	}
 	src = strings.Replace(src, themeMarker, style, 1)
 	return heroMarkerRE.ReplaceAllStringFunc(src, func(m string) string {
@@ -220,11 +239,18 @@ func withTheme(src string) string {
 // content on wide screens, a wrapping segmented menu above it on narrow ones
 // (down to 320px). Every selector is scoped to main.console.
 const consoleCSS = `
+.console .next{border-color:var(--accent);background:linear-gradient(135deg,var(--m1),var(--m2))}
+.console .next ul.steps{margin:12px 0 0;border:0}
+.console .next li{padding:0;border:0}
+.console .next li+li{margin-top:8px}
+.console .next li a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,transform .12s}
+.console .next li a:hover{border-color:var(--accent);text-decoration:none}
+.console .next li a:active{transform:scale(.99)}
 main.console{width:min(960px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:max(16px,4vh);padding:24px;align-content:start}
 .console .who{display:flex;align-items:center;gap:14px;min-width:0}
 .console .who .hero{width:48px;height:48px;flex:0 0 auto;margin:0}
 .console .who .logo{width:auto;max-width:96px;max-height:48px;flex:0 0 auto;margin:0}
-.console .legal{grid-column:1/-1}
+.console .legal,.console .by{grid-column:1/-1}
 .console .who p{margin:0;min-width:0;line-height:1.3}
 .console .who strong,.console .who span{display:block;overflow-wrap:anywhere}
 .console .seg{display:flex;flex-wrap:wrap;gap:4px;align-self:start;padding:4px;background:var(--surface);border-radius:14px}

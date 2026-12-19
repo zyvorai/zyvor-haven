@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ZyvorLogo } from '../components/ZyvorLogo';
+import { HavenLogo } from '../components/HavenLogo';
 
 /** What the page says when the console sends the browser back with ?sso_error=<code>. */
 export function ssoErrorMessage(code: string, provider = 'your identity provider'): string {
@@ -137,7 +137,7 @@ export function LoginPage() {
         Skip to sign in
       </a>
       <header className="lg-head">
-        <ZyvorLogo className="lg-logo" />
+        <HavenLogo className="lg-logo" />
         <p className="lg-eyebrow">Haven · Zyvor</p>
         <p className={`lg-pill lg-pill--${readiness}`} role="status">
           <span className="lg-pill-dot" aria-hidden="true" />
