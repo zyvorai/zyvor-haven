@@ -9,7 +9,7 @@ haven-idp client create --product veyron --base-url https://veyron.example.com \
   --url https://haven.example.com --admin-realm platform --realm platform --secret-file ./veyron.secret
 ```
 
-Client `veyron`, confidential. Redirect URI: `<base>/console`.
+Client `veyron`, confidential. Redirect URI: `<base>/api/v1/auth/sso/callback` (`/console` is only where the browser lands after sign-in).
 
 ## Veyron settings
 
@@ -22,7 +22,7 @@ VEYRON_OIDC_AUTHORIZATION_URL=https://haven.example.com/realms/platform/protocol
 VEYRON_OIDC_TOKEN_URL=https://haven.example.com/realms/platform/protocol/openid-connect/token
 VEYRON_OIDC_JWKS_URL=https://haven.example.com/realms/platform/protocol/openid-connect/certs
 VEYRON_OIDC_USERINFO_URL=https://haven.example.com/realms/platform/protocol/openid-connect/userinfo
-VEYRON_OIDC_REDIRECT_URI=/console
+VEYRON_OIDC_REDIRECT_URIS=https://veyron.example.com/api/v1/auth/sso/callback
 ```
 
 ## Kubernetes
@@ -34,7 +34,7 @@ metadata: {name: veyron, namespace: veyron}
 spec:
   planeRef: {name: platform, namespace: identity}
   displayName: Veyron
-  redirectUris: [https://veyron.example.com/console]
+  redirectUris: [https://veyron.example.com/api/v1/auth/sso/callback]
   secretRef: {name: veyron-oidc}
 ```
 

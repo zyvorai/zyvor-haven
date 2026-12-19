@@ -378,6 +378,45 @@ spec:
                   type: string
                   maxLength: 2048
                   description: Accepted and validated, but NOT sent to the IdP yet (the Admin API client type has no such field in this release).
+                claimMappings:
+                  type: array
+                  maxItems: 20
+                  description: Rules that derive custom string claims in the ID token and userinfo from the user's groups and roles (docs/claim-mapping.md). Per claim the matching rule with the highest priority wins; ties go to the rule listed first.
+                  items:
+                    type: object
+                    required: [claim, from, match, value]
+                    properties:
+                      claim:
+                        type: string
+                        pattern: '^[a-z][a-z0-9_]{0,63}$'
+                        description: Claim name. Reserved claims (sub, aud, groups, email, ...) are rejected.
+                      from:
+                        type: string
+                        enum: [group, role]
+                      match:
+                        type: string
+                        minLength: 1
+                        maxLength: 128
+                        description: Group path without the leading slash, or role name. No wildcards.
+                      prefix:
+                        type: boolean
+                        description: Match names that start with match instead of equal to it.
+                      value:
+                        type: string
+                        minLength: 1
+                        maxLength: 128
+                      priority:
+                        type: integer
+                        minimum: 0
+                        maximum: 10000
+                claimDefaults:
+                  type: object
+                  maxProperties: 20
+                  description: Value of a claim when no rule for it matches.
+                  additionalProperties:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
                 secretRef:
                   type: object
                   description: Where the generated client secret is written (confidential clients only).

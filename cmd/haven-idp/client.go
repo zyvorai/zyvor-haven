@@ -109,7 +109,7 @@ var products = map[string]productProfile{
 	},
 	"veyron": {
 		Name: "veyron", Display: "Veyron", Title: "Veyron console and API", ClientID: "veyron", Confidential: true,
-		Redirects: func(b string) []string { return []string{b + "/console"} },
+		Redirects: func(b string) []string { return []string{b + "/api/v1/auth/sso/callback"} },
 		Env: func(iss, id, sf, b string) []envLine {
 			return []envLine{
 				{"VEYRON_OIDC_ISSUER", iss, ""},
@@ -120,15 +120,15 @@ var products = map[string]productProfile{
 				{"VEYRON_OIDC_TOKEN_URL", iss + "/protocol/openid-connect/token", ""},
 				{"VEYRON_OIDC_JWKS_URL", iss + "/protocol/openid-connect/certs", ""},
 				{"VEYRON_OIDC_USERINFO_URL", iss + "/protocol/openid-connect/userinfo", ""},
-				{"VEYRON_OIDC_REDIRECT_URI", "/console", "resolved against the console origin"},
+				{"VEYRON_OIDC_REDIRECT_URIS", b + "/api/v1/auth/sso/callback", "the callback Veyron registers with the provider; /console is only where the browser lands afterwards"},
 				{"VEYRON_OIDC_ROLE_CLAIM", "groups", "Veyron reads groups from the access token; see the note"},
 				{"VEYRON_OIDC_GROUP_ADMIN", "veyron-admins", ""},
 				{"VEYRON_OIDC_GROUP_WRITE", "veyron-editors", ""},
 			}
 		},
 		Notes: []string{
-			"KNOWN GAP: Veyron accepts RS256 access tokens only (src/api/sso.rs) and haven-idp signs ES256, so Veyron rejects Haven tokens until it accepts ES256.",
-			"KNOWN GAP: Haven's access token has no groups claim, only realm_access.roles; set VEYRON_OIDC_ROLE_CLAIM only once Veyron can read roles from it.",
+			"Veyron needs ES256 support to accept Haven tokens (zyvorai/veyron PR #319); older Veyron releases accept RS256 only and reject them.",
+			"KNOWN GAP: Veyron requests only openid profile email, so Haven emits no groups in the ID token and users get the default read-only role until Veyron can request the groups scope.",
 		},
 	},
 	"fluxvm": {

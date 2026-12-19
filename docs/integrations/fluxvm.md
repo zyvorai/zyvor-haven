@@ -36,4 +36,4 @@ spec:
 
 ## Known gap
 
-FluxVM's `jsonwebtoken` supports ES256, so signature checks should pass. FluxVM takes the role from `fluxvm_role` or `role` claims, which Haven does not emit (no custom claim mapper), so every Haven caller is read-only. Keep static `[[auth.tokens]]` for administrators.
+FluxVM's `jsonwebtoken` supports ES256, so signature checks should pass. FluxVM takes the role from `fluxvm_role` or `role` claims. Haven can emit one with a per-client claim mapping (see [claim-mapping.md](../claim-mapping.md)), but only in the ID token and userinfo, so FluxVM sees it only if the bearer it validates is the ID token; otherwise every Haven caller stays read-only. Keep static `[[auth.tokens]]` for administrators.

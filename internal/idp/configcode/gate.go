@@ -185,6 +185,10 @@ func toModel(s *Spec) (idmodel.Realm, []idmodel.Client) {
 			ServiceAccount: c.ServiceAccount,
 		}
 		mc.BackchannelLogoutURL = c.BackchannelLogoutURL
+		for _, m := range c.ClaimMappings {
+			mc.ClaimRules = append(mc.ClaimRules, idmodel.ClaimRule{Claim: m.Claim, From: m.From, Match: m.Match, Value: m.Value, Prefix: m.Prefix})
+		}
+		mc.ClaimDefaults = c.ClaimDefaults
 		if boolOr(c.RequirePKCE, c.Public) {
 			mc.PKCEMethod = "S256"
 			mc.Attrs = map[string]string{"pkce.code.challenge.method": "S256"}

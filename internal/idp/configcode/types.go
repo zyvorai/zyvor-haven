@@ -19,7 +19,10 @@
 //     client's generated secret is returned once in ApplyResult.NewSecrets.
 package configcode
 
-import "github.com/zyvorai/haven/internal/posture"
+import (
+	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/posture"
+)
 
 const (
 	APIVersion = "haven.zyvor.dev/v1"
@@ -77,6 +80,10 @@ type Client struct {
 	BackchannelLogoutURL string `json:"backchannelLogoutUrl,omitempty"`
 	// DeviceFlowEnabled lets the client use the OAuth 2.0 Device Authorization Grant (RFC 8628). Default false.
 	DeviceFlowEnabled bool `json:"deviceFlowEnabled,omitempty"`
+	// ClaimMappings and ClaimDefaults derive custom string claims in the ID token
+	// and userinfo from the user's groups and roles (docs/claim-mapping.md).
+	ClaimMappings []idp.ClaimMapping `json:"claimMappings,omitempty"`
+	ClaimDefaults map[string]string  `json:"claimDefaults,omitempty"`
 }
 
 // Action is what a Change does.

@@ -82,6 +82,20 @@ type Client struct {
 	BackchannelLogoutURL string `json:"backchannelLogoutUrl,omitempty"`
 	// DeviceFlowEnabled lets the client use the OAuth 2.0 Device Authorization Grant (RFC 8628).
 	DeviceFlowEnabled bool `json:"deviceFlowEnabled,omitempty"`
+	// ClaimMappings and ClaimDefaults derive custom string claims in the ID token
+	// and userinfo from the user's groups and roles (docs/claim-mapping.md).
+	ClaimMappings []ClaimMapping    `json:"claimMappings,omitempty"`
+	ClaimDefaults map[string]string `json:"claimDefaults,omitempty"`
+}
+
+// ClaimMapping is one claim mapping rule; see core.ClaimMapping.
+type ClaimMapping struct {
+	Claim    string `json:"claim"`
+	From     string `json:"from"`
+	Match    string `json:"match"`
+	Prefix   bool   `json:"prefix,omitempty"`
+	Value    string `json:"value"`
+	Priority int    `json:"priority,omitempty"`
 }
 
 type ClientSecret struct {

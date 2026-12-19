@@ -648,6 +648,13 @@ func TestOIDCClientInvalidSpecs(t *testing.T) {
 			o.Spec.SecretRef = &havenv1.OIDCClientSecretRef{Keys: havenv1.OIDCClientSecretKeys{ClientID: "x", ClientSecret: "x"}}
 		},
 		"bad logout url": func(o *havenv1.OIDCClient) { o.Spec.BackchannelLogoutURL = "http://app.example.com/logout" },
+		"reserved claim": func(o *havenv1.OIDCClient) {
+			o.Spec.ClaimMappings = []havenv1.OIDCClaimMapping{{Claim: "sub", From: "group", Match: "g", Value: "x"}}
+		},
+		"bad claim source": func(o *havenv1.OIDCClient) {
+			o.Spec.ClaimMappings = []havenv1.OIDCClaimMapping{{Claim: "c", From: "user", Match: "g", Value: "x"}}
+		},
+		"reserved claim default": func(o *havenv1.OIDCClient) { o.Spec.ClaimDefaults = map[string]string{"groups": "x"} },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -875,4 +882,34 @@ func TestOIDCClientSchemeRegistersKinds(t *testing.T) {
 		}
 	}
 	var _ logr.Logger
+}
+
+func TestOIDCClientSendsClaimMappings(t *testing.T) {
+	e := newOCEnv(t, readyPlane("identity", allowApps), webApp())
+	e.update("web", func(oc *havenv1.OIDCClient) {
+		oc.Spec.ClaimMappings = []havenv1.OIDCClaimMapping{
+			{Claim: "fluxvm_role", From: "group", Match: "fluxvm-admins", Value: "admin", Priority: 100},
+		}
+		oc.Spec.ClaimDefaults = map[string]string{"fluxvm_role": "viewer"}
+	})
+	e.reconcile("web")
+	got := e.idp.onlyClient(t)
+	if len(got.ClaimMappings) != 1 || got.ClaimMappings[0].Value != "admin" || got.ClaimDefaults["fluxvm_role"] != "viewer" {
+		t.Fatalf("create did not carry the claim mappings: %+v %v", got.ClaimMappings, got.ClaimDefaults)
+	}
+	e.idp.takeWrites()
+	e.reconcile("web")
+	if w := e.idp.takeWrites(); len(w) != 0 {
+		t.Fatalf("unchanged mappings caused writes: %v", w)
+	}
+	e.update("web", func(oc *havenv1.OIDCClient) { oc.Generation++; oc.Spec.ClaimMappings[0].Value = "root" })
+	e.reconcile("web")
+	if w := e.idp.takeWrites(); len(w) != 1 || w[0] != "update:web" {
+		t.Fatalf("changing a rule must be one update, got %v", w)
+	}
+	e.update("web", func(oc *havenv1.OIDCClient) { oc.Generation++; oc.Spec.ClaimMappings, oc.Spec.ClaimDefaults = nil, nil })
+	e.reconcile("web")
+	if got := e.idp.onlyClient(t); len(got.ClaimMappings) != 0 || len(got.ClaimDefaults) != 0 {
+		t.Fatalf("removing the mappings left %+v %v in the IdP", got.ClaimMappings, got.ClaimDefaults)
+	}
 }

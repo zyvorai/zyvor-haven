@@ -121,6 +121,7 @@ var rules = map[string]rule{
 	"HAVEN028": {"HAVEN028", SeverityLow, "Client gets every user role in its tokens (full scope allowed)", "Disable Full Scope Allowed and map only the roles this client needs through scopes."},
 	"HAVEN029": {"HAVEN029", SeverityMedium, "offline_access is a default scope", "Remove offline_access from the default scopes and offer it as optional so only clients that ask get long-lived offline tokens."},
 	"HAVEN030": {"HAVEN030", SeverityMedium, "Client overrides the access token lifespan above one hour", "Shorten the client access token lifespan override to one hour or less, or remove it."},
+	"HAVEN031": {"HAVEN031", SeverityHigh, "Claim mapping grants an administrative value to a broad group", "Map the administrative value from one named group or role (an exact match), not from a prefix, an everyone-style group, or as the default."},
 	"HAVEN013": {"HAVEN013", SeverityLow, "Disabled client remains configured", "Remove stale clients or document why they are intentionally retained."},
 }
 
@@ -228,6 +229,7 @@ func evaluateClient(realm string, c idmodel.Client) []Finding {
 	if c.FullScopeAllowed != nil && *c.FullScopeAllowed && !c.BearerOnly {
 		out = append(out, finding("HAVEN028", realm, c.ClientID, "fullScopeAllowed=true"))
 	}
+	out = append(out, claimMappingFindings(realm, c)...)
 	for _, s := range c.DefaultScopes {
 		if strings.TrimSpace(s) == "offline_access" {
 			out = append(out, finding("HAVEN029", realm, c.ClientID, "defaultClientScopes contains offline_access"))
@@ -545,4 +547,57 @@ func (r *Report) recompute() {
 	r.RealmCount = len(r.Realms)
 	r.Score = score(r.Counts)
 	r.Grade = grade(r.Score)
+}
+
+// adminLike are fragments that mark a claim value as an administrative grant.
+var adminLike = []string{"admin", "root", "owner", "superuser", "super-user", "operator"}
+
+// broadNames are group or role names that normally hold (nearly) everyone.
+var broadNames = map[string]bool{
+	"everyone": true, "everybody": true, "all": true, "all-users": true, "allusers": true, "users": true,
+	"user": true, "employees": true, "staff": true, "authenticated": true, "authenticated-users": true,
+	"domain users": true, "default": true, "public": true, "members": true, "default-roles": true,
+}
+
+func isAdminLike(v string) bool {
+	v = strings.ToLower(v)
+	for _, f := range adminLike {
+		if strings.Contains(v, f) {
+			return true
+		}
+	}
+	return false
+}
+
+// claimMappingFindings flags a claim mapping rule that hands an administrative
+// value to a broad population (HAVEN031): a prefix match, an everyone-style
+// group or role, or a default that every user without another match receives.
+func claimMappingFindings(realm string, c idmodel.Client) []Finding {
+	var out []Finding
+	for _, r := range c.ClaimRules {
+		if !isAdminLike(r.Value) {
+			continue
+		}
+		switch {
+		case r.Prefix:
+			out = append(out, finding("HAVEN031", realm, c.ClientID, fmt.Sprintf("claim %s=%q from %s prefix %q", r.Claim, r.Value, r.From, r.Match)))
+		case broadNames[strings.ToLower(strings.TrimPrefix(r.Match, "/"))]:
+			out = append(out, finding("HAVEN031", realm, c.ClientID, fmt.Sprintf("claim %s=%q from broad %s %q", r.Claim, r.Value, r.From, r.Match)))
+		}
+	}
+	for _, k := range sortedKeys(c.ClaimDefaults) {
+		if isAdminLike(c.ClaimDefaults[k]) {
+			out = append(out, finding("HAVEN031", realm, c.ClientID, fmt.Sprintf("default %s=%q is given to every user", k, c.ClaimDefaults[k])))
+		}
+	}
+	return out
+}
+
+func sortedKeys(m map[string]string) []string {
+	ks := make([]string, 0, len(m))
+	for k := range m {
+		ks = append(ks, k)
+	}
+	sort.Strings(ks)
+	return ks
 }

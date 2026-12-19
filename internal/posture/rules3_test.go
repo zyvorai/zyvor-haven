@@ -75,6 +75,20 @@ func TestRound3ClientRules(t *testing.T) {
 		{"long client token", mk(func(c *idp.Client) { c.Attributes = map[string]string{"access.token.lifespan": "86400"} }), "HAVEN030", ""},
 		{"short client token", mk(func(c *idp.Client) { c.Attributes = map[string]string{"access.token.lifespan": "300"} }), "", "HAVEN030"},
 		{"garbage client token", mk(func(c *idp.Client) { c.Attributes = map[string]string{"access.token.lifespan": "x"} }), "", "HAVEN030"},
+		{"claim: exact group", mk(func(c *idp.Client) {
+			c.ClaimMappings = []idp.ClaimMapping{{Claim: "r", From: "group", Match: "fluxvm-admins", Value: "admin"}}
+			c.ClaimDefaults = map[string]string{"r": "viewer"}
+		}), "", "HAVEN031"},
+		{"claim: admin from prefix", mk(func(c *idp.Client) {
+			c.ClaimMappings = []idp.ClaimMapping{{Claim: "r", From: "group", Match: "fluxvm", Prefix: true, Value: "admin"}}
+		}), "HAVEN031", ""},
+		{"claim: admin from everyone", mk(func(c *idp.Client) {
+			c.ClaimMappings = []idp.ClaimMapping{{Claim: "r", From: "group", Match: "Everyone", Value: "Administrator"}}
+		}), "HAVEN031", ""},
+		{"claim: admin as default", mk(func(c *idp.Client) { c.ClaimDefaults = map[string]string{"r": "admin"} }), "HAVEN031", ""},
+		{"claim: non-admin from prefix", mk(func(c *idp.Client) {
+			c.ClaimMappings = []idp.ClaimMapping{{Claim: "r", From: "group", Match: "eng", Prefix: true, Value: "viewer"}}
+		}), "", "HAVEN031"},
 		{"saml skipped", mk(func(c *idp.Client) { c.Protocol = "saml"; c.FullScopeAllowed = &yes }), "", "HAVEN028"},
 	}
 	for _, tc := range cases {

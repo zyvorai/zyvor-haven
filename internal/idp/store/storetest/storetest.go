@@ -305,7 +305,9 @@ func clients(t *testing.T, s core.Store) {
 		SecretHash: "abc123", RedirectURIs: []string{"https://a/cb", "https://b/cb"},
 		Origins: []string{"https://a"}, AuthCodeFlow: true, PasswordFlow: true,
 		ServiceAccount: true, RequirePKCE: true, BackchannelLogoutURI: "https://a/bc-logout",
-		CreatedAt: t0,
+		ClaimMappings: []core.ClaimMapping{{Claim: "fluxvm_role", From: "group", Match: "fluxvm-admins", Value: "admin", Priority: 9, Prefix: true}},
+		ClaimDefaults: map[string]string{"fluxvm_role": "viewer"},
+		CreatedAt:     t0,
 	}
 	ok(t, s.CreateClient(ctx, in))
 	got, err := s.GetClient(ctx, "acme", "c-1")

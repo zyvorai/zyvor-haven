@@ -4,10 +4,15 @@
 package admin
 
 import (
+	"fmt"
+	"maps"
 	"net/http"
+	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/idp/core"
 	"github.com/zyvorai/haven/internal/idp/oidc"
 )
 
@@ -102,6 +107,7 @@ func (a *api) createClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.audit(r, rl, "CREATE", "client", stored.ClientID)
+	a.auditClaimMappings(r, rl, core.Client{}, stored)
 	body := map[string]string{"id": stored.ID}
 	if secret != "" {
 		body["secret"] = secret
@@ -145,6 +151,7 @@ func (a *api) updateClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.audit(r, rl, "UPDATE", "client", next.ClientID)
+	a.auditClaimMappings(r, rl, cur, next)
 	noContent(w)
 }
 
@@ -207,4 +214,42 @@ func (a *api) regenerateSecret(w http.ResponseWriter, r *http.Request) {
 	}
 	a.audit(r, rl, "ACTION", "client-secret", cur.ClientID)
 	writeJSON(w, http.StatusOK, idp.ClientSecret{Type: "secret", Value: secret})
+}
+
+// auditClaimMappings records a change to a client's claim mappings as its own
+// admin event, with the rules spelled out, because they decide what a relying
+// party is told about a user (for example an admin role).
+func (a *api) auditClaimMappings(r *http.Request, rl core.Realm, before, after core.Client) {
+	if reflect.DeepEqual(claimMapDoc(before), claimMapDoc(after)) {
+		return
+	}
+	a.audit(r, rl, "UPDATE", "client-claim-mappings", after.ClientID+" "+claimMapSummary(after))
+}
+
+func claimMapDoc(c core.Client) [2]any {
+	if len(c.ClaimMappings) == 0 && len(c.ClaimDefaults) == 0 {
+		return [2]any{}
+	}
+	return [2]any{c.ClaimMappings, c.ClaimDefaults}
+}
+
+// claimMapSummary renders rules and defaults compactly. Every field is already
+// validated to be printable, at most 128 characters.
+func claimMapSummary(c core.Client) string {
+	if len(c.ClaimMappings) == 0 && len(c.ClaimDefaults) == 0 {
+		return "rules=none"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "rules=%d defaults=%d", len(c.ClaimMappings), len(c.ClaimDefaults))
+	for _, m := range c.ClaimMappings {
+		op := "="
+		if m.Prefix {
+			op = "^="
+		}
+		fmt.Fprintf(&b, " [%s=%q when %s%s%q prio=%d]", m.Claim, m.Value, m.From, op, m.Match, m.Priority)
+	}
+	for _, k := range slices.Sorted(maps.Keys(c.ClaimDefaults)) {
+		fmt.Fprintf(&b, " [default %s=%q]", k, c.ClaimDefaults[k])
+	}
+	return b.String()
 }

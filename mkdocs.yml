@@ -91,6 +91,7 @@ nav:
           - Kairon: integrations/kairon.md
           - Veyron: integrations/veyron.md
           - FluxVM Studio: integrations/fluxvm.md
+      - Claim mapping (role claim for a product): claim-mapping.md
       - Ingress registration: ingress-registration.md
       - Email and password reset: email-and-password-reset.md
       - Branding, email templates and languages: branding-and-i18n.md
