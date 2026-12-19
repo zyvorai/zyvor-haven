@@ -4,24 +4,19 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
-import { Sidebar } from './Sidebar';
-import { ConsoleMobileNav } from './ConsoleMobileNav';
-import { ConsoleTopbar } from './ConsoleTopbar';
+import { ConsoleNavbar } from './ConsoleNavbar';
 import { CommandPalette, useCommandPalette } from './CommandPalette';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
-import { IconMoon, IconSun } from './NavIcons';
 
 let consoleNavigated = false;
 
 type Props = {
   children: ReactNode;
   realm?: string;
-  trailing?: ReactNode;
-  hideTopbar?: boolean;
 };
 
-export function ConsoleLayout({ children, realm, trailing, hideTopbar }: Props) {
+export function ConsoleLayout({ children, realm }: Props) {
   const { open, setOpen } = useCommandPalette();
   const { toggle, resolved } = useTheme();
   const { user, signOut } = useAuth();
@@ -46,46 +41,18 @@ export function ConsoleLayout({ children, realm, trailing, hideTopbar }: Props) 
   return (
     <div className="console-layout">
       <a href="#main-content" className="skip-link">Skip to main content</a>
-      <ConsoleMobileNav />
-      <Sidebar />
+      <ConsoleNavbar
+        realm={realm}
+        onOpenPalette={() => setOpen(true)}
+        user={user}
+        onSignOut={async () => {
+          await signOut();
+          navigate('/login');
+        }}
+        dark={resolved === 'dark'}
+        onToggleTheme={toggle}
+      />
       <div className="console-main">
-        {!hideTopbar && (
-          <ConsoleTopbar
-            realm={realm}
-            onOpenPalette={() => setOpen(true)}
-            trailing={
-              <>
-                {trailing}
-                {user && (
-                  <div className="console-user">
-                    <span className="console-user-chip" title={`${user.name} · ${user.role}`}>
-                      {user.initials}
-                    </span>
-                    <button
-                      type="button"
-                      className="console-signout"
-                      onClick={async () => {
-                        await signOut();
-                        navigate('/login');
-                      }}
-                    >
-                      Sign out
-                    </button>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="theme-toggle-btn"
-                  onClick={toggle}
-                  aria-label={resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                  title={resolved === 'dark' ? 'Light mode' : 'Dark mode'}
-                >
-                  {resolved === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
-                </button>
-              </>
-            }
-          />
-        )}
         <main id="main-content" ref={mainRef} tabIndex={-1} className="console-content">
           {children}
         </main>

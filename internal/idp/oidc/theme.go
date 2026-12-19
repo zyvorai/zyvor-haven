@@ -269,9 +269,10 @@ func withTheme(src string) string {
 	})
 }
 
-// consoleCSS styles the account console (account_ui.go): a sidebar beside the
-// content on wide screens, a wrapping segmented menu above it on narrow ones
-// (down to 320px). Every selector is scoped to main.console.
+// consoleCSS styles the account console (account_ui.go): a sticky 44px top
+// navigation bar (no script: the phone menu is a CSS-only checkbox toggle)
+// above a single content column that works down to 320px. Page rules are
+// scoped to main.console, the bar's to .topnav.
 const consoleCSS = `
 .console .next{border-color:var(--accent);background:linear-gradient(135deg,var(--m1),var(--m2))}
 .console .next ul.steps{margin:12px 0 0;border:0}
@@ -280,18 +281,13 @@ const consoleCSS = `
 .console .next li a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,transform .12s}
 .console .next li a:hover{border-color:var(--accent);text-decoration:none}
 .console .next li a:active{transform:scale(.99)}
-main.console{width:min(960px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:max(16px,4vh);padding:24px;align-content:start}
+main.console{width:min(960px,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin-top:max(16px,3vh);padding:24px;align-content:start}
 .console .who{display:flex;align-items:center;gap:14px;min-width:0}
 .console .who .hero{width:48px;height:48px;flex:0 0 auto;margin:0}
 .console .who .logo{width:auto;max-width:96px;max-height:48px;flex:0 0 auto;margin:0}
 .console .legal,.console .by{grid-column:1/-1}
 .console .who p{margin:0;min-width:0;line-height:1.3}
 .console .who strong,.console .who span{display:block;overflow-wrap:anywhere}
-.console .seg{display:flex;flex-wrap:wrap;gap:4px;align-self:start;padding:4px;background:var(--surface);border-radius:14px}
-.console .seg a{flex:1 1 auto;min-height:40px;display:flex;align-items:center;justify-content:center;padding:0 12px;font-size:.88rem;color:var(--text);border-radius:10px}
-.console .seg a:hover{background:var(--card);text-decoration:none}
-.console .seg a[aria-current=page],.console .seg a[aria-current=page]:hover{background:var(--accent);color:var(--on-accent);font-weight:600}
-.console .seg a.out{color:var(--link)}
 .console .content{min-width:0}
 .console h1{text-align:left;font-size:1.6rem;margin-bottom:12px}
 .console h1+.sub,.console h1+.err{text-align:left}
@@ -325,7 +321,41 @@ main.console{width:min(960px,calc(100% - 24px));display:grid;grid-template-colum
 .console .events li strong{display:block;font-size:.92rem}
 .console .events li .meta{margin:0}
 .console .events strong.err{margin:0}
-@media (min-width:760px){main.console{grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"who content" "menu content";column-gap:28px;padding:32px}.console .who{grid-area:who}.console .seg{grid-area:menu;flex-direction:column;flex-wrap:nowrap}.console .seg a{flex:0 0 auto;justify-content:flex-start}.console .content{grid-area:content}}
-@media (max-width:480px){main.console{padding:20px 14px;gap:16px}.console .seg a{padding:0 8px}}
-@media (forced-colors:active){.console .seg a[aria-current=page]{text-decoration:underline;forced-color-adjust:none;background:Highlight;color:HighlightText}.console .panel,.console .stat{border-color:CanvasText}}
+@media (min-width:760px){main.console{padding:32px}}
+@media (max-width:480px){main.console{padding:20px 14px;gap:16px}}
+@media (forced-colors:active){.console .panel,.console .stat{border-color:CanvasText}.topnav a[aria-current=page]{text-decoration:underline;forced-color-adjust:none;color:Highlight}.topnav::before{background:Canvas;border-color:CanvasText}}
+.topnav{position:sticky;top:0;z-index:50;height:44px}
+.topnav::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(255,255,255,.8);border-bottom:1px solid rgba(0,0,0,.14);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+@media (prefers-color-scheme:dark){.topnav::before{background:rgba(29,29,31,.72);border-bottom-color:rgba(255,255,255,.16)}}
+.topnav .bar{display:flex;align-items:center;gap:8px;height:44px;max-width:1024px;margin:0 auto;padding:0 22px}
+.topnav .brand{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:28px;height:28px;margin-left:-4px;color:var(--accent);border-radius:8px}
+.topnav .mark{display:block;width:18px;height:18px}
+.topnav .links{flex:1;display:flex;justify-content:center;gap:2px;min-width:0}
+.topnav a{color:var(--text);text-decoration:none}
+.topnav .links a,.topnav .out{position:relative;display:flex;align-items:center;height:44px;padding:0 12px;font-size:12px;line-height:17px;letter-spacing:-.01em;white-space:nowrap;opacity:.88;transition:opacity .15s}
+.topnav .links a:hover,.topnav .out:hover{opacity:1;text-decoration:none}
+.topnav .links a[aria-current=page]{opacity:1;font-weight:600}
+.topnav .links a[aria-current=page]::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+.topnav a:focus-visible,.topnav .navtoggle:focus-visible~.bar .burger{outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+.topnav .out.mob,.topnav .burger,.topnav .navtoggle{display:none}
+@media (max-width:834px){
+.topnav .out.desk{display:none}
+.topnav .navtoggle{display:block;position:absolute;top:7px;right:14px;z-index:2;width:30px;height:30px;min-height:0;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
+.topnav .burger{position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:30px;height:30px;margin-left:auto;margin-right:-8px}
+.topnav .burger::before,.topnav .burger::after{content:"";position:absolute;width:16px;height:1.5px;border-radius:1px;background:var(--text);transition:transform .2s}
+.topnav .burger::before{transform:translateY(-3px)}
+.topnav .burger::after{transform:translateY(3px)}
+.topnav .navtoggle:checked~.bar .burger::before{transform:rotate(45deg)}
+.topnav .navtoggle:checked~.bar .burger::after{transform:rotate(-45deg)}
+.topnav .links{display:none;position:fixed;top:44px;left:0;right:0;bottom:0;flex-direction:column;justify-content:flex-start;gap:0;overflow-y:auto;padding:8px 22px 32px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);animation:tnfade .2s ease-out}
+.topnav .navtoggle:checked~.bar .links{display:flex}
+.topnav .links a,.topnav .out.mob{display:flex;height:auto;padding:13px 0;font-size:22px;line-height:1.2;font-weight:600;border-bottom:1px solid var(--line);opacity:.88}
+.topnav .out.mob{display:flex;color:var(--link)}
+.topnav .links a[aria-current=page]{color:var(--link)}
+.topnav .links a[aria-current=page]::after{display:none}
+body:has(.navtoggle:checked){overflow:hidden}
+}
+@media (max-width:834px) and (prefers-color-scheme:dark){.topnav .links{background:rgba(29,29,31,.92)}}
+@keyframes tnfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.topnav .links{animation:none}.topnav .burger::before,.topnav .burger::after,.topnav .links a,.topnav .out{transition:none}}
 `

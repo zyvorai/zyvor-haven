@@ -12,7 +12,7 @@ Sign in to the Haven identity console — lab demo, local console user, or singl
 
 - Operate **Login** when your job matches this screen
 - Prefer **Command Deck** after login if you are unsure where to start
-- Confirm the identity server shows as connected in the sidebar status chip
+- Confirm the identity server shows as connected in the navbar realm chip
 
 ## How to get there
 
@@ -27,7 +27,7 @@ Sign in to the Haven identity console — lab demo, local console user, or singl
 4. Or **Sign in with single sign-on**, or `HAVEN_CONSOLE_USER`+`PASSWORD`.
 5. **Sign in** — failures show an inline error.
 6. **Empty / fail:** Wrong password → check `HAVEN_CONSOLE_*` (or the plane's `platform-idp` secret for single sign-on); lab demo cannot change its own password.
-7. **Success:** Redirect to Command Deck; sidebar shows the identity server as connected.
+7. **Success:** Redirect to Command Deck; the navbar realm chip shows a green dot for the connected identity server.
 
 Console: `http://<host>:30742/` · Health: `GET /api/v1/health`. Never publish lab IPs — use `<host>`.
 

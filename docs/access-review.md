@@ -63,4 +63,4 @@ only when every account is certified or revoked. The response lists
 Campaigns are JSON files (mode 0600) under `HAVEN_DATA_DIR/access-reviews`,
 capped at 500 stored campaigns and 20,000 users per realm. Without
 `console.persistence` they do not survive a pod restart. The console page is
-**Access Review** in the sidebar.
+**Access Review** under **Security** in the top navbar.

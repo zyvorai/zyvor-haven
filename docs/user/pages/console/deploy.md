@@ -12,12 +12,12 @@ Create an `IdentityPlane` when the console has cluster write RBAC, or **bootstra
 
 - Operate **Deploy wizard** when your job matches this screen
 - Prefer **Command Deck** after login if you are unsure where to start
-- Confirm the identity server shows as connected in the sidebar status chip for realm bootstrap
+- Confirm the identity server shows as connected in the navbar realm chip for realm bootstrap
 
 ## How to get there
 
 - Route: `/deploy`
-- Nav: **Sidebar → Deploy wizard**
+- Nav: **Top navbar → Overview → Deploy wizard**
 
 ## Operate from the console (UX)
 

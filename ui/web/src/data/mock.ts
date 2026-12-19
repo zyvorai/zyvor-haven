@@ -19,20 +19,48 @@ export const reconcileSteps = [
   { id: 'gateway', label: 'API Gateway', sub: 'routes active' },
 ];
 
-export const sidebarNav = [
-  { path: '/deck', label: 'Command Deck', icon: 'deck' },
-  { path: '/deploy', label: 'Deploy wizard', icon: 'deploy' },
-  { path: '/planes', label: 'Planes', icon: 'planes' },
-  { path: '/realms', label: 'Realm Studio', icon: 'realms' },
-  { path: '/clients', label: 'Clients', icon: 'clients' },
-  { path: '/federation', label: 'Federation', icon: 'federation' },
-  { path: '/credentials', label: 'Credentials', icon: 'credentials' },
-  { path: '/security', label: 'Guard', icon: 'guard' },
-  { path: '/access-review', label: 'Access Review', icon: 'access' },
-  { path: '/time-machine', label: 'Time Machine', icon: 'timemachine' },
-  { path: '/atlas', label: 'Atlas', icon: 'atlas' },
-  { path: '/settings', label: 'Settings', icon: 'settings' },
-] as const;
+export type ConsoleNavItem = { path: string; label: string; desc: string };
+export type ConsoleNavGroup = { id: string; label: string; items: readonly ConsoleNavItem[] };
+
+/** Top navbar destinations: the twelve console pages in four apple.com-style groups. */
+export const consoleNavGroups: readonly ConsoleNavGroup[] = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    items: [
+      { path: '/deck', label: 'Command Deck', desc: 'Health and next steps' },
+      { path: '/planes', label: 'Planes', desc: 'Every identity plane' },
+      { path: '/deploy', label: 'Deploy wizard', desc: 'Stand up a new plane' },
+    ],
+  },
+  {
+    id: 'identity',
+    label: 'Identity',
+    items: [
+      { path: '/realms', label: 'Realm Studio', desc: 'Realms, users and roles' },
+      { path: '/clients', label: 'Clients', desc: 'OIDC apps and catalog' },
+      { path: '/federation', label: 'Federation', desc: 'External identity providers' },
+      { path: '/credentials', label: 'Credentials', desc: 'Secrets and rotation' },
+    ],
+  },
+  {
+    id: 'security',
+    label: 'Security',
+    items: [
+      { path: '/security', label: 'Guard', desc: 'Posture and findings' },
+      { path: '/access-review', label: 'Access Review', desc: 'Who can reach what' },
+      { path: '/time-machine', label: 'Time Machine', desc: 'Backups and restore points' },
+    ],
+  },
+  {
+    id: 'more',
+    label: 'More',
+    items: [
+      { path: '/atlas', label: 'Atlas', desc: 'Topology map' },
+      { path: '/settings', label: 'Settings', desc: 'Server connection and preferences' },
+    ],
+  },
+];
 
 export const commandPaletteItems = [
   'Deploy a new identity plane',

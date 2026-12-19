@@ -12,7 +12,7 @@ Users and clients inside one realm — invite, set password, mint/rotate secrets
 
 - Operate **Realm detail** when your job matches this screen
 - Prefer **Command Deck** after login if you are unsure where to start
-- Confirm the identity server shows as connected in the sidebar status chip
+- Confirm the identity server shows as connected in the navbar realm chip
 
 ## How to get there
 

@@ -104,7 +104,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Login</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
@@ -119,7 +119,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <li>Or <strong>Sign in with single sign-on</strong>, or <code>HAVEN_CONSOLE_USER</code>+<code>PASSWORD</code>.</li>
 <li><strong>Sign in</strong> — failures show an inline error.</li>
 <li><strong>Empty / fail:</strong> Wrong password → check <code>HAVEN_CONSOLE_*</code> (or the plane&#39;s <code>platform-idp</code> secret for single sign-on); lab demo cannot change its own password.</li>
-<li><strong>Success:</strong> Redirect to Command Deck; sidebar shows the identity server as connected.</li>
+<li><strong>Success:</strong> Redirect to Command Deck; the navbar realm chip shows a green dot for the connected identity server.</li>
 </ol>
 <p>Console: <code>http://&lt;host&gt;:30742/</code> · Health: <code>GET /api/v1/health</code>. Never publish lab IPs — use <code>&lt;host&gt;</code>.</p>
 <h3>Related pages</h3>
@@ -136,12 +136,12 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Atlas</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
 <li>Route: <code>/atlas</code></li>
-<li>Nav: <strong>Sidebar → Atlas</strong></li>
+<li>Nav: <strong>Top navbar → More → Atlas</strong></li>
 </ul>
 <h3>Operate from the console (UX)</h3>
 <ol>
@@ -166,12 +166,12 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Clients</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
 <li>Route: <code>/clients</code></li>
-<li>Nav: <strong>Sidebar → Clients</strong></li>
+<li>Nav: <strong>Top navbar → Identity → Clients</strong></li>
 </ul>
 <h3>Operate from the console (UX)</h3>
 <ol>
@@ -196,12 +196,12 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Command Deck</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
 <li>Route: <code>/deck</code></li>
-<li>Nav: <strong>Sidebar → Command Deck</strong></li>
+<li>Nav: <strong>Top navbar → Overview → Command Deck</strong></li>
 </ul>
 <h3>Operate from the console (UX)</h3>
 <ol>
@@ -232,12 +232,12 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Deploy wizard</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip for realm bootstrap</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip for realm bootstrap</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
 <li>Route: <code>/deploy</code></li>
-<li>Nav: <strong>Sidebar → Deploy wizard</strong></li>
+<li>Nav: <strong>Top navbar → Overview → Deploy wizard</strong></li>
 </ul>
 <h3>Operate from the console (UX)</h3>
 <ol>
@@ -271,12 +271,12 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Planes</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
 <li>Route: <code>/planes</code></li>
-<li>Nav: <strong>Sidebar → Planes</strong></li>
+<li>Nav: <strong>Top navbar → Overview → Planes</strong></li>
 </ul>
 <h3>Operate from the console (UX)</h3>
 <ol>
@@ -302,7 +302,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Realm detail</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
@@ -332,12 +332,12 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Realm Studio</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
 <li>Route: <code>/realms</code></li>
-<li>Nav: <strong>Sidebar → Realm Studio</strong></li>
+<li>Nav: <strong>Top navbar → Identity → Realm Studio</strong></li>
 </ul>
 <h3>Operate from the console (UX)</h3>
 <ol>
@@ -364,12 +364,12 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Settings</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>
 <li>Route: <code>/settings</code></li>
-<li>Nav: <strong>Sidebar → Settings</strong></li>
+<li>Nav: <strong>Top navbar → More → Settings</strong></li>
 </ul>
 <h3>Operate from the console (UX)</h3>
 <ol>
@@ -395,7 +395,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ul>
 <li>Operate <strong>Landing</strong> when your job matches this screen</li>
 <li>Prefer <strong>Command Deck</strong> after login if you are unsure where to start</li>
-<li>Confirm the identity server shows as connected in the sidebar status chip</li>
+<li>Confirm the identity server shows as connected in the navbar realm chip</li>
 </ul>
 <h3>How to get there</h3>
 <ul>

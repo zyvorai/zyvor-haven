@@ -17,7 +17,7 @@ verification, passkeys, email change and consents.
 | Agents | `/account/agents` | see the [agent identities](agent-identities.md) the user owns and their credentials, revoke one or all of an agent's |
 | Activity | `/account/activity` | the last 50 security events of the user's own account |
 
-A menu beside the content (above it on narrow screens, down to 320 px) links the pages and the sign-out page.
+A sticky top navigation bar (like apple.com) lists the pages inline with the current one marked, and links the sign-out page. Under 834 px it collapses into a hamburger menu. The bar needs no JavaScript (the menu is a CSS-only checkbox toggle), and the page's content security policy is unchanged.
 The logout confirmation page, the device and CIBA "done" pages and the older account pages link to the console.
 
 ## Getting there

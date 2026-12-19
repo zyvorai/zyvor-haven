@@ -45,7 +45,7 @@ ${purpose}
 ## How to get there
 
 - Route / id: \`${path}\`
-- Nav: **${category} → ${title}** (sidebar, command palette, or desktop nav)
+- Nav: **${category} → ${title}** (top navbar, command palette, or the phone menu)
 
 ## What you can do
 

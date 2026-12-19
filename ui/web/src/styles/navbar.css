@@ -1,0 +1,531 @@
+/* Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+ * SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0 */
+
+/* Console top navigation, in the style of apple.com: a 44px translucent bar,
+ * grouped destinations that open a full-width panel, and a full-screen
+ * accordion menu under 834px. Loaded last. Colours come from tokens.css. */
+
+:root {
+  --cnav-h: 44px;
+  --cnav-bg: rgba(255, 255, 255, 0.8);
+  --cnav-panel-bg: rgba(255, 255, 255, 0.86);
+  --cnav-border: rgba(0, 0, 0, 0.14);
+  --cnav-text: #1d1d1f;
+  --cnav-text-muted: #6e6e73;
+  --cnav-max: 1360px;
+  --cnav-z: 100;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --cnav-bg: rgba(29, 29, 31, 0.72);
+    --cnav-panel-bg: rgba(29, 29, 31, 0.86);
+    --cnav-border: rgba(255, 255, 255, 0.16);
+    --cnav-text: #f5f5f7;
+    --cnav-text-muted: #a1a1a6;
+  }
+}
+
+[data-theme='dark'] {
+  --cnav-bg: rgba(29, 29, 31, 0.72);
+  --cnav-panel-bg: rgba(29, 29, 31, 0.86);
+  --cnav-border: rgba(255, 255, 255, 0.16);
+  --cnav-text: #f5f5f7;
+  --cnav-text-muted: #a1a1a6;
+}
+
+html {
+  scroll-padding-top: calc(var(--cnav-h) + 16px);
+}
+
+body.cnav-locked {
+  overflow: hidden;
+}
+
+/* ---------- Page area (no sidebar: full width, capped) ---------- */
+.console-main {
+  flex: 1;
+  width: 100%;
+}
+
+.console-content {
+  width: 100%;
+  max-width: var(--cnav-max);
+  margin-inline: auto;
+  padding: var(--zy-s6) var(--zy-gutter) var(--zy-s8);
+}
+
+.console-content-inner {
+  max-width: none;
+}
+
+.console-content [id],
+.console-content h1,
+.console-content h2,
+.console-content h3 {
+  scroll-margin-top: calc(var(--cnav-h) + 16px);
+}
+
+/* ---------- Bar ---------- */
+.cnav {
+  position: sticky;
+  top: 0;
+  z-index: var(--cnav-z);
+  color: var(--cnav-text);
+}
+
+.cnav-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--cnav-h);
+  max-width: var(--cnav-max);
+  margin: 0 auto;
+  padding: 0 var(--zy-gutter);
+}
+
+/* The blurred, translucent surface spans the full width behind the bar. The
+ * filter lives on a pseudo-element so the fixed mobile menu is not trapped in
+ * the header's containing block. */
+.cnav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--cnav-h);
+  background: var(--cnav-bg);
+  border-bottom: 1px solid var(--cnav-border);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  z-index: -1;
+}
+
+.cnav-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -6px;
+  border-radius: 8px;
+  flex: none;
+}
+
+.cnav-brand img {
+  display: block;
+}
+
+.cnav-links {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.cnav-links ul {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cnav-trigger,
+.cnav-acc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--cnav-h);
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--cnav-text);
+  font: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  letter-spacing: -0.01em;
+  opacity: 0.88;
+  cursor: pointer;
+  text-decoration: none;
+  transition: opacity var(--zy-fast);
+}
+
+.cnav-trigger:hover,
+.cnav-trigger[aria-expanded='true'],
+.cnav-trigger[data-active='true'] {
+  opacity: 1;
+}
+
+.cnav-trigger[data-active='true'] {
+  font-weight: 600;
+  position: relative;
+}
+
+.cnav-trigger[data-active='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--zy-btn);
+}
+
+.cnav-chev {
+  opacity: 0.7;
+  transition: transform var(--zy-fast);
+}
+
+.cnav-trigger[aria-expanded='true'] .cnav-chev,
+.cnav-acc-btn[aria-expanded='true'] .cnav-chev {
+  transform: rotate(180deg);
+}
+
+.cnav :focus-visible {
+  outline: 2px solid var(--zy-btn);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+/* ---------- Tools ---------- */
+.cnav-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  margin-left: auto;
+}
+
+.cnav-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: var(--cnav-text);
+  opacity: 0.88;
+  cursor: pointer;
+  transition: opacity var(--zy-fast), background var(--zy-fast);
+}
+
+.cnav-icon-btn:hover {
+  opacity: 1;
+  background: var(--zy-tint);
+}
+
+.cnav-palette kbd {
+  font-family: var(--zy-mono);
+  font-size: 11px;
+  color: var(--cnav-text-muted);
+}
+
+.cnav-realm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--cnav-border);
+  font-family: var(--zy-mono);
+  font-size: 11px;
+  color: var(--cnav-text);
+  opacity: 0.88;
+  white-space: nowrap;
+}
+
+.cnav-realm-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--zy-warn);
+}
+
+.cnav-realm-dot[data-ok='true'] {
+  background: var(--zy-ok);
+}
+
+.cnav-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cnav-user-chip {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--zy-tint);
+  color: var(--zy-500);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cnav-text-btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: var(--cnav-text);
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.88;
+  cursor: pointer;
+  transition: opacity var(--zy-fast), background var(--zy-fast);
+}
+
+.cnav-text-btn:hover {
+  opacity: 1;
+  background: var(--zy-tint);
+}
+
+.cnav-burger {
+  display: none;
+}
+
+/* ---------- Dropdown panel ---------- */
+.cnav-panel {
+  position: absolute;
+  top: var(--cnav-h);
+  left: 0;
+  right: 0;
+  background: var(--cnav-panel-bg);
+  border-bottom: 1px solid var(--cnav-border);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: 0 18px 30px -18px rgba(0, 0, 0, 0.28);
+  animation: cnav-drop 0.2s var(--zy-ease-out) both;
+}
+
+.cnav-panel-inner {
+  max-width: var(--cnav-max);
+  margin: 0 auto;
+  padding: 28px var(--zy-gutter) 36px;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 24px;
+}
+
+.cnav-panel-label {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--cnav-text-muted);
+}
+
+.cnav-panel ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cnav-panel a {
+  display: block;
+  padding: 8px 10px;
+  margin: -8px -10px;
+  border-radius: 10px;
+  color: var(--cnav-text);
+  text-decoration: none;
+}
+
+.cnav-panel-title {
+  display: block;
+  font-size: 21px;
+  line-height: 1.19;
+  font-weight: 600;
+  letter-spacing: 0.011em;
+  opacity: 0.88;
+  transition: opacity var(--zy-fast);
+}
+
+.cnav-panel-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--cnav-text-muted);
+}
+
+.cnav-panel a:hover .cnav-panel-title,
+.cnav-panel a:focus-visible .cnav-panel-title,
+.cnav-panel a[aria-current='page'] .cnav-panel-title {
+  opacity: 1;
+}
+
+.cnav-panel a[aria-current='page'] .cnav-panel-title {
+  color: var(--zy-500);
+}
+
+@keyframes cnav-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Phone menu ---------- */
+.cnav-mobile {
+  position: fixed;
+  top: var(--cnav-h);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px var(--zy-gutter) 32px;
+  background: var(--cnav-panel-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  backdrop-filter: saturate(180%) blur(30px);
+  animation: cnav-fade 0.2s var(--zy-ease-out) both;
+}
+
+.cnav-acc {
+  border-bottom: 1px solid var(--cnav-border);
+}
+
+.cnav-acc-btn {
+  width: 100%;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.17;
+  opacity: 1;
+}
+
+.cnav-acc-btn[data-active='true'] {
+  color: var(--zy-500);
+}
+
+.cnav-acc ul {
+  margin: 0;
+  padding: 0 0 12px;
+  list-style: none;
+}
+
+.cnav-acc ul[hidden] {
+  display: none;
+}
+
+.cnav-acc li a {
+  display: block;
+  padding: 9px 0;
+  font-size: 17px;
+  line-height: 1.24;
+  color: var(--cnav-text);
+  opacity: 0.88;
+  text-decoration: none;
+}
+
+.cnav-acc li a[aria-current='page'] {
+  opacity: 1;
+  font-weight: 600;
+  color: var(--zy-500);
+}
+
+.cnav-mobile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 20px;
+}
+
+@keyframes cnav-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1060px) {
+  .cnav-palette kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 834px) {
+  .cnav-links,
+  .cnav-desk,
+  .cnav-panel {
+    display: none;
+  }
+
+  .cnav-burger {
+    display: inline-flex;
+  }
+
+  .console-content {
+    padding-top: var(--zy-s5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cnav-panel,
+  .cnav-mobile {
+    animation: none;
+  }
+
+  .cnav-chev,
+  .cnav-trigger,
+  .cnav-icon-btn,
+  .cnav-text-btn {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cnav::before,
+  .cnav-panel,
+  .cnav-mobile {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--gnav-bg-solid);
+  }
+}
+
+/* Landing-page theme toggle (the console toggle lives in the navbar). */
+.theme-toggle-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--zy-r-pill);
+  border: 1px solid var(--zy-hairline);
+  background: var(--zy-surface);
+  color: var(--zy-slate);
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--zy-fast), color var(--zy-fast);
+}
+
+.theme-toggle-btn:hover {
+  color: var(--zy-500);
+  background: var(--zy-tint);
+}
+
+[data-theme='dark'] .theme-toggle-btn {
+  background: var(--zy-surface-2);
+  border-color: var(--card-border);
+  color: var(--zy-ink);
+}

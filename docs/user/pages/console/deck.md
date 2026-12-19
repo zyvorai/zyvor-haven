@@ -12,12 +12,12 @@ Home operations surface — identity-server connection, IdentityPlane health car
 
 - Operate **Command Deck** when your job matches this screen
 - Prefer **Command Deck** after login if you are unsure where to start
-- Confirm the identity server shows as connected in the sidebar status chip
+- Confirm the identity server shows as connected in the navbar realm chip
 
 ## How to get there
 
 - Route: `/deck`
-- Nav: **Sidebar → Command Deck**
+- Nav: **Top navbar → Overview → Command Deck**
 
 ## Operate from the console (UX)
 
