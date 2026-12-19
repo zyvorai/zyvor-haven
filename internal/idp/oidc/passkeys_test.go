@@ -550,7 +550,7 @@ func TestPasskeyRateLimitCountsPerIP(t *testing.T) {
 func TestPasskeyFeatureOffWithoutStoreSupport(t *testing.T) {
 	e := newPKEnv(t, nil, func(s core.Store) core.Store { return struct{ core.Store }{s} }, nil)
 	w := e.loginPage()
-	if w.Code != 200 || strings.Contains(w.Body.String(), "passkey") || strings.Contains(w.Header().Get("Content-Security-Policy"), "script-src") {
+	if w.Code != 200 || strings.Contains(strings.ToLower(w.Body.String()), "passkey") || strings.Contains(w.Body.String(), "data-pk") {
 		t.Fatalf("passkey UI shown without store support: %s", w.Body)
 	}
 	if w := e.do("GET", e.accountPath(), nil); w.Code != http.StatusNotFound {

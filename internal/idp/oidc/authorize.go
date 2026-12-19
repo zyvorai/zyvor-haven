@@ -360,9 +360,11 @@ var pageTmpl = template.Must(template.New("page").Parse(withTheme(`<!doctype htm
 <form method="post" action="{{.Action}}" autocomplete="on">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
 <label for="u">{{.L.T "Username or email"}}</label><input id="u" name="username" value="{{.Username}}" autocomplete="{{if .Passkey}}username webauthn{{else}}username{{end}}"{{if not .Username}} autofocus{{end}} required maxlength="256" autocapitalize="none" spellcheck="false"{{if .Error}} aria-invalid="true" aria-describedby="e"{{end}}>
-<label for="p">{{.L.T "Password"}}</label><input id="p" name="password" type="password" autocomplete="current-password"{{if .Username}} autofocus{{end}} required maxlength="1024"{{if .Error}} aria-invalid="true" aria-describedby="e"{{end}}>
+<label for="p">{{.L.T "Password"}}</label><div class="pw"><input id="p" name="password" type="password" autocomplete="current-password"{{if .Username}} autofocus{{end}} required maxlength="1024"{{if .Error}} aria-invalid="true" aria-describedby="e"{{end}}><button type="button" class="reveal" hidden aria-controls="p" aria-pressed="false" aria-label="{{.L.T "Show password"}}">{{.L.T "Show"}}</button></div>
+<p class="caps" id="caps" aria-live="polite" aria-atomic="true" data-msg="{{.L.T "Caps Lock is on"}}"></p>
 {{if .RememberMe}}<label class="check"><input type="checkbox" name="remember_me" value="on"{{if .Remembered}} checked{{end}}> {{.L.T "Keep me signed in"}}</label>
 {{end}}<button type="submit">{{.L.T "Sign in"}}</button></form>
+{{if .LoginJS}}<script nonce="{{.Nonce}}">{{.LoginJS}}</script>{{end}}
 {{if .Note}}<p class="sub">{{.Note}}</p>{{end}}
 {{if .ForgotURL}}<p class="sub"><a href="{{.ForgotURL}}">{{.L.T "Forgot your password?"}}</a></p>{{end}}
 {{range .Providers}}<a class="fed" href="{{.URL}}">{{$.L.T "Continue with %s" .Name}}</a>
@@ -390,6 +392,7 @@ type pageData struct {
 	Token, Form, ForgotURL                                              string
 	Login                                                               bool
 	Passkey                                                             *PasskeyLogin // set by passkeys.go via loginPageHook
+	LoginJS                                                             template.JS   // login page: the optional enhancement script (loginscript.go)
 	Providers                                                           []fedButton   // federation.go
 	RememberMe, Remembered                                              bool          // sessioncontrols.go
 	Note                                                                string        // passkeyonly.go
@@ -442,6 +445,11 @@ func (p *Provider) loginPageStatus(w http.ResponseWriter, r *http.Request, ar *a
 	if loginPageHook != nil {
 		loginPageHook(p, w, ar, nonce, &pd) // passkeys: adds the button and its nonce'd script
 	}
+	// The login page alone carries the small nonce'd enhancement script
+	// (show password, Caps Lock hint; loginscript.go) under the policy the
+	// passkey pages already use. Every other page keeps no script-src at all.
+	pd.LoginJS = loginScript
+	w.Header().Set("Content-Security-Policy", pkCSP(nonce))
 	p.loginSessionOptions(r, ar, &pd) // sessioncontrols.go: keep-me-signed-in, passkey-only note
 	if errMsg == badCreds && ar.realm.BruteForceProtection {
 		// Said after EVERY failed attempt, so it never tells a visitor whether

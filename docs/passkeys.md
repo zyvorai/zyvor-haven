@@ -84,7 +84,9 @@ dependency was added.
   passkeys requires a recent authentication (the session's login within 10 minutes,
   or a password or passkey confirmation on the page bound to the session, valid 10
   minutes, rate limited). At most 20 passkeys per user.
-- **The only JavaScript** is the static script in `internal/idp/oidc/passkeys_ui.go`.
+- **JavaScript** on the hosted pages is limited to two static scripts:
+  the passkey script in `internal/idp/oidc/passkeys_ui.go` and the small sign-in
+  script described under [Sign-in page script](#sign-in-page-script).
   No server data is interpolated into it (options travel in a `data-opts`
   attribute and are parsed as JSON); the CSP has no `unsafe-inline`, no external
   script and no `connect-src`: the result of the browser ceremony is posted back
@@ -257,3 +259,36 @@ A store without it does not have the option.
 - Non-minimal CBOR integer encodings are tolerated; algorithms other than ES256,
   RS256 (>= 2048 bit) and EdDSA are refused (no ES384/512, no RS384).
 - The challenge marker table has no background purge job beyond the lazy purge.
+
+## Sign-in page script
+
+The hosted sign-in page is a complete password form without JavaScript. When
+scripts run, one small static inline script (`internal/idp/oidc/loginscript.go`,
+about 1 KB) adds two conveniences:
+
+- **Show password**: a "Show" button next to the password field
+  (`aria-controls="p"`, `aria-pressed`, `aria-label="Show password"`) that flips
+  the field between `type=password` and `type=text`. The field goes back to
+  `type=password` on submit and when the page is restored from the back/forward
+  cache. Without the script the button stays `hidden`.
+- **Caps Lock hint**: while the password field has focus and Caps Lock is on, a
+  polite live region (`aria-live="polite"`) says "Caps Lock is on". It is an
+  empty paragraph otherwise, and the page works the same without it.
+
+Together with the passkey autofill above, this is everything the script does.
+It touches no storage, makes no request and reads nothing from the server except
+the translated hint in a `data-msg` attribute.
+
+**Policy.** Only the sign-in page (and the passkey pages that already had it)
+sends `script-src 'nonce-<n>'`. The nonce is 16 random bytes from `crypto/rand`
+(base64url), generated per response, shared only with that response's `<style>`
+and `<script>` elements, never reused, and the page is `Cache-Control: no-store`.
+There is no `unsafe-inline`, no `unsafe-eval`, no external script and no
+`connect-src`. Every other hosted page (errors, consent, device approval, logout,
+forgot password, account pages without passkeys) keeps no `script-src` at all, so
+`default-src 'none'` blocks scripts there. Tests: `loginscript_test.go`.
+
+**Not offered: "remember my username".** It would need `localStorage` or a
+cookie to keep an identifier on the device for a convenience that the browser's
+own autofill and the realm's "Keep me signed in" option already give, and Haven
+keeps the sign-in page stateless.

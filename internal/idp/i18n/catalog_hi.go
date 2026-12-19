@@ -326,6 +326,9 @@ var catalogHI = map[string]string{ // #nosec G101 -- translated page text; no cr
 
 	// ---- passkey autofill and re-authentication, session controls, front-channel logout ----
 	"Keep me signed in": "मुझे साइन इन रखें",
+	"Show":              "दिखाएँ",
+	"Show password":     "पासवर्ड दिखाएँ",
+	"Caps Lock is on":   "Caps Lock चालू है",
 	"If your account has a passkey, sign in with it: this realm does not accept a password alone for those accounts.": "यदि आपके खाते में पासकी है, तो उसी से साइन इन करें: यह रियल्म ऐसे खातों के लिए केवल पासवर्ड स्वीकार नहीं करता।",
 	"This account signs in with a passkey. Start again from the application and choose Sign in with a passkey.":       "यह खाता पासकी से साइन इन करता है। ऐप्लिकेशन से दोबारा शुरू करें और “पासकी से साइन इन करें” चुनें।",
 	"Too many sessions": "बहुत अधिक सत्र",
