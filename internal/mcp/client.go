@@ -64,7 +64,7 @@ func (s *StaticToken) Secrets() []string {
 }
 
 func readSecretFile(path string) (string, error) {
-	b, err := os.ReadFile(path) // #nosec G304 -- operator-chosen path from an env var
+	b, err := os.ReadFile(path) // #nosec G304 G703 -- operator-chosen path from an env var
 	if err != nil {
 		return "", fmt.Errorf("cannot read token file: %w", errors.Unwrap(err))
 	}
@@ -137,7 +137,7 @@ func (a *AgentToken) Token(ctx context.Context) (string, error) {
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	resp, err := a.HTTP.Do(req)
+	resp, err := a.HTTP.Do(req) // #nosec G704 -- see above
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Haven token endpoint %s: %w", a.Issuer, errors.Unwrap(err))
 	}
