@@ -362,7 +362,7 @@ const (
 	viaHeader    = "X-Haven-Via"
 )
 
-// reasonSuffix returns " | via=<tool> reason=<text>" for a write that carries
+// reasonSuffix returns " | via=<tool> by=<actor> reason=<text>" for a write that carries
 // a valid reason header, else "". The reason is trimmed, 10 to 300 printable
 // characters; anything else is dropped (the write itself is unaffected).
 func reasonSuffix(r *http.Request) string {
@@ -374,5 +374,5 @@ func reasonSuffix(r *http.Request) string {
 	if via == "" || len(via) > 32 || !validText(via, 32) {
 		via = "unknown"
 	}
-	return " | via=" + via + " reason=" + reason
+	return " | via=" + via + " by=" + actorOf(r) + " reason=" + reason
 }

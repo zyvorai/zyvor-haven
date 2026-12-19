@@ -88,7 +88,7 @@ var (
 	secretKeyRe = regexp.MustCompile(`(?i)(pass(word|wd|phrase)|secret|token|api[-_]?key|private[-_]?key|credential|hash|recovery|totp|otp|seed|cookie|authorization|salt|pin$)`)
 	// keysNotSecret are keys that look secret but carry policy or type names.
 	keysNotSecret = map[string]bool{"passwordPolicy": true, "tokenType": true, "token_type": true, "issued_token_type": true,
-		"hasPassword": true, "secretConfigured": true, "tokenEndpointAuthMethod": true}
+		"hasPassword": true, "secretConfigured": true, "secretFile": true, "secretNote": true, "tokenEndpointAuthMethod": true}
 	privKeyRe = regexp.MustCompile(`-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)`)
 	bearerRe  = regexp.MustCompile(`(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}`)
 	jwtRe     = regexp.MustCompile(`eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*`)

@@ -82,7 +82,7 @@ func TestAdminAcceptsDelegatedAgentToken(t *testing.T) {
 	}
 	found := false
 	for _, e := range h.eventsOf("ADMIN_CREATE") {
-		if strings.Contains(e.Detail, "role viewer") && strings.Contains(e.Detail, "via=mcp reason=grant viewer for the audit demo") && e.UserID == "agent:"+cid {
+		if strings.Contains(e.Detail, "role viewer") && strings.Contains(e.Detail, "via=mcp by=agent:"+cid+" reason=grant viewer for the audit demo") && e.UserID == "agent:"+cid {
 			found = true
 		}
 	}

@@ -336,7 +336,7 @@ func (h *Haven) writeTools() []Tool {
 					h.unbump(&h.agents)
 					return nil, err
 				}
-				return map[string]any{"created": true, "agent": ag, "credential": "none issued",
+				return map[string]any{"created": true, "agent": ag, "credentialsIssued": 0,
 					"nextStep": "An administrator issues a credential: POST /admin/v1/realms/" + r + "/agents/{id}/credentials (shown once, TTL up to 7 days), then gives it to the agent through a file or secret store; the agent exchanges it for short-lived tokens (RFC 8693, docs/agent-identities.md)."}, nil
 			}},
 		{Name: "create_user", Description: "Create an enabled user without a password (pending UPDATE_PASSWORD). Optionally email an invite (a single-use password-set link sent to the address on file, never returned). Usernames and emails are checked by Haven.",
