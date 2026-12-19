@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/idp/clientlogo"
 	"github.com/zyvorai/haven/internal/idp/core"
 	"github.com/zyvorai/haven/internal/idp/oidc"
 )
@@ -85,6 +86,11 @@ func (a *api) createClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c.Realm = rl.Name
+	logo, err := a.wireLogo(in)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
 	if !a.guardClient(w, r, rl, c) {
 		return
 	}
@@ -108,6 +114,11 @@ func (a *api) createClient(w http.ResponseWriter, r *http.Request) {
 	}
 	a.audit(r, rl, "CREATE", "client", stored.ClientID)
 	a.auditClaimMappings(r, rl, core.Client{}, stored)
+	if err := a.applyLogo(r, rl, stored, logo); err != nil {
+		// The client exists; say so, so the operator retries the logo on the client, not a create.
+		a.fail(w, r, fmt.Errorf("client created, but its logo was not stored: %w", err))
+		return
+	}
 	if !stored.Enabled {
 		// A body without "enabled": true creates a disabled client, which sign-in refuses with a bare
 		// "Invalid client." Say so in the operator's log (the end user is told nothing more).
@@ -146,6 +157,11 @@ func (a *api) updateClient(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	next.ID, next.Realm, next.CreatedAt = cur.ID, cur.Realm, cur.CreatedAt
+	logo, err := a.wireLogo(in)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
 	if !next.Public {
 		next.SecretHash = cur.SecretHash
 	}
@@ -158,6 +174,10 @@ func (a *api) updateClient(w http.ResponseWriter, r *http.Request) {
 	}
 	a.audit(r, rl, "UPDATE", "client", next.ClientID)
 	a.auditClaimMappings(r, rl, cur, next)
+	if err := a.applyLogo(r, rl, cur, logo); err != nil {
+		a.fail(w, r, fmt.Errorf("client updated, but its logo was not stored: %w", err))
+		return
+	}
 	noContent(w)
 }
 
@@ -258,4 +278,63 @@ func claimMapSummary(c core.Client) string {
 		fmt.Fprintf(&b, " [default %s=%q]", k, c.ClaimDefaults[k])
 	}
 	return b.String()
+}
+
+// logoChange is what a create or update body says about the logo: nothing
+// (keep), a new image, or "" (remove).
+type logoChange struct {
+	set    bool
+	remove bool
+	img    clientlogo.Image
+}
+
+// wireLogo validates the logo of a client body before anything is stored. The
+// logo must be an uploaded image carried inline: a URL is refused, because the
+// pages never load images from other sites.
+func (a *api) wireLogo(in idp.Client) (logoChange, error) {
+	if in.Logo == nil {
+		return logoChange{}, nil
+	}
+	if *in.Logo == "" {
+		return logoChange{remove: true}, nil
+	}
+	img, err := clientlogo.ParseDataURI(*in.Logo)
+	if err != nil {
+		return logoChange{}, bad("invalid logo: " + err.Error())
+	}
+	if _, ok := core.StoreAs[core.ClientLogoStore](a.cfg.Store); !ok {
+		return logoChange{}, bad("this store does not keep client logos")
+	}
+	return logoChange{set: true, img: img}, nil
+}
+
+// applyLogo stores or removes the logo of cl (the stored client) and records
+// it as its own admin event.
+func (a *api) applyLogo(r *http.Request, rl core.Realm, cl core.Client, ch logoChange) error {
+	if !ch.set && !ch.remove {
+		return nil
+	}
+	ls, ok := core.StoreAs[core.ClientLogoStore](a.cfg.Store)
+	if !ok {
+		return nil // only reachable for remove on a store without logos: nothing to remove
+	}
+	if ch.remove {
+		if cl.LogoType == "" {
+			return nil
+		}
+		if err := ls.DeleteClientLogo(r.Context(), rl.Name, cl.ID); err != nil {
+			return err
+		}
+		a.audit(r, rl, "UPDATE", "client-logo", cl.ClientID+" removed")
+		return nil
+	}
+	if cl.LogoVersion == ch.img.Version() && cl.LogoType == ch.img.Type {
+		return nil
+	}
+	err := ls.PutClientLogo(r.Context(), rl.Name, cl.ID, core.ClientLogo{Type: ch.img.Type, Data: ch.img.Data, Version: ch.img.Version()})
+	if err != nil {
+		return err
+	}
+	a.audit(r, rl, "UPDATE", "client-logo", fmt.Sprintf("%s %s %d bytes", cl.ClientID, ch.img.Type, len(ch.img.Data)))
+	return nil
 }

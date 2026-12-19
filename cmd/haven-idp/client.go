@@ -10,6 +10,7 @@ package main
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -25,6 +26,7 @@ import (
 	"time"
 
 	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/idp/clientlogo"
 )
 
 const clientUsage = `haven-idp client: register a Zyvor product (or any app) as an OIDC client
@@ -44,7 +46,12 @@ Options:
                       claim mapping, so a user can get an ID token for Studio
   --redirect-uri URI  with --user-login: the redirect URI (default http://localhost:8089/callback)
   --role-claim=false  veyron only: do not create the veyron_group claim mapping (default: create it)
-  --update            for an existing client: add the redirect URIs and flags it is missing
+  --logo-file PATH    logo for the sign-in, consent, device and sign-out pages: a PNG, JPEG, WebP or SVG
+                      file of at most 64 KB, uploaded to Haven (never loaded from a URL). Default: the
+                      product's own built-in logo (not for generic)
+  --no-logo           do not set the product's built-in logo
+  --update            for an existing client: add the redirect URIs and flags it is missing, and set the
+                      logo when the client has none (--logo-file replaces it)
   --rotate-secret     for an existing client: generate a new secret (the old one stops working)
   --format env|json   output of the product settings (default env)
   --dev               use the local "haven-idp dev" server
@@ -70,15 +77,60 @@ type productProfile struct {
 	// ClaimMappings and ClaimDefaults are registered with the client.
 	ClaimMappings []idp.ClaimMapping
 	ClaimDefaults map[string]string
+	// Logo is the built-in logo file (logos/NAME.svg), set when the client is
+	// created and, with --update, when it has none. Empty = no built-in logo.
+	Logo string
 	// Notes are printed to stderr after a successful run.
 	Notes []string
+}
+
+// Built-in product logos: small original marks, flat or gradient SVG, each
+// accepted by the same validation an uploaded logo goes through.
+//
+//go:embed logos/*.svg
+var productLogos embed.FS
+
+// logoDataURI loads and validates a logo file, and returns it as the data URI
+// the Admin API takes. The check is the one the server applies, run here first
+// to give the operator a precise message before anything is created.
+func logoDataURI(raw []byte) (string, error) {
+	img, err := clientlogo.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+	return img.DataURI(), nil
+}
+
+func productLogo(file string) (string, error) {
+	raw, err := productLogos.ReadFile("logos/" + file + ".svg")
+	if err != nil {
+		return "", err
+	}
+	return logoDataURI(raw)
+}
+
+func readLogoFile(path string) (string, error) {
+	f, err := os.Open(path) // #nosec G304 -- operator-chosen path
+	if err != nil {
+		return "", fmt.Errorf("--logo-file: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(f, clientlogo.MaxBytes+1))
+	if err != nil {
+		return "", fmt.Errorf("--logo-file: %w", err)
+	}
+	uri, err := logoDataURI(raw)
+	if err != nil {
+		return "", fmt.Errorf("--logo-file %s: %w", path, err)
+	}
+	return uri, nil
 }
 
 type envLine struct{ Key, Value, Comment string }
 
 var products = map[string]productProfile{
 	"kryton": {
-		Name: "kryton", Display: "Kryton", Title: "Kryton web console (browser SSO)", ClientID: "kryton", Confidential: true,
+		Name: "kryton", Display: "Kryton", Title: "Kryton web console (browser SSO)", ClientID: "kryton", Confidential: true, Logo: "kryton",
 		Redirects: func(b string) []string { return []string{b + "/api/v1/auth/sso/callback", b + "/"} },
 		Env: func(iss, id, sf, b string) []envLine {
 			return []envLine{
@@ -96,7 +148,7 @@ var products = map[string]productProfile{
 		Notes: []string{"Kryton reads groups from the ID token: run haven-idp with HAVEN_IDP_GROUPS_CLAIM_CLIENTS=REALM/CLIENT_ID."},
 	},
 	"kairon": {
-		Name: "kairon", Display: "Kairon", Title: "Kairon dashboard (kairon-ui)", ClientID: "kairon-ui", Confidential: true,
+		Name: "kairon", Display: "Kairon", Title: "Kairon dashboard (kairon-ui)", ClientID: "kairon-ui", Confidential: true, Logo: "kairon",
 		Redirects: func(b string) []string { return []string{b + "/api/v1/auth/oidc/callback"} },
 		Env: func(iss, id, sf, b string) []envLine {
 			return []envLine{
@@ -115,7 +167,7 @@ var products = map[string]productProfile{
 		},
 	},
 	"veyron": {
-		Name: "veyron", Display: "Veyron", Title: "Veyron console and API", ClientID: "veyron", Confidential: true,
+		Name: "veyron", Display: "Veyron", Title: "Veyron console and API", ClientID: "veyron", Confidential: true, Logo: "veyron",
 		Redirects: func(b string) []string { return []string{b + "/api/v1/auth/sso/callback"} },
 		Env: func(iss, id, sf, b string) []envLine {
 			return []envLine{
@@ -143,7 +195,7 @@ var products = map[string]productProfile{
 		},
 	},
 	"fluxvm": {
-		Name: "fluxvm", Display: "FluxVM", Title: "FluxVM API (bearer JWTs)", ClientID: "fluxvm", Confidential: true,
+		Name: "fluxvm", Display: "FluxVM", Title: "FluxVM API (bearer JWTs)", ClientID: "fluxvm", Confidential: true, Logo: "fluxvm",
 		Redirects: func(string) []string { return nil },
 		Env: func(iss, id, sf, b string) []envLine {
 			return []envLine{
@@ -213,7 +265,8 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 	var (
 		product, baseURL, clientID, realm, secretFile, format string
 		update, rotate, userLogin                             bool
-		redirectURI                                           string
+		redirectURI, logoFile                                 string
+		noLogo                                                bool
 		f                                                     cfgFlags
 	)
 	fs.StringVar(&product, "product", "", "")
@@ -226,6 +279,8 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 	fs.BoolVar(&userLogin, "user-login", false, "")
 	fs.StringVar(&redirectURI, "redirect-uri", defaultFluxvmRedirect, "")
 	fs.BoolVar(&roleClaim, "role-claim", true, "")
+	fs.StringVar(&logoFile, "logo-file", "", "")
+	fs.BoolVar(&noLogo, "no-logo", false, "")
 	fs.BoolVar(&update, "update", false, "")
 	fs.BoolVar(&rotate, "rotate-secret", false, "")
 	fs.BoolVar(&f.dev, "dev", false, "")
@@ -255,6 +310,24 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 	}
 	if product == "veyron" && !roleClaim {
 		prof.ClaimMappings, prof.ClaimDefaults = nil, nil
+	}
+	if logoFile != "" && noLogo {
+		return exitUsage, errors.New("--logo-file and --no-logo cannot be combined")
+	}
+	var logo *string
+	switch {
+	case logoFile != "":
+		uri, err := readLogoFile(logoFile)
+		if err != nil {
+			return exitUsage, err
+		}
+		logo = &uri
+	case prof.Logo != "" && !noLogo:
+		uri, err := productLogo(prof.Logo)
+		if err != nil {
+			return exitError, fmt.Errorf("built-in logo: %w", err)
+		}
+		logo = &uri
 	}
 	if format != "env" && format != "json" {
 		return exitUsage, errors.New("--format must be env or json")
@@ -311,7 +384,7 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 		RedirectURIs: prof.Redirects(base), StandardFlowEnabled: len(prof.Redirects(base)) > 0,
 		ServiceAccountsEnabled: prof.Name == "fluxvm",
 		ClaimMappings:          prof.ClaimMappings, ClaimDefaults: prof.ClaimDefaults,
-		Attributes: map[string]string{"pkce.code.challenge.method": "S256"},
+		Attributes: map[string]string{"pkce.code.challenge.method": "S256"}, Logo: logo,
 	}
 	if prof.Name != "fluxvm" {
 		want.WebOrigins = []string{base}
@@ -370,11 +443,20 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 					cur.ClaimDefaults[k] = v
 				}
 			}
+			logoSet := false
+			if logo != nil && (logoFile != "" || cur.LogoURI == "") {
+				cur.Logo, logoSet = logo, true // the built-in logo only fills a gap; an explicit file replaces
+			} else {
+				cur.Logo = nil // keep what the client has
+			}
 			cur.Secret = ""
 			if err := api.UpdateClient(ctx, realm, existing.ID, *cur); err != nil {
 				return exitError, fmt.Errorf("update client: %w", err)
 			}
 			_, _ = fmt.Fprintf(io_.Stderr, "Updated client %q: %d redirect URI(s) added.\n", clientID, added)
+			if logoSet {
+				_, _ = fmt.Fprintf(io_.Stderr, "Set the logo of %q.\n", clientID)
+			}
 		}
 		if rotate {
 			s, err := api.RegenerateClientSecret(ctx, realm, existing.ID)

@@ -80,7 +80,7 @@ store supports DCR. Advertising it does not make registration open: a call still
 | `token_endpoint_auth_method` | `client_secret_basic` (default), `client_secret_post`, `none`, `private_key_jwt`, `tls_client_auth` or `self_signed_tls_client_auth`. `none` makes a public client; PKCE S256 is then mandatory. The last three get no secret and need their key or certificate metadata, see [client-authentication.md](client-authentication.md). |
 | `scope` | space-separated, from `openid profile email roles offline_access` (default `openid profile email`). `offline_access` needs `refresh_token`. |
 | `backchannel_logout_uri` | checked with the same rules as the Admin API (`idp.ValidateLogoutURI`) |
-| `contacts`, `logo_uri`, `client_uri`, `policy_uri`, `tos_uri` | stored and returned. Contacts: at most 10 short strings. The URIs must be `https` (`http` for loopback). They are not used for anything else. |
+| `contacts`, `logo_uri`, `client_uri`, `policy_uri`, `tos_uri` | stored and returned. Contacts: at most 10 short strings. The URIs must be `https` (`http` for loopback). They are not used for anything else: in particular Haven does **not** fetch `logo_uri` and no hosted page shows it (a page that loaded an image named by a client would let that client make the sign-in page contact a third party). Only an administrator can give a client a logo, as an uploaded image: [per-client logo](branding-and-i18n.md#per-client-logo). |
 
 Every code-flow client created through DCR, confidential or public, requires PKCE S256.
 

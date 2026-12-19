@@ -78,7 +78,12 @@ type Client struct {
 	// user's groups and roles (claimmap.go). Empty = none.
 	ClaimMappings []ClaimMapping
 	ClaimDefaults map[string]string
-	CreatedAt     time.Time
+	// LogoType and LogoVersion say whether the client has a logo (a content
+	// type such as "image/png", and the content hash used as ETag and ?v=).
+	// They are read-only here: the image itself is kept by ClientLogoStore, so
+	// the many reads of a client never carry up to 64 KB along.
+	LogoType, LogoVersion string
+	CreatedAt             time.Time
 }
 
 // Role and Group are realm-scoped names/paths.

@@ -9,6 +9,8 @@ haven-idp client create --product kairon --base-url https://kairon.example.com \
 
 Client `kairon-ui`, confidential. Redirect URI: `<base>/api/v1/auth/oidc/callback`. Run Haven with `HAVEN_IDP_GROUPS_CLAIM_CLIENTS=platform/kairon-ui`.
 
+The client is created with the Kairon logo: teal clock face (a ring with a single hand). It is shown on the Haven sign-in, consent and sign-out pages; `--logo-file PATH` uses another image, `--no-logo` none (`--update` adds the logo only when the client has none).
+
 ## kairon-ui settings
 
 ```

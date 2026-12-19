@@ -189,6 +189,7 @@ func (s *Store) DeleteRealm(_ context.Context, name string) error {
 	for k, v := range s.clients {
 		if v.Realm == n {
 			delete(s.clients, k)
+			s.logoDrop(k)
 		}
 	}
 	for k, v := range s.roles {
@@ -380,6 +381,7 @@ func (s *Store) CreateClient(_ context.Context, c core.Client) error {
 	if c.CreatedAt.IsZero() {
 		c.CreatedAt = time.Now().UTC()
 	}
+	c.LogoType, c.LogoVersion = "", "" // set by PutClientLogo only
 	s.clients[c.ID] = cc(c)
 	return nil
 }
@@ -429,6 +431,7 @@ func (s *Store) UpdateClient(_ context.Context, c core.Client) error {
 		return dup("client " + c.ClientID)
 	}
 	c.CreatedAt = old.CreatedAt
+	c.LogoType, c.LogoVersion = old.LogoType, old.LogoVersion // only PutClientLogo changes the logo
 	s.clients[c.ID] = cc(c)
 	return nil
 }
@@ -441,6 +444,7 @@ func (s *Store) DeleteClient(_ context.Context, realm, id string) error {
 		return nf("client " + id)
 	}
 	delete(s.clients, id)
+	s.logoDrop(id)
 	return nil
 }
 

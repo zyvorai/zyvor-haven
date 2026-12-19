@@ -155,6 +155,7 @@ func New(cfg Config) *Provider {
 		}
 	}()
 	p.mux.HandleFunc("GET "+r+"/.well-known/openid-configuration", p.discovery)
+	p.mux.HandleFunc("GET "+r+"/clients/{clientId}/logo", p.clientLogo)
 	p.mux.HandleFunc("GET "+r+oidcPath+"/certs", p.certs)
 	p.mux.HandleFunc("GET "+r+oidcPath+"/auth", p.authorize)
 	p.mux.HandleFunc("POST "+r+oidcPath+"/auth", p.authorize)

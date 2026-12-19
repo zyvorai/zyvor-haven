@@ -120,7 +120,7 @@ func TestResetFlowInGerman(t *testing.T) {
 	e := newAEnv(t, true)
 	path := fp + "?ui_locales=de"
 	w, csrf, ck := e.form(path)
-	wantAll(t, w.Body.String(), "<h1>Passwort zurücksetzen</h1>", `action="https://idp.example/realms/r/login-actions/forgot-password?ui_locales=de"`)
+	wantAll(t, w.Body.String(), `<h1 class="long">Passwort zurücksetzen</h1>`, `action="https://idp.example/realms/r/login-actions/forgot-password?ui_locales=de"`)
 	done := e.post(path, url.Values{"username": {"alice"}, "csrf": {csrf}}, ck)
 	e.h.Drain()
 	wantAll(t, must200(t, done), "Prüfen Sie Ihr Postfach", "Falls ein passendes Konto existiert")
@@ -315,7 +315,7 @@ func TestDeviceAndAccountPagesTranslated(t *testing.T) {
 	req := httptest.NewRequest("GET", ecPath, nil)
 	req.Header.Set("Accept-Language", "de")
 	req.AddCookie(sso)
-	wantAll(t, must200(t, e.do(req)), `<html lang="de">`, "<h1>E-Mail-Adresse ändern</h1>",
+	wantAll(t, must200(t, e.do(req)), `<html lang="de">`, `<h1 class="long">E-Mail-Adresse ändern</h1>`,
 		"Aktuelle Adresse: <strong>alice@example.org</strong>", "Bestätigungslink senden")
 }
 

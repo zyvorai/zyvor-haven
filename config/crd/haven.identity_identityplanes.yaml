@@ -378,6 +378,10 @@ spec:
                   type: string
                   maxLength: 2048
                   description: Accepted and validated, but NOT sent to the IdP yet (the Admin API client type has no such field in this release).
+                logo:
+                  type: string
+                  maxLength: 87500
+                  description: Logo of the application for the hosted sign-in, consent, device and sign-out pages, as a data URI of an image Haven stores and serves itself (data:image/png;base64,...; PNG, JPEG, WebP or SVG, at most 64 KB). It is never a URL the browser loads. Empty leaves the logo of the client unchanged (it is not removed).
                 claimMappings:
                   type: array
                   maxItems: 20

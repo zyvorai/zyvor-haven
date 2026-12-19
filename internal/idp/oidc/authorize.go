@@ -352,8 +352,8 @@ var pageTmpl = template.Must(template.New("page").Parse(withTheme(`<!doctype htm
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
 <!--theme--></head><body><a class="skip" href="#main">{{.L.T "Skip to content"}}</a><main id="main">
-{{if .Login}}{{if .L.Logo}}{{.L.Logo}}{{else}}<span class="tile h{{.Hue}}" aria-hidden="true">{{.Initial}}</span>{{end}}{{else if eq .Form "forgot"}}<!--hero:envelope-->{{else if eq .Form "reset"}}<!--hero:lock-->{{else if .Form}}<!--hero:envelope-->{{else if ge .Status 400}}<!--hero:alert-->{{else}}<!--hero:compass-->{{end}}
-{{if .Login}}<h1>{{.L.T "Sign in to %s" .Client}}</h1>
+{{if .Login}}{{if .L.ClientLogo}}{{.L.ClientLogo}}{{else if .L.Logo}}{{.L.Logo}}{{else}}<span class="tile h{{.Hue}}" aria-hidden="true">{{.Initial}}</span>{{end}}{{else if eq .Form "forgot"}}<!--hero:envelope-->{{else if eq .Form "reset"}}<!--hero:lock-->{{else if .Form}}<!--hero:envelope-->{{else if ge .Status 400}}<!--hero:alert-->{{else}}<!--hero:compass-->{{end}}
+{{if .Login}}<h1>{{.Heading}}</h1>
 <p class="sub">{{.L.T "Use your %s account" .Realm}}</p>
 {{if .Error}}<p class="err" id="e" role="alert">{{.Error}}</p>{{if .Hint}}<p class="sub hint">{{.Hint}}</p>{{end}}{{end}}
 {{if .Passkey}}{{template "passkey" .}}{{end}}
@@ -392,7 +392,7 @@ type pageData struct {
 	Providers                                                           []fedButton   // federation.go
 	RememberMe, Remembered                                              bool          // sessioncontrols.go
 	Note                                                                string        // passkeyonly.go
-	Hint, Initial, Hue                                                  string        // login page: lock-out hint, client tile
+	Hint, Initial, Hue, Heading                                         string        // login page: lock-out hint, client tile, title
 	Status                                                              int           // error pages: HTTP status
 	L                                                                   Loc           // ui.go
 }
@@ -429,7 +429,11 @@ func (p *Provider) loginPageStatus(w http.ResponseWriter, r *http.Request, ar *a
 	l := p.loc(w)
 	disp := l.RealmName(ar.realm)
 	cn := l.clientName(ar.client)
-	pd := pageData{Title: l.T("Sign in"), Nonce: nonce, Login: true, Realm: disp, Client: cn,
+	heading := l.T("Sign in to %s", cn)
+	if ar.client.ClientID == accountClientID {
+		heading = l.T("Your Haven account") // "Sign in to Haven account" wrapped onto two lines
+	}
+	pd := pageData{Title: l.T("Sign in"), Heading: heading, Nonce: nonce, Login: true, Realm: disp, Client: cn,
 		Initial: clientInitial(cn), Hue: clientHue(ar.client.ClientID),
 		Error: l.T(errMsg), Username: username, CSRF: csrf, ForgotURL: keepUILocales(w, p.forgotURL(ar.realm.Name)),
 		Action: r.URL.Path + "?" + r.URL.RawQuery, Providers: p.loginProviders(r, ar.realm), L: l}
@@ -442,6 +446,7 @@ func (p *Provider) loginPageStatus(w http.ResponseWriter, r *http.Request, ar *a
 		// this particular account is the one that is paused.
 		pd.Hint = l.T("After %d failed attempts, sign-in pauses for %d minutes.", lockThreshold, int(lockDuration/time.Minute))
 	}
+	pd.L = p.withClientLogo(w, pd.L, ar.realm.Name, ar.client) // after the hooks: they may replace the policy
 	w.WriteHeader(status)
 	_ = pageTmpl.Execute(w, pd)
 }

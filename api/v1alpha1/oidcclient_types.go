@@ -85,6 +85,12 @@ type OIDCClientSpec struct {
 	// when a session this client took part in ends. https only (http on
 	// loopback). Empty clears it.
 	BackchannelLogoutURL string `json:"backchannelLogoutUrl,omitempty"`
+	// Logo is the application logo of the hosted sign-in, consent, device and
+	// sign-out pages, as a data URI of an uploaded image ("data:image/png;base64,...";
+	// PNG, JPEG, WebP or SVG, at most 64 KB). Haven stores it and serves it from
+	// its own origin; it is never a URL the browser loads. Empty leaves the logo
+	// of the client as it is.
+	Logo string `json:"logo,omitempty"`
 	// ClaimMappings derive custom string claims in the ID token and userinfo from
 	// the user's groups and roles, for example fluxvm_role=admin for group
 	// fluxvm-admins. At most 20 rules; see docs/claim-mapping.md.

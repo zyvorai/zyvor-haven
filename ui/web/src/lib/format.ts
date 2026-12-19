@@ -145,3 +145,15 @@ export function validateServerUrl(url: string): string {
     return 'Enter a full URL, for example https://idp.example.com.';
   }
 }
+
+/** The most a client logo may weigh; the identity server enforces the same cap. */
+export const MAX_LOGO_BYTES = 64 * 1024;
+export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+
+/** Returns a message when the file cannot be a client logo, '' when it may be. The server checks the content again. */
+export function validateLogoFile(file: { type: string; size: number }): string {
+  if (!LOGO_TYPES.includes(file.type)) return 'Use a PNG, JPEG, WebP or SVG image.';
+  if (file.size > MAX_LOGO_BYTES) return 'The logo is larger than 64 KB.';
+  if (file.size === 0) return 'The file is empty.';
+  return '';
+}

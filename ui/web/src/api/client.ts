@@ -100,6 +100,10 @@ export interface Client {
   attributes?: Record<string, string>;
   secret?: string;
   realm?: string;
+  /** Write: data URI of an uploaded logo (PNG, JPEG, WebP, SVG; at most 64 KB). On update, omitted keeps it, "" removes it. */
+  logo?: string;
+  /** Read-only: same-origin path of the stored logo on the identity server. */
+  logoUri?: string;
 }
 
 export interface ClientSecret {

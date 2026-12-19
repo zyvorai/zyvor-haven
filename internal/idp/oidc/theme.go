@@ -42,7 +42,9 @@ main.wide{width:min(600px,calc(100% - 24px))}
 .hero .shine{fill:#fff;opacity:.16}
 .hero .draw{stroke-dasharray:90;stroke-dashoffset:0;animation:draw .8s .2s ease-out backwards}
 @keyframes draw{from{stroke-dashoffset:90}}
-h1{margin:0 0 12px;font-size:clamp(1.75rem,1.3rem + 1.8vw,2.25rem);line-height:1.12;font-weight:600;letter-spacing:-.025em;text-align:center;overflow-wrap:anywhere;color:var(--text)}
+h1{margin:0 0 12px;font-size:clamp(1.75rem,1.3rem + 1.8vw,2.25rem);line-height:1.12;font-weight:600;letter-spacing:-.025em;text-align:center;overflow-wrap:anywhere;text-wrap:balance;color:var(--text)}
+h1.long{font-size:clamp(1.45rem,1.1rem + 1.5vw,1.85rem)}
+h1.xlong{font-size:clamp(1.3rem,1rem + 1.2vw,1.5rem)}
 @supports ((-webkit-background-clip:text) or (background-clip:text)){h1{background:linear-gradient(115deg,var(--t1) 35%,var(--t2) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}}
 h1+.sub{text-align:center}
 h2{font-size:1.3rem;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin:40px 0 12px}
@@ -106,6 +108,7 @@ dl{margin:16px 0;font-size:.9rem}
 dt{color:var(--muted);margin-top:12px;font-size:.82rem}
 dd{margin:2px 0 0;overflow-wrap:anywhere}
 .logo{display:block;max-width:100%;height:auto;margin:0 auto 20px}
+.clogo{display:block;width:72px;height:72px;margin:0 auto 20px;object-fit:contain;border-radius:18px}
 .logo-dark{display:none}
 @media (prefers-color-scheme:dark){.logo-light{display:none}.logo-dark{display:block}}
 .legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;margin-top:32px;font-size:.82rem}
@@ -133,7 +136,7 @@ code,pre,.code,input[name=code],input[name=user_code],input[type=email],input[ty
 input[aria-invalid=true]{border-color:var(--err)}
 @media (prefers-color-scheme:dark){main{box-shadow:var(--shadow),0 0 90px rgba(94,92,230,.22)}}
 @media (max-width:480px){main{padding:32px 20px 28px;border-radius:24px;margin-top:12px}}
-@media (max-width:340px){main{padding:28px 14px 24px}h1{font-size:1.5rem}.tile{width:60px;height:60px;font-size:1.6rem}}
+@media (max-width:340px){main{padding:28px 14px 24px}h1{font-size:1.5rem}h1.long{font-size:1.35rem}h1.xlong{font-size:1.2rem}.tile,.clogo{width:60px;height:60px;font-size:1.6rem}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media (forced-colors:active){body::before{display:none}main{background:Canvas;border:1px solid CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}h1{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText}.hero{filter:none;forced-color-adjust:none}.hero .tile{fill:Canvas;stroke:CanvasText}.hero .gl{stroke:CanvasText}.hero .gf{fill:CanvasText}.hero .shine{display:none}button{background:ButtonFace;color:ButtonText;border-color:ButtonText}input{border-color:CanvasText}a{color:LinkText}}
 `
@@ -182,7 +185,18 @@ var heroGlyphs = map[string]string{ // #nosec G101 -- SVG path data, no credenti
 	"check":        `<circle class="gl draw" cx="32" cy="32" r="14"/><path class="gl draw" d="M25.5 32.5l5 5 9-10"/>`,
 }
 
+// Long headings get a smaller size (h1.long, h1.xlong in themeCSS) so a title
+// such as "Allow access to Acme Corp" stays on fewer lines; text-wrap:balance
+// evens out what still wraps. The class is chosen from the length of the text
+// in bytes, which over-counts non-Latin scripts and so errs on the small side.
+var h1RE = regexp.MustCompile(`<h1>\{\{([^{}]*)\}\}</h1>`)
+
 var heroMarkerRE = regexp.MustCompile(`<!--hero:([a-z-]+)-->`)
+
+// <!--chero:name--> is a hero that gives way to the logo of the client the page
+// is about (Loc.ClientLogo), when it has one: the application's own mark is the
+// better illustration of "sign in to it" than the generic one.
+var cheroMarkerRE = regexp.MustCompile(`<!--chero:([a-z-]+)-->`)
 
 // heroSVG renders the named illustration; it panics on an unknown name (only
 // reachable from package-level template initialisers).
@@ -226,6 +240,14 @@ func withTheme(src string) string {
 		src = strings.Replace(src, "</main>", byFooter+"</main>", 1)
 	}
 	src = strings.Replace(src, themeMarker, style, 1)
+	src = h1RE.ReplaceAllString(src, `{{$$h1 := ${1}}}<h1{{if gt (len $$h1) 26}} class="xlong"{{else if gt (len $$h1) 17}} class="long"{{end}}>{{$$h1}}</h1>`)
+	src = cheroMarkerRE.ReplaceAllStringFunc(src, func(m string) string {
+		hero := "<!--hero:" + cheroMarkerRE.FindStringSubmatch(m)[1] + "-->"
+		if opted {
+			return `{{if $.L.ClientLogo}}{{$.L.ClientLogo}}{{else}}` + hero + `{{end}}`
+		}
+		return hero
+	})
 	return heroMarkerRE.ReplaceAllStringFunc(src, func(m string) string {
 		svg := heroSVG(heroMarkerRE.FindStringSubmatch(m)[1])
 		if opted { // a realm logo takes the illustration's place

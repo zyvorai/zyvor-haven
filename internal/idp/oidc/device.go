@@ -426,8 +426,9 @@ type deviceView struct {
 	Scopes                                   []string
 	IP, UA, When, Ago                        string
 	Approved                                 bool
-	L                                        Loc    // ui.go
-	Account                                  string // account console, on the done page
+	L                                        Loc           // ui.go
+	Account                                  string        // account console, on the done page
+	logo                                     template.HTML // the client's logo markup (clientLogoImg)
 }
 
 var scopeWords = map[string]string{
@@ -442,7 +443,7 @@ var deviceTmpl = template.Must(template.New("device").Parse(withTheme(`<!doctype
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
 <!--theme--></head><body><main>
-{{if eq .Mode "done"}}{{if .Approved}}<!--hero:check-->{{else}}<!--hero:compass-->{{end}}{{else}}<!--hero:devices-->{{end}}
+{{if eq .Mode "done"}}{{if .Approved}}<!--hero:check-->{{else}}<!--hero:compass-->{{end}}{{else}}<!--chero:devices-->{{end}}
 <h1>{{.Title}}</h1>
 {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
 {{if eq .Mode "entry"}}
@@ -489,6 +490,7 @@ func (p *Provider) deviceRender(w http.ResponseWriter, rl core.Realm, status int
 			HttpOnly: true, Secure: p.secure, SameSite: http.SameSiteStrictMode, MaxAge: int(csrfTTL.Seconds())})
 	}
 	p.pageHeaders(w, nonce)
+	v.L = p.withClientLogoMarkup(w, v.L, v.logo)
 	w.WriteHeader(status)
 	_ = deviceTmpl.Execute(w, v)
 }
@@ -526,7 +528,7 @@ func (p *Provider) deviceApprovePage(w http.ResponseWriter, rl core.Realm, d cor
 	}
 	p.deviceRender(w, rl, http.StatusOK, deviceView{Title: "Approve this device?", Mode: "approve",
 		UserCode: displayUserCode(norm), Client: name, User: u.Username, Scopes: scopes, IP: ip, UA: ua,
-		When: d.CreatedAt.UTC().Format("2006-01-02 15:04:05 UTC"), Ago: agoS})
+		When: d.CreatedAt.UTC().Format("2006-01-02 15:04:05 UTC"), Ago: agoS, logo: p.clientLogoImg(rl.Name, cl)})
 }
 
 func (p *Provider) deviceUnavailable(w http.ResponseWriter, r *http.Request) (core.Realm, core.DeviceStore, bool) {

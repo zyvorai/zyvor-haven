@@ -86,6 +86,16 @@ type Client struct {
 	// and userinfo from the user's groups and roles (docs/claim-mapping.md).
 	ClaimMappings []ClaimMapping    `json:"claimMappings,omitempty"`
 	ClaimDefaults map[string]string `json:"claimDefaults,omitempty"`
+	// Logo is the application logo shown on the hosted sign-in, consent, device and
+	// sign-out pages, written as a data URI of an image Haven stores and serves
+	// itself ("data:image/png;base64,..."; PNG, JPEG, WebP or SVG, at most 64 KB).
+	// On update, omitted keeps the current logo, "" removes it. It is never
+	// returned: read LogoURI instead. It is never a URL the browser loads.
+	Logo *string `json:"logo,omitempty"`
+	// LogoURI is the read-only same-origin path of the stored logo
+	// ("/realms/{realm}/clients/{clientId}/logo?v=HASH"); empty without a logo.
+	// Ignored on write.
+	LogoURI string `json:"logoUri,omitempty"`
 }
 
 // ClaimMapping is one claim mapping rule; see core.ClaimMapping.

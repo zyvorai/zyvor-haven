@@ -51,6 +51,7 @@ live in that one file; `make crds` applies it) and is copied byte for byte to
 | `flows.authorizationCode` | `true`, except `false` when `serviceAccount` is set and there are no `redirectUris` | Browser login. |
 | `flows.clientCredentials` | follows `serviceAccount` | Same switch as `serviceAccount`; either one turns it on. |
 | `backchannelLogoutUrl` | none | Sent to the IdP: the client is notified by OIDC Back-Channel Logout when a session it took part in ends ([sso-and-logout.md](sso-and-logout.md)). https, or http on loopback. Removing it clears it. |
+| `logo` | none | The application's logo on the hosted pages: a data URI of an uploaded image (`data:image/png;base64,...`; PNG, JPEG, WebP or SVG, at most 64 KB; never a URL). Haven stores and serves it itself. Changing it updates the client; leaving it empty does not remove a logo the client already has. See [branding-and-i18n.md](branding-and-i18n.md#per-client-logo). |
 | `claimMappings`, `claimDefaults` | none | Rules that derive custom string claims (for example `fluxvm_role`) in the ID token and userinfo from the user's groups and roles. At most 20 rules; see [claim-mapping.md](claim-mapping.md). Removing them clears them. |
 | `secretRef.name` | `<metadata.name>-oidc` | Secret written for confidential clients. |
 | `secretRef.keys.{clientId,clientSecret,issuer}` | `client-id`, `client-secret`, `issuer` | Key names inside the Secret. Must be distinct. |

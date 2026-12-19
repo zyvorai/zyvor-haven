@@ -4,6 +4,7 @@
 package admin
 
 import (
+	"github.com/zyvorai/haven/internal/idp/clientlogo"
 	"maps"
 	"net/url"
 	"regexp"
@@ -123,6 +124,9 @@ func clientToWire(c core.Client) idp.Client {
 		w.ClaimMappings = append(w.ClaimMappings, idp.ClaimMapping(m))
 	}
 	w.ClaimDefaults = maps.Clone(c.ClaimDefaults)
+	if c.LogoType != "" {
+		w.LogoURI = clientlogo.Path(c.Realm, c.ClientID, c.LogoVersion)
+	}
 	if c.RequirePKCE {
 		w.Attributes = map[string]string{pkceAttr: "S256"}
 	}

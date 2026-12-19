@@ -124,3 +124,5 @@ See [lab-host.md](lab-host.md).
 ## `haven-idp client`
 
 `haven-idp client products` lists the supported products and `haven-idp client create --product NAME --base-url URL` registers one as an OIDC client and prints its settings. The generated secret is written to a 0600 file. See [Zyvor product integrations](integrations/README.md).
+
+Each product preset also sets a small built-in logo on the client (the sign-in, consent, device and sign-out pages show it instead of a generated initial). `--logo-file PATH` uses your own PNG, JPEG, WebP or SVG instead (at most 64 KB; it is uploaded to Haven, never loaded from a URL, and checked before anything is created); `--no-logo` skips the built-in one. With `--update` the built-in logo is set only when the client has none, while `--logo-file` replaces the current one. See [Per-client logo](branding-and-i18n.md#per-client-logo).

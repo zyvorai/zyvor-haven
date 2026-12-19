@@ -15,8 +15,13 @@ To be released as 0.2.0. Nothing in this section has been published yet.
 - Every hosted page ends with a small "Secured by Haven" line (translated: de, hi); the account pages show the Haven mark. The pages' Content-Security-Policy is unchanged.
 - Account overview: a "Finish setting up" card that points to adding a passkey and turning on two-step verification.
 
+### Added (per-client logo)
+
+- A client (application) can have its own **logo**, shown on the hosted sign-in, consent, device approval and sign-out pages instead of the generated initial tile. It is an uploaded image (PNG, JPEG, WebP or sanitised SVG, at most 64 KB, recognised by its magic bytes; SVG rebuilt from a closed vocabulary with no script, handler, style, image or external reference) that Haven stores and serves from `GET /realms/{realm}/clients/{clientId}/logo` with `nosniff`, a strict per-response CSP, a content-hash `ETag` and a one-year cache. The browser never loads an image from another site; the pages' policy gains `img-src 'self'` only on a page that shows a logo. Admin API `logo` (data URI, write) and `logoUri` (read), migration `0028_client_logo.sql`, `OIDCClient.spec.logo`, `haven-idp client create --logo-file PATH|--no-logo`, a logo field with live preview in the console client form. A dynamic registration `logo_uri` is still stored as metadata only: it is not fetched or shown. `haven-idp client create --product kryton|kairon|veyron|fluxvm` sets a built-in product logo on creation (and with `--update` when the client has none). Docs: [branding-and-i18n.md](docs/branding-and-i18n.md#per-client-logo)
+
 ### Fixed (end-to-end test findings)
 
+- The account sign-in page is headed "Your Haven account" (de: "Ihr Haven-Konto", hi: "आपका Haven खाता") instead of "Sign in to Haven account", which wrapped onto two lines; page headings use `text-wrap: balance` and a long one is set slightly smaller (checked at 320, 400 px and desktop)
 - `haven-idp init --dir <missing>` creates the directory (mode 0700) instead of failing; `haven-idp --help` and `-h` print the usage and exit 0
 - `go test ./...` works on a fresh clone: `cmd/haven-console/dist/.gitkeep` is tracked so `//go:embed all:dist` compiles without a UI build (`make ui-build` keeps it; `make test` runs `./...`); haven-console logs a warning when no UI is embedded
 - PostgreSQL start: `migrating schema: N pending`, one line per applied migration and `migrations done in Xs` are logged (the port opens only after them on a first start)

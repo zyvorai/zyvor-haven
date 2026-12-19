@@ -145,7 +145,7 @@ const stepLayout = `<!doctype html>
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
 <!--theme--></head><body><main>
-<!--hero-->
+<!--chero-->
 <h1>{{.Title}}</h1>
 {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
 {{template "body" .}}
@@ -162,7 +162,7 @@ func stepTemplate(body string) *template.Template {
 	if t, ok := stepCache[body]; ok {
 		return t
 	}
-	t := template.Must(template.Must(template.New("step").Parse(withTheme(strings.Replace(stepLayout, "<!--hero-->", "<!--hero:"+heroForBody(body)+"-->", 1)))).Parse(`{{define "body"}}` + body + `{{end}}`))
+	t := template.Must(template.Must(template.New("step").Parse(withTheme(strings.Replace(stepLayout, "<!--chero-->", "<!--chero:"+heroForBody(body)+"-->", 1)))).Parse(`{{define "body"}}` + body + `{{end}}`))
 	stepCache[body] = t
 	return t
 }
@@ -184,7 +184,7 @@ func (p *Provider) stepPage(w http.ResponseWriter, r *http.Request, ar *authzReq
 	// Step pages may carry one inline script (WebAuthn), but only with this
 	// response's nonce; everything else stays blocked.
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
-	l := p.loc(w)
+	l := p.withClientLogo(w, p.loc(w), ar.realm.Name, ar.client)
 	disp := l.RealmName(ar.realm)
 	cn := l.clientName(ar.client)
 	w.WriteHeader(status)
