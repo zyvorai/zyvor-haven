@@ -30,6 +30,18 @@ Pinned versions: `versions.env` (CloudNativePG **1.30.2**, cert-manager **v1.21.
 
 ## Try it with no cluster
 
+Haven needs **Go 1.27.1 or newer** to build from source. Ubuntu 24.04's `golang-go` package is far older (it will not build this module), so use the official tarball (any 1.27.x at or above 1.27.1; pick the current one from <https://go.dev/dl/>):
+
+```bash
+GOVER=1.27.5
+curl -fsSLO "https://go.dev/dl/go${GOVER}.linux-amd64.tar.gz"
+sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf "go${GOVER}.linux-amd64.tar.gz"
+echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.profile && . ~/.profile
+go version            # go version go1.27.5 linux/amd64
+```
+
+Use `linux-arm64` on ARM hosts; on macOS install Go from <https://go.dev/dl/> or with Homebrew.
+
 ```bash
 go build -o haven-idp ./cmd/haven-idp
 ./haven-idp dev                          # prints an issuer URL, a test user and an admin secret

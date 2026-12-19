@@ -16,7 +16,6 @@ coverage.html
 *.log
 ui/web/node_modules/
 ui/web/dist/
-cmd/haven-console/dist/
 dist/
 site/
 .venv-docs/
@@ -29,3 +28,9 @@ __pycache__/
 /haven-audit
 /haven-controller
 /haven-console
+
+# haven-console embeds cmd/haven-console/dist. Only the .gitkeep placeholder is tracked so
+# `go test ./...` works on a fresh clone; `make ui-build` fills in the real UI (never commit it).
+!cmd/haven-console/dist/
+cmd/haven-console/dist/*
+!cmd/haven-console/dist/.gitkeep

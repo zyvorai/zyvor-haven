@@ -48,6 +48,7 @@ Admin API (`PUT`/`POST /realms/{realm}/clients`, a full replace like `redirectUr
 ```json
 {
   "clientId": "fluxvm-studio",
+  "enabled": true,
   "publicClient": true,
   "standardFlowEnabled": true,
   "redirectUris": ["https://studio.example.com/callback"],
@@ -74,6 +75,10 @@ Config as code (`haven-idp config`): the same two keys on a client. See [config-
 `haven-idp client create` sets these for you in two presets: `--product fluxvm --user-login` (`fluxvm_role`, see
 [integrations/fluxvm.md](integrations/fluxvm.md)) and `--product veyron` (`veyron_group`, see
 [integrations/veyron.md](integrations/veyron.md)).
+
+!!! warning "Include `\"enabled\": true`"
+    A client created through the Admin API without `"enabled": true` is **disabled**, and sign-in then shows only
+    "Invalid client." The reason is in the haven-idp log (`oidc: authorize refused ... client is disabled`).
 
 Every change to a client's mappings is written to the admin event log as its own event
 (`client-claim-mappings <clientId> rules=2 defaults=1 [fluxvm_role="admin" when group="fluxvm-admins" prio=100] ...`),

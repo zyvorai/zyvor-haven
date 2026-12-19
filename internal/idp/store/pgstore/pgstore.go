@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -29,14 +30,29 @@ type Store struct {
 
 var _ core.Store = (*Store)(nil)
 
+type options struct{ log *slog.Logger }
+
+// Option customises Open.
+type Option func(*options)
+
+// WithLogger logs schema migration progress to l.
+func WithLogger(l *slog.Logger) Option { return func(o *options) { o.log = l } }
+
 // Open connects, runs pending migrations and returns the Store. The DSN is
 // never included in returned errors beyond what pgx itself reports.
-func Open(ctx context.Context, dsn string) (*Store, error) {
+//
+// WithLogger reports migration progress; on a first start the caller's
+// listener only opens afterwards.
+func Open(ctx context.Context, dsn string, opts ...Option) (*Store, error) {
+	var o options
+	for _, f := range opts {
+		f(&o)
+	}
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		return nil, fmt.Errorf("pgstore: connect: %w", err)
 	}
-	if err := Migrate(ctx, pool); err != nil {
+	if err := migrate(ctx, pool, o.log); err != nil {
 		pool.Close()
 		return nil, err
 	}

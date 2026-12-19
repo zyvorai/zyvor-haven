@@ -63,13 +63,38 @@ func (h *Haven) posture(ctx context.Context, realm string, includeAdmin bool) (a
 			return nil, err
 		}
 		out["source"] = "console /api/v1/security/posture"
+		markUnassessed(out)
 		return out, nil
 	}
 	rep, err := h.localReport(ctx, realm, includeAdmin)
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"source": "computed from the Admin API (console not configured)", "report": rep}, nil
+	var repMap map[string]any
+	if b, err := json.Marshal(rep); err == nil {
+		_ = json.Unmarshal(b, &repMap)
+	}
+	if repMap == nil {
+		return map[string]any{"source": "computed from the Admin API (console not configured)", "report": rep}, nil
+	}
+	markUnassessed(repMap)
+	return map[string]any{"source": "computed from the Admin API (console not configured)", "report": repMap}, nil
+}
+
+// markUnassessed stops a report that assessed no realm from reading as a perfect
+// score: with only the admin realm (a dev stack, which the tool leaves out unless
+// include_admin_realm is set) there is nothing to grade, and "100 / A" would mislead.
+// It looks at the report itself and at a nested "report" object.
+func markUnassessed(m map[string]any) {
+	if inner, ok := m["report"].(map[string]any); ok {
+		markUnassessed(inner)
+	}
+	if n, ok := m["realmCount"].(float64); !ok || n != 0 {
+		return
+	}
+	m["grade"] = "n/a"
+	m["score"] = nil
+	m["note"] = "no application realms were assessed (only the admin realm exists, and it is left out unless include_admin_realm is true); this is not a clean bill of health"
 }
 
 var severityRank = map[string]int{"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}

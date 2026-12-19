@@ -24,6 +24,9 @@ import (
 	"github.com/zyvorai/haven/internal/plane"
 )
 
+// dist holds the built UI (`make ui-build`); a fresh clone has only the tracked .gitkeep so that
+// `go test ./...` compiles without a UI build. all: includes that dotfile.
+//
 //go:embed all:dist
 var uiFS embed.FS
 
@@ -66,6 +69,9 @@ func main() {
 	dist, err := fs.Sub(uiFS, "dist")
 	if err != nil {
 		log.Fatalf("embed dist: %v", err)
+	}
+	if _, err := fs.Stat(dist, "index.html"); err != nil {
+		log.Printf("warning: the UI is not embedded (no dist/index.html); run `make ui-build` before building haven-console")
 	}
 	handler := consoleweb.Handler(dist, apiHandler, func(ctx context.Context) error {
 		c := be.Client()

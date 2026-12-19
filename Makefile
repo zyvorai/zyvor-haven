@@ -1,6 +1,6 @@
 # Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-.PHONY: check-versions dev-image crds operators dev prod doctor wait secrets-prod ui-install ui-dev ui-build console-build console-test console-run controller-build controller-deploy docs-install docs-serve docs-build image-console image-controller image-idp image-mcp images idp-build idp-dev build-haven build-darwin macos-pkg
+.PHONY: test check-versions dev-image crds operators dev prod doctor wait secrets-prod ui-install ui-dev ui-build console-build console-test console-run controller-build controller-deploy docs-install docs-serve docs-build image-console image-controller image-idp image-mcp images idp-build idp-dev build-haven build-darwin macos-pkg
 
 IMAGE_REGISTRY ?= ghcr.io/zyvorai
 VERSION ?= $(shell sed -n 's/^HAVEN_VERSION=//p' versions.env)
@@ -59,13 +59,20 @@ ui-dev:
 
 ui-build:
 	cd ui/web && npm run build
-	cp -r ui/web/dist cmd/haven-console/dist
+	# keep the tracked .gitkeep placeholder; replace only the built assets
+	find cmd/haven-console/dist -mindepth 1 ! -name .gitkeep -delete
+	cp -r ui/web/dist/. cmd/haven-console/dist/
 
 console-build: ui-build
 	go build -o bin/haven-console ./cmd/haven-console
 
 console-test:
 	go test ./internal/...
+
+# Everything, including cmd/*: works on a fresh clone (cmd/haven-console embeds only the
+# .gitkeep placeholder until `make ui-build` has run).
+test:
+	go test ./...
 
 console-run: console-build
 	./bin/haven-console

@@ -19,9 +19,25 @@ and where the guard rails are. A plain-text version is at [llms.txt](llms.txt).
 An agent identity is a non-human client with an **owner** (a user), a scope allow-list, and short-lived revocable
 credentials. It can never do more than its owner.
 
-1. **Make the owner an administrator** of the admin realm (a user with the `haven-admin` role). To let the agent use the
-   Admin API, register it with scope `haven:admin:read` (look) and, only if it should change things, `haven:admin:write`,
-   and the audience `<public Haven URL>/admin/v1`:
+1. **Make the owner an administrator** of the admin realm: a user holding the realm role `haven-admin`. The Admin API
+   re-checks this on every agent call and answers `403` while the owner lacks it. **A fresh realm has no `haven-admin`
+   role** (neither `haven-idp dev` nor the bootstrap admin creates it, and `GET .../roles` returns `[]`), so create it
+   once and give it to the owner. `$REALM` is the admin realm (`demo` under `haven-idp dev`, `HAVEN_IDP_ADMIN_REALM`
+   otherwise) and `$ADMIN_TOKEN` is a token of the `haven-admin` service account (the *client* of that name is not the
+   *role*):
+
+    ```sh
+    # once per realm: create the role (201; 409 if it already exists)
+    curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+      "$HAVEN_URL/admin/v1/realms/$REALM/roles" -d '{"name":"haven-admin","description":"Administers Haven"}'
+    # find the owner's id, then assign the role (204)
+    curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" "$HAVEN_URL/admin/v1/realms/$REALM/users?username=<owner>"
+    curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
+      "$HAVEN_URL/admin/v1/realms/$REALM/users/<owner id>/roles" -d '[{"name":"haven-admin"}]'
+    ```
+
+    To let the agent use the Admin API, register it (in the same realm) with scope `haven:admin:read` (look) and,
+    only if it should change things, `haven:admin:write`, and the audience `<public Haven URL>/admin/v1`:
 
     ```sh
     curl -sS -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \

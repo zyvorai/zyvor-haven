@@ -149,13 +149,29 @@ NetworkPolicies, Pod Security <code>restricted</code>, TLS and metrics on in <co
 
 Just want to try the identity server? No cluster needed:
 
-From a clone, with Go 1.27.1 or newer:
+From a clone (needs Go 1.27.1 or newer; Ubuntu install steps are below the code block):
 
 ```bash
 go build -o haven-idp ./cmd/haven-idp
 ./haven-idp dev            # loopback only: issuer http://127.0.0.1:8081/realms/demo, a test user and an admin client secret
 ./haven-idp dev --persist ~/.haven-dev   # keep the data between restarts
 ```
+
+<details><summary>Install Go on Ubuntu 24.04</summary>
+
+Haven needs **Go 1.27.1 or newer** to build from source. Ubuntu 24.04's `golang-go` package is far older (it will not build this module), so use the official tarball (any 1.27.x at or above 1.27.1; pick the current one from <https://go.dev/dl/>):
+
+```bash
+GOVER=1.27.5
+curl -fsSLO "https://go.dev/dl/go${GOVER}.linux-amd64.tar.gz"
+sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf "go${GOVER}.linux-amd64.tar.gz"
+echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.profile && . ~/.profile
+go version            # go version go1.27.5 linux/amd64
+```
+
+Use `linux-arm64` on ARM hosts; on macOS install Go from <https://go.dev/dl/> or with Homebrew.
+
+</details>
 
 On Kubernetes:
 

@@ -108,6 +108,12 @@ func (a *api) createClient(w http.ResponseWriter, r *http.Request) {
 	}
 	a.audit(r, rl, "CREATE", "client", stored.ClientID)
 	a.auditClaimMappings(r, rl, core.Client{}, stored)
+	if !stored.Enabled {
+		// A body without "enabled": true creates a disabled client, which sign-in refuses with a bare
+		// "Invalid client." Say so in the operator's log (the end user is told nothing more).
+		a.cfg.Logger.Warn("admin: client created disabled; set \"enabled\": true or sign-in will fail",
+			"realm", rl.Name, "client_id", stored.ClientID)
+	}
 	body := map[string]string{"id": stored.ID}
 	if secret != "" {
 		body["secret"] = secret
