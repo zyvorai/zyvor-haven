@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 To be released as 0.2.0. Nothing in this section has been published yet.
 
+### Added (cloud federation)
+
+- Workload identities gain three optional, default-off fields so a Haven token can be trusted by AWS, GCP or Azure: `audiences` (allow-list for the `audience`/`resource` request parameter; the granted value becomes `aud`), `omitAzp` (leave `azp` out, which AWS reads as the audience) and `subjectTemplate` (the `sub`, from `{client_id}` and `{realm}` plus safe static text). Postgres migration `0029_workload_cloud_federation.sql`. `haven-idp` logs a startup warning when `HAVEN_IDP_BASE_URL` cannot work as a public HTTPS cloud issuer. Signing stays ES256 only. Docs: [cloud-federation.md](docs/cloud-federation.md) (cloud-side snippets are unreviewed examples; nothing was run against a real cloud account)
+
 ### Changed (client presets)
 
 - `haven-idp client create --product kairon` now also registers `<base>/` as a redirect URI (as the `kryton` preset does), next to `<base>/api/v1/auth/oidc/callback`. Opt-in RP-initiated logout in Kairon (`KAIRON_UI_OIDC_IDP_LOGOUT`, zyvorai/zyvor-kairon#528, not in a released Kairon yet) can then land on the home page after sign-out, because Haven requires `post_logout_redirect_uri` to equal a registered redirect URI. Existing clients get it with `client create --update`. Docs: [integrations/kairon.md](docs/integrations/kairon.md#sign-out)

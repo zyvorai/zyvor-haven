@@ -56,6 +56,7 @@ func (s *Store) istate() *identState {
 
 func cloneWL(w core.WorkloadIdentity) core.WorkloadIdentity {
 	w.AllowedScopes = append([]string{}, w.AllowedScopes...)
+	w.Audiences = append([]string{}, w.Audiences...)
 	return w
 }
 

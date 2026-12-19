@@ -88,9 +88,11 @@ or `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&client_id=wl-payments
 
 Refused with `invalid_request`: `actor_token`, a `requested_token_type` other than `access_token`, an unknown
 `subject_token_type`, more than one `subject_token` or `assertion`. `audience` and `resource` are refused
-(`invalid_target`) for workload tokens.
+(`invalid_target`) for workload tokens, unless the identity has an `audiences` allow-list (see
+[Cloud federation options](#cloud-federation-options)).
 
-Access token claims: `iss`, `sub` = `workload-<clientId>`, `aud` = `<clientId>`, `azp`, `client_id`, `scope`,
+Access token claims: `iss`, `sub` = `workload-<clientId>` (or the identity's `subjectTemplate`), `aud` = `<clientId>`
+(or the requested allowed audience), `azp` (unless `omitAzp`), `client_id`, `scope`,
 `exp`, `iat`, `jti`, `typ=Bearer`, `workload_issuer`, `workload_subject`, and an empty `realm_access.roles`.
 There is no ID token and no refresh token: the workload exchanges again.
 
@@ -106,6 +108,18 @@ volumes:
             expirationSeconds: 3600
             path: token
 ```
+
+## Cloud federation options
+
+Three optional fields, all off by default, let a Haven token serve as the credential for a cloud security token
+service (AWS, GCP, Azure). They are set when the identity is created and described in
+[Cloud federation](cloud-federation.md), including the cloud-side examples and the trade-offs.
+
+| Field | Default | Effect |
+|---|---|---|
+| `audiences` | empty | allow-list for the `audience` / `resource` request parameter (exactly one value, exact match, at most 16); the granted value becomes `aud`. Without the list the request is refused as before |
+| `omitAzp` | `false` | omit `azp` from the token (AWS reads `azp` as the audience). Haven's own `/userinfo` and introspection then report the token inactive |
+| `subjectTemplate` | empty | the `sub` of the token: static text from `A-Za-z0-9:._/@-` plus `{client_id}` and `{realm}`; empty keeps `workload-<clientId>`; a UUID-shaped result is refused |
 
 ## Security properties
 
@@ -128,7 +142,7 @@ volumes:
 ## Configuration
 
 None beyond the registration below. Workload identity needs a store that supports it (`memstore` and Postgres
-do; Postgres migration `0015_workload_identities.sql`). The default outbound client enforces the SSRF policy;
+do; Postgres migrations `0015_workload_identities.sql` and `0029_workload_cloud_federation.sql`). The default outbound client enforces the SSRF policy;
 `haven-idp dev` relaxes it for loopback only.
 
 ## Admin API
@@ -138,7 +152,7 @@ All under `/admin/v1/realms/{realm}`, admin-authenticated; mutating calls are au
 | Method and path | Purpose |
 |---|---|
 | `GET /workload-identities` | list |
-| `POST /workload-identities` | create `{name, clientId?, issuer, jwksUri\|jwks, audience, subject, scopes[], ttlSeconds?}` (creates the backing client) |
+| `POST /workload-identities` | create `{name, clientId?, issuer, jwksUri\|jwks, audience, subject, scopes[], ttlSeconds?, audiences[]?, omitAzp?, subjectTemplate?}` (creates the backing client) |
 | `GET /workload-identities/{id}` | read (the inline JWKS body is not echoed; `inlineJwks: true`) |
 | `POST /workload-identities/{id}/enable` and `/disable` | switch |
 | `DELETE /workload-identities/{id}` | delete the identity and its backing client |

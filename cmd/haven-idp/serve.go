@@ -198,6 +198,12 @@ func serve(ctx context.Context, log *slog.Logger, cfg Config) error {
 	if cfg.BaseURL == "" {
 		return errors.New("HAVEN_IDP_BASE_URL is required")
 	}
+	if !cfg.Memory {
+		if probs := issuerCloudProblems(cfg.BaseURL); len(probs) > 0 {
+			log.Warn("the issuer URL cannot be trusted by a cloud OIDC provider (AWS, GCP and Azure need a public HTTPS issuer); ignore this if you do not federate to a cloud",
+				"baseURL", cfg.BaseURL, "problems", strings.Join(probs, "; "))
+		}
+	}
 	mtls, tlsConf, err := cfg.TLS.build()
 	if err != nil {
 		return err
