@@ -149,7 +149,7 @@ var products = map[string]productProfile{
 	},
 	"kairon": {
 		Name: "kairon", Display: "Kairon", Title: "Kairon dashboard (kairon-ui)", ClientID: "kairon-ui", Confidential: true, Logo: "kairon",
-		Redirects: func(b string) []string { return []string{b + "/api/v1/auth/oidc/callback"} },
+		Redirects: func(b string) []string { return []string{b + "/api/v1/auth/oidc/callback", b + "/"} },
 		Env: func(iss, id, sf, b string) []envLine {
 			return []envLine{
 				{"KAIRON_UI_OIDC_ISSUER_URL", iss, ""},

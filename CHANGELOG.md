@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 To be released as 0.2.0. Nothing in this section has been published yet.
 
+### Changed (client presets)
+
+- `haven-idp client create --product kairon` now also registers `<base>/` as a redirect URI (as the `kryton` preset does), next to `<base>/api/v1/auth/oidc/callback`. Opt-in RP-initiated logout in Kairon (`KAIRON_UI_OIDC_IDP_LOGOUT`, zyvorai/zyvor-kairon#528, not in a released Kairon yet) can then land on the home page after sign-out, because Haven requires `post_logout_redirect_uri` to equal a registered redirect URI. Existing clients get it with `client create --update`. Docs: [integrations/kairon.md](docs/integrations/kairon.md#sign-out)
+
 ### Added (sign-in page, progressive enhancement)
 
 - The hosted sign-in page gets a "Show" password toggle (`aria-pressed`, `aria-controls`) and a polite Caps Lock hint (`aria-live`), from one small static inline script (about 1 KB). Both are optional: without JavaScript the page is the same complete password form (the toggle stays hidden, the hint stays empty). Passkey autofill (`autocomplete="username webauthn"`, conditional mediation) was already there and is unchanged.
