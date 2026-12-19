@@ -257,7 +257,7 @@ func (a *api) audit(r *http.Request, rl core.Realm, op, resource, name string) {
 	}
 	err := a.cfg.Store.AppendEvent(r.Context(), core.Event{
 		Time: a.cfg.Clock().UTC(), Realm: rl.Name, Type: "ADMIN_" + op, UserID: actorOf(r),
-		Detail: resource + " " + name,
+		Detail: resource + " " + name + reasonSuffix(r),
 	})
 	if err != nil {
 		a.cfg.Logger.Error("admin: append event", "err", err.Error())
@@ -352,4 +352,27 @@ func (a *api) authFailure(r *http.Request, status int) {
 			a.cfg.Obs.AdminAuthFailure("invalid")
 		}
 	}
+}
+
+// Callers that act for an agent (the MCP server) say why with these headers.
+// They are recorded in the audit detail of the write, after validation; they
+// grant nothing.
+const (
+	reasonHeader = "X-Haven-Reason"
+	viaHeader    = "X-Haven-Via"
+)
+
+// reasonSuffix returns " | via=<tool> by=<actor> reason=<text>" for a write that carries
+// a valid reason header, else "". The reason is trimmed, 10 to 300 printable
+// characters; anything else is dropped (the write itself is unaffected).
+func reasonSuffix(r *http.Request) string {
+	reason := strings.TrimSpace(r.Header.Get(reasonHeader))
+	if len(reason) < 10 || !validText(reason, 300) {
+		return ""
+	}
+	via := strings.TrimSpace(r.Header.Get(viaHeader))
+	if via == "" || len(via) > 32 || !validText(via, 32) {
+		via = "unknown"
+	}
+	return " | via=" + via + " by=" + actorOf(r) + " reason=" + reason
 }

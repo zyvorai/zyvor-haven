@@ -10,6 +10,7 @@
 //	haven whoami [--json]
 //	haven logout
 //	haven exec-credential --issuer URL --client-id ID
+//	haven mcp serve   (MCP server for AI agents, docs/mcp.md)
 package main
 
 import (
@@ -20,6 +21,7 @@ import (
 	"syscall"
 
 	"github.com/zyvorai/haven/internal/havencli"
+	"github.com/zyvorai/haven/internal/mcp"
 )
 
 // version is set with -ldflags "-X main.version=...".
@@ -35,6 +37,12 @@ func main() {
 		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		mcp.Version = havencli.Version
+		code := mcp.Main(ctx, os.Args[2:], os.Getenv, os.Stdin, os.Stdout, os.Stderr)
+		stop()
+		os.Exit(code)
+	}
 	code := havencli.Run(ctx, os.Args[1:], havencli.DefaultEnv())
 	stop()
 	os.Exit(code)

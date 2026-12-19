@@ -114,6 +114,7 @@ Usage:
   haven whoami [--profile NAME] [--json]
   haven logout [--profile NAME]
   haven exec-credential --issuer URL --client-id ID [--profile NAME]   (kubectl exec plugin)
+  haven mcp serve [--allow-write] [--allow-destructive]   MCP server so AI agents can administer Haven (docs/mcp.md)
   haven version | help
 
 Common flags (every command that talks to the network):
