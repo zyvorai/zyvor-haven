@@ -123,6 +123,14 @@ code,pre,.code,input[name=code],input[name=user_code],input[type=email],input[ty
 
 .tile{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:0 auto 20px;border-radius:20px;color:#fff;font:600 2rem/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;letter-spacing:0;background:linear-gradient(135deg,var(--g1),var(--g2) 60%,var(--g3));box-shadow:0 8px 22px rgba(94,92,230,.35),inset 0 1px 0 rgba(255,255,255,.35);-webkit-user-select:none;user-select:none}
 .tile.h1{background:linear-gradient(135deg,#0fb5ae,#2f7de1)}.tile.h2{background:linear-gradient(135deg,#34c759,#0a9d8f)}.tile.h3{background:linear-gradient(135deg,#ff9f0a,#ff5e3a)}.tile.h4{background:linear-gradient(135deg,#ff5e8a,#bf5af2)}.tile.h5{background:linear-gradient(135deg,#5e5ce6,#2a2fa8)}
+.pw{position:relative}
+.pw input{padding-inline-end:5.5rem}
+button.reveal{position:absolute;inset-block:5px;inset-inline-end:5px;width:auto;min-height:0;margin:0;padding:0 14px;font-size:.9rem;color:var(--link);background:transparent;border-color:transparent;border-radius:8px}
+button.reveal:hover{background:var(--surface)}
+button.reveal[aria-pressed=true]{background:var(--surface);border-color:var(--line)}
+button.reveal:active{transform:none}
+.caps{margin:8px 0 0;font-size:.85rem;color:var(--warn)}
+.caps:empty{margin:0}
 .or{display:flex;align-items:center;gap:12px;margin:20px 0 4px;color:var(--muted);font-size:.82rem}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .sub.hint{margin:12px 0 0;text-align:center}

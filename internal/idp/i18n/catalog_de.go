@@ -326,6 +326,9 @@ var catalogDE = map[string]string{ // #nosec G101 -- translated page text; no cr
 
 	// ---- passkey autofill and re-authentication, session controls, front-channel logout ----
 	"Keep me signed in": "Angemeldet bleiben",
+	"Show":              "Anzeigen",
+	"Show password":     "Passwort anzeigen",
+	"Caps Lock is on":   "Feststelltaste ist aktiv",
 	"If your account has a passkey, sign in with it: this realm does not accept a password alone for those accounts.": "Wenn Ihr Konto einen Passkey hat, melden Sie sich damit an: Dieser Bereich akzeptiert für solche Konten kein Passwort allein.",
 	"This account signs in with a passkey. Start again from the application and choose Sign in with a passkey.":       "Dieses Konto meldet sich mit einem Passkey an. Beginnen Sie erneut in der Anwendung und wählen Sie „Mit Passkey anmelden“.",
 	"Too many sessions": "Zu viele Sitzungen",

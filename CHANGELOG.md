@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 To be released as 0.2.0. Nothing in this section has been published yet.
 
+### Added (sign-in page, progressive enhancement)
+
+- The hosted sign-in page gets a "Show" password toggle (`aria-pressed`, `aria-controls`) and a polite Caps Lock hint (`aria-live`), from one small static inline script (about 1 KB). Both are optional: without JavaScript the page is the same complete password form (the toggle stays hidden, the hint stays empty). Passkey autofill (`autocomplete="username webauthn"`, conditional mediation) was already there and is unchanged.
+- Content-Security-Policy: the sign-in page now sends `script-src 'nonce-<n>'` in every case, where it used to do so only when passkeys were enabled. The nonce is from `crypto/rand`, fresh per response, and the page is `no-store`. No `unsafe-inline`, no external script, no `connect-src`. Every other page keeps no `script-src` (scripts blocked by `default-src 'none'`). Translated (de, hi). A "remember username" feature was left out on purpose (it would need browser storage). Docs: [passkeys.md](docs/passkeys.md#sign-in-page-script)
+
 ### Added (graphics)
 
 - Nine diagrams in `docs/assets/diagrams/` (architecture, authorization code with PKCE, device flow, passkey sign-in, agent token exchange with the `act` claim, claim mapper, integrations map with proof levels, session and logout, deployment topologies), light and dark, referenced from the README and the relevant docs pages. A 45-icon, 24px stroke icon set (`docs/assets/icons/`), a README hero banner, feature grid and "how it works" strip, 1200x630 social cards and square avatars (`docs/assets/marketing/`), and a gallery page (`docs/graphics.md`).

@@ -66,8 +66,11 @@ func TestPasskeyConditionalUIAbsentWhenPasskeysOff(t *testing.T) {
 	// An unusable relying party switches passkeys off.
 	e := newPKEnv(t, nil, nil, func(c *Config) { c.WebAuthn = WebAuthnConfig{Origins: []string{"not-an-origin"}} })
 	body := e.loginPage().Body.String()
-	if strings.Contains(body, "webauthn") || strings.Contains(body, "<script") || !strings.Contains(body, `autocomplete="username"`) {
-		t.Fatalf("passkeys off but the page mentions them: %s", body[strings.Index(body, "<main>"):])
+	// The page still carries the small login script (show password), but
+	// nothing of WebAuthn.
+	if strings.Contains(body, "webauthn") || strings.Contains(body, "credentials.get") || strings.Contains(body, "data-pk") ||
+		!strings.Contains(body, `autocomplete="username"`) {
+		t.Fatalf("passkeys off but the page mentions them: %s", body)
 	}
 	if w := e.passwordLogin(pkPW); !isCode(w) {
 		t.Fatalf("password sign-in blocked: %d", w.Code)
