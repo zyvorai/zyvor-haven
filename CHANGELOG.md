@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-To be released as 0.2.0. Nothing in this section has been published yet.
+## [0.2.0] - 2026-12-20
+
+The first release of the current code (native `haven-idp`; the Keycloak engine is gone). The `0.1.x` images and charts on GHCR predate it.
+
+### Upgrade notes
+
+- **Breaking default: the console admin gate is closed.** With neither `HAVEN_OIDC_ADMIN_GROUPS` nor `HAVEN_OIDC_ADMIN_ROLES` set, "Sign in with Haven" no longer makes every user of the realm a console administrator; it is refused (`/login?sso_error=admin_not_configured`). Set one of them before upgrading (Helm: `console.sso.adminGroups` / `console.sso.adminRoles`). For local development only, `HAVEN_CONSOLE_ALLOW_ANY_USER=true` restores the old behaviour. Details under "Changed (security)" below.
+- **Database migration `0029_workload_cloud_federation.sql`** runs at `haven-idp` start under the advisory lock. It only adds three columns to `workload_identities` (`audiences text[]`, `omit_azp boolean`, `subject_template text`), each with `ADD COLUMN IF NOT EXISTS` and a `NOT NULL` default that keeps the old behaviour (`'{}'`, `false`, `''`), so existing rows and an older binary that does not know the columns keep working. Migrations are forward-only (see [deploy-native.md](docs/deploy-native.md)): there is no down migration, and rolling back means re-pinning the previous image against the migrated schema. Take a CNPG backup before upgrading.
+- Also breaking, since 0.1.x: the Keycloak engine, its CRD fields, console routes and `KEYCLOAK_*` variables were removed (see "Removed").
+
+### Changed (design)
+
+- Apple blue accent everywhere: primary buttons are the apple.com pill (`#0071e3`), links `#0066cc` light / `#2997ff` dark. The Haven mark, page glows, charts, diagrams, icons, cards and client preset logos move to pure Apple blue; purple, indigo and orange are gone (amber/yellow stays for warnings). The `kryton` preset logo is Kryton's new blue mark.
 
 ### Changed (top navigation)
 
@@ -165,4 +177,5 @@ Images (`haven-console`, `haven-controller`) and the Helm chart were published t
 
 The `0.1.0` images and chart are no longer on GHCR, and there is no `v0.1.0` tag or GitHub release.
 
-[Unreleased]: https://github.com/zyvorai/zyvor-haven/commits/main
+[Unreleased]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.0...main
+[0.2.0]: https://github.com/zyvorai/zyvor-haven/releases/tag/v0.2.0
