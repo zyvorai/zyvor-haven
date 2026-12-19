@@ -130,6 +130,7 @@ func (a *AgentToken) Token(ctx context.Context) (string, error) {
 		"scope":              {a.Scope},
 		"audience":           {a.Audience},
 	}
+	// #nosec G704 -- the issuer is operator configuration (HAVEN_URL + realm), checked by CheckBaseURL
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(a.Issuer, "/")+"/protocol/openid-connect/token", strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", err

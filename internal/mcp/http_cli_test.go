@@ -13,7 +13,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -258,5 +257,4 @@ func TestCLIServeStdioEndToEnd(t *testing.T) {
 	if strings.Contains(out.String()+errb.String(), adminToken) {
 		t.Error("token leaked to stdout or stderr")
 	}
-	io.WriteString(io.Discard, "")
 }

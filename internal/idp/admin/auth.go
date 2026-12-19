@@ -171,7 +171,7 @@ func (a *api) authenticateAgent(r *http.Request, cl core.Claims, realm, sub stri
 	}
 	sc, _ := cl["scope"].(string)
 	have := strings.Fields(sc)
-	if !slices.Contains(have, need) && !(need == ScopeAdminRead && slices.Contains(have, ScopeAdminWrite)) {
+	if !slices.Contains(have, need) && (need != ScopeAdminRead || !slices.Contains(have, ScopeAdminWrite)) {
 		return "", http.StatusForbidden, msgForbidden
 	}
 	ctx := r.Context()

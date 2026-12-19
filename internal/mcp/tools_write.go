@@ -261,7 +261,7 @@ func (h *Haven) writeTools() []Tool {
 					return nil, fmt.Errorf("unknown product %q; known: kryton, veyron, kairon, fluxvm", short(in.Product))
 				}
 				u, err := url.Parse(strings.TrimRight(strings.TrimSpace(in.BaseURL), "/"))
-				if err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname()))) {
+				if err != nil || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil || !secureOrigin(u) {
 					return nil, errors.New("base_url must be the product's origin, https://host[:port] with no path (http only for localhost)")
 				}
 				id := in.ClientID

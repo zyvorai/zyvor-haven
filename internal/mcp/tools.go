@@ -275,7 +275,7 @@ func (h *Haven) resolveUser(ctx context.Context, realm, ref string) (idp.User, e
 		return u, nil
 	}
 	var ae *APIError
-	if err != nil && !(errors.As(err, &ae) && ae.Status == http.StatusNotFound) {
+	if err != nil && (!errors.As(err, &ae) || ae.Status != http.StatusNotFound) {
 		return idp.User{}, err
 	}
 	var list []idp.User

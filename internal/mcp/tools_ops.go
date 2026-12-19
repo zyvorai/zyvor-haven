@@ -242,10 +242,15 @@ func checkRedirect(raw, ctype string) error {
 
 func checkOrigin(raw string) error {
 	u, err := url.Parse(raw)
-	if raw == "" || strings.Contains(raw, "*") || err != nil || (u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname()))) || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" {
+	if raw == "" || strings.Contains(raw, "*") || err != nil || !secureOrigin(u) || u.Host == "" || (u.Path != "" && u.Path != "/") || u.RawQuery != "" {
 		return fmt.Errorf("web origin %q must be an exact https origin (scheme://host[:port]) with no wildcard", short(raw))
 	}
 	return nil
+}
+
+// secureOrigin: https, or http on a loopback host.
+func secureOrigin(u *url.URL) bool {
+	return u.Scheme == "https" || (u.Scheme == "http" && isLoopbackHost(u.Hostname()))
 }
 
 func dedupe(in []string) []string {
