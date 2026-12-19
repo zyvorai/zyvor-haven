@@ -23,13 +23,14 @@ var (
 
 // ---- workload identities ----
 
-const wlCols = `id, realm, name, client_id, issuer, jwks_uri, jwks, audience, subject, allowed_scopes, ttl_seconds, enabled, created_by, created_at`
+const wlCols = `id, realm, name, client_id, issuer, jwks_uri, jwks, audience, subject, allowed_scopes, ttl_seconds, enabled, created_by, created_at, audiences, omit_azp, subject_template`
 
 func scanWL(row pgx.Row) (core.WorkloadIdentity, error) {
 	var w core.WorkloadIdentity
 	err := row.Scan(&w.ID, &w.Realm, &w.Name, &w.ClientID, &w.Issuer, &w.JWKSURI, &w.JWKS, &w.Audience, &w.Subject,
-		&w.AllowedScopes, &w.TTLSeconds, &w.Enabled, &w.CreatedBy, &w.CreatedAt)
+		&w.AllowedScopes, &w.TTLSeconds, &w.Enabled, &w.CreatedBy, &w.CreatedAt, &w.Audiences, &w.OmitAzp, &w.SubjectTemplate)
 	w.CreatedAt = utc(w.CreatedAt)
+	w.Audiences = arr(w.Audiences)
 	if w.AllowedScopes == nil {
 		w.AllowedScopes = []string{}
 	}
@@ -44,9 +45,10 @@ func (s *Store) CreateWorkloadIdentity(ctx context.Context, w core.WorkloadIdent
 		w.CreatedAt = time.Now()
 	}
 	return scanWL(s.pool.QueryRow(ctx, `INSERT INTO workload_identities (`+wlCols+`)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING `+wlCols,
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING `+wlCols,
 		w.ID, w.Realm, w.Name, w.ClientID, w.Issuer, w.JWKSURI, w.JWKS, w.Audience, w.Subject,
-		arr(w.AllowedScopes), w.TTLSeconds, w.Enabled, w.CreatedBy, w.CreatedAt.UTC()))
+		arr(w.AllowedScopes), w.TTLSeconds, w.Enabled, w.CreatedBy, w.CreatedAt.UTC(),
+		arr(w.Audiences), w.OmitAzp, w.SubjectTemplate))
 }
 
 func (s *Store) GetWorkloadIdentity(ctx context.Context, realm, id string) (core.WorkloadIdentity, error) {

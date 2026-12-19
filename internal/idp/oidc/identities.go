@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -205,8 +206,25 @@ func (p *Provider) exchangeWorkload(r *http.Request, rl core.Realm, cl core.Clie
 		p.event(ctx, rl, "WORKLOAD_TOKEN_ERROR", "", cl.ClientID, ip, "workload="+w.Name+" reason=scope")
 		return nil, oerr("invalid_scope", "scope exceeds what this workload may request")
 	}
-	if r.PostForm.Get("audience") != "" || r.PostForm.Get("resource") != "" {
-		return nil, oerr("invalid_target", "audience and resource are not supported for workload tokens")
+	// Audience: the token is for this client unless the identity lists audiences
+	// (cloud federation) and the request names exactly one of them. With no
+	// list, asking for any audience is refused, as before.
+	aud := cl.ClientID
+	if len(r.PostForm["audience"]) > 0 || len(r.PostForm["resource"]) > 0 {
+		if len(w.Audiences) == 0 {
+			return nil, oerr("invalid_target", "audience and resource are not supported for workload tokens")
+		}
+		var reason string
+		var terr *tokenErr
+		if aud, reason, terr = pickAudience(r.PostForm, w.Audiences, cl.ClientID, "workload"); terr != nil {
+			p.event(ctx, rl, "WORKLOAD_TOKEN_ERROR", "", cl.ClientID, ip, "workload="+w.Name+" reason="+reason)
+			return nil, terr
+		}
+	}
+	sub, serr := w.TokenSubject()
+	if serr != nil {
+		p.cfg.Logger.Error("oidc: workload subject template", "workload", w.Name, "err", serr)
+		return nil, serverErr()
 	}
 	_, verr := p.cfg.Federation.VerifyJWT(ctx, upstream.JWTSpec{
 		Issuer: w.Issuer, Audience: w.Audience, Subject: w.Subject, JWKSURI: w.JWKSURI, StaticJWKS: w.JWKS,
@@ -230,20 +248,44 @@ func (p *Provider) exchangeWorkload(r *http.Request, rl core.Realm, cl core.Clie
 	}
 	ttl := p.accessTTL(rl, min(wantTTL, core.MaxWorkloadTTLSeconds))
 	scope := strings.Join(scopes, " ")
-	at, err := p.cfg.Signer.Sign(ctx, rl.Name, core.Claims{
-		"iss": p.issuer(rl.Name), "sub": "workload-" + cl.ClientID, "aud": cl.ClientID, "azp": cl.ClientID,
+	claims := core.Claims{
+		"iss": p.issuer(rl.Name), "sub": sub, "aud": aud, "azp": cl.ClientID,
 		"exp": now.Add(ttl).Unix(), "iat": now.Unix(), "jti": randToken(16),
 		"typ": "Bearer", "scope": scope, "client_id": cl.ClientID,
 		"workload_issuer": w.Issuer, "workload_subject": w.Subject,
 		"realm_access": map[string]any{"roles": []string{}},
-	})
+	}
+	if w.OmitAzp {
+		// AWS IAM OIDC uses azp, when present, as the audience. client_id still names the client.
+		delete(claims, "azp")
+	}
+	at, err := p.cfg.Signer.Sign(ctx, rl.Name, claims)
 	if err != nil {
 		p.cfg.Logger.Error("oidc: sign workload token", "err", err)
 		return nil, serverErr()
 	}
-	p.event(ctx, rl, "WORKLOAD_TOKEN", "", cl.ClientID, ip, "workload="+w.Name+" scope="+scope)
+	p.event(ctx, rl, "WORKLOAD_TOKEN", "", cl.ClientID, ip, "workload="+w.Name+" scope="+scope+" aud="+aud)
 	p.cfg.Obs.TokenIssued(rl.Name, "token_exchange", "access")
 	return exchangeResponse(at, ttl, scope), nil
+}
+
+// pickAudience resolves the audience of an identity token. The audience is
+// asked for with RFC 8693 "audience" or RFC 8707 "resource" (one value in all,
+// no repeats); with none the default is used. A requested value must appear in
+// allow exactly. what names the identity kind in the error text. reason is a
+// fixed audit label.
+func pickAudience(f url.Values, allow []string, def, what string) (aud, reason string, terr *tokenErr) {
+	req := append(slices.Clone(f["audience"]), f["resource"]...)
+	if len(req) > 1 || (len(req) == 1 && req[0] == "") {
+		return "", "audience_count", oerr("invalid_target", "exactly one audience may be requested")
+	}
+	if len(req) == 0 {
+		return def, "", nil
+	}
+	if !slices.Contains(allow, req[0]) {
+		return "", "audience", oerr("invalid_target", "audience is not allowed for this "+what)
+	}
+	return req[0], "", nil
 }
 
 func exchangeResponse(at string, ttl time.Duration, scope string) map[string]any {
@@ -324,17 +366,12 @@ func (p *Provider) exchangeAgent(r *http.Request, rl core.Realm, cl core.Client,
 	}
 	// Audience: at most one, exactly one of the agent's allow-list; default is
 	// the agent's own client id.
-	aud := cl.ClientID
-	req := append(slices.Clone(r.PostForm["audience"]), r.PostForm["resource"]...)
-	if len(req) > 1 || (len(req) == 1 && req[0] == "") {
-		return nil, oerr("invalid_target", "exactly one audience may be requested")
-	}
-	if len(req) == 1 {
-		if !slices.Contains(ag.Audiences, req[0]) {
+	aud, reason, terr := pickAudience(r.PostForm, ag.Audiences, cl.ClientID, "agent")
+	if terr != nil {
+		if reason == "audience" {
 			p.event(ctx, rl, "AGENT_TOKEN_ERROR", ag.OwnerUserID, cl.ClientID, ip, "agent="+ag.Name+" reason=audience")
-			return nil, oerr("invalid_target", "audience is not allowed for this agent")
 		}
-		aud = req[0]
+		return nil, terr
 	}
 	// Roles: only roles the agent is allowed AND the owner holds right now.
 	roles := []string{}

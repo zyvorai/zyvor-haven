@@ -118,11 +118,36 @@ type workloadWire struct {
 	Enabled    bool      `json:"enabled"`
 	CreatedBy  string    `json:"createdBy"`
 	CreatedAt  time.Time `json:"createdAt"`
+	// Cloud federation options (docs/cloud-federation.md).
+	Audiences       []string `json:"audiences"`
+	OmitAzp         bool     `json:"omitAzp"`
+	SubjectTemplate string   `json:"subjectTemplate"`
+	TokenSubject    string   `json:"tokenSubject"` // the sub of tokens issued, rendered
 }
 
 func workloadToWire(w core.WorkloadIdentity) workloadWire {
+	ts, _ := w.TokenSubject()
 	return workloadWire{w.ID, w.Name, w.ClientID, w.Issuer, w.JWKSURI, w.JWKS != "", w.Audience, w.Subject,
-		append([]string{}, w.AllowedScopes...), w.TTLSeconds, w.Enabled, w.CreatedBy, w.CreatedAt}
+		append([]string{}, w.AllowedScopes...), w.TTLSeconds, w.Enabled, w.CreatedBy, w.CreatedAt,
+		append([]string{}, w.Audiences...), w.OmitAzp, w.SubjectTemplate, ts}
+}
+
+// checkWorkloadAudiences validates the audience allow-list of a workload
+// identity: exact values only, no wildcard or blank, at most MaxWorkloadAudiences.
+func checkWorkloadAudiences(in []string) ([]string, error) {
+	if len(in) > core.MaxWorkloadAudiences {
+		return nil, bad("too many audiences")
+	}
+	out := []string{}
+	for _, au := range in {
+		if au == "" || len(au) > 255 || !validText(au, 255) || strings.ContainsAny(au, "* \t") {
+			return nil, bad("invalid audience " + quoteShort(au))
+		}
+		if !slices.Contains(out, au) {
+			out = append(out, au)
+		}
+	}
+	return out, nil
 }
 
 func (a *api) workloadStore(w http.ResponseWriter) (core.WorkloadStore, bool) {
@@ -190,6 +215,10 @@ func (a *api) createWorkload(w http.ResponseWriter, r *http.Request) {
 		Subject    string   `json:"subject"`
 		Scopes     []string `json:"scopes"`
 		TTLSeconds int      `json:"ttlSeconds"`
+		// Cloud federation options; the zero values keep the default behaviour.
+		Audiences       []string `json:"audiences"`
+		OmitAzp         bool     `json:"omitAzp"`
+		SubjectTemplate string   `json:"subjectTemplate"`
 	}
 	if _, err := decode(r, &in); err != nil {
 		a.fail(w, r, err)
@@ -241,6 +270,19 @@ func (a *api) createWorkload(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, r, err)
 		return
 	}
+	auds, err := checkWorkloadAudiences(in.Audiences)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	if err := core.ValidateSubjectTemplate(in.SubjectTemplate); err != nil {
+		a.fail(w, r, bad(err.Error()))
+		return
+	}
+	if _, err := core.RenderWorkloadSubject(in.SubjectTemplate, in.ClientID, rl.Name); err != nil {
+		a.fail(w, r, bad("subjectTemplate: "+err.Error()))
+		return
+	}
 	if in.TTLSeconds == 0 {
 		in.TTLSeconds = core.DefaultWorkloadTTLSeconds
 	}
@@ -259,7 +301,8 @@ func (a *api) createWorkload(w http.ResponseWriter, r *http.Request) {
 	}
 	x, err := ws.CreateWorkloadIdentity(ctx, core.WorkloadIdentity{Realm: rl.Name, Name: in.Name, ClientID: in.ClientID,
 		Issuer: in.Issuer, JWKSURI: in.JWKSURI, JWKS: in.JWKS, Audience: in.Audience, Subject: in.Subject,
-		AllowedScopes: scopes, TTLSeconds: in.TTLSeconds, Enabled: true, CreatedBy: actorOf(r), CreatedAt: a.cfg.Clock().UTC()})
+		AllowedScopes: scopes, TTLSeconds: in.TTLSeconds, Enabled: true, CreatedBy: actorOf(r), CreatedAt: a.cfg.Clock().UTC(),
+		Audiences: auds, OmitAzp: in.OmitAzp, SubjectTemplate: in.SubjectTemplate})
 	if err != nil {
 		a.dropClient(r, rl.Name, in.ClientID)
 		a.fail(w, r, err)

@@ -67,9 +67,19 @@ func workloadLifecycle(t *testing.T, s core.Store) {
 	// inline JWKS variant
 	in := mkWL("job", "wl-job")
 	in.JWKSURI, in.JWKS = "", `{"keys":[]}`
+	// cloud federation options round-trip, and default to off
+	in.Audiences, in.OmitAzp, in.SubjectTemplate = []string{"sts.amazonaws.com", "api://AzureADTokenExchange"}, true, "system:workload:{client_id}"
 	j, err := ws.CreateWorkloadIdentity(ctx, in)
 	ok(t, err)
 	eq(t, j.JWKS, `{"keys":[]}`)
+	jg, err := ws.GetWorkloadIdentityByClient(ctx, "acme", "wl-job")
+	ok(t, err)
+	if len(jg.Audiences) != 2 || jg.Audiences[0] != "sts.amazonaws.com" || !jg.OmitAzp || jg.SubjectTemplate != "system:workload:{client_id}" {
+		t.Fatalf("cloud options lost: %+v", jg)
+	}
+	if w.Audiences == nil || len(w.Audiences) != 0 || w.OmitAzp || w.SubjectTemplate != "" {
+		t.Fatalf("defaults: %+v", w)
+	}
 	l, err := ws.ListWorkloadIdentities(ctx, "acme")
 	ok(t, err)
 	if len(l) != 2 || l[0].Name != "api" || l[1].Name != "job" {

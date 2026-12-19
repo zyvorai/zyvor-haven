@@ -110,6 +110,7 @@ nav:
       - Password policy: password-policy.md
       - Device login (CLI, CI): device-flow.md
       - Workload identity (no static secrets): workload-identity.md
+      - Cloud federation (AWS, GCP, Azure): cloud-federation.md
       - Agent and MCP identities: agent-identities.md
       - MCP server for administering Haven: mcp.md
       - Haven for AI agents: agents.md

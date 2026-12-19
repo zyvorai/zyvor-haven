@@ -14,6 +14,7 @@ Every picture in the Haven docs, README, hosted pages and console is original, h
 | Device flow | [flow-device.svg](assets/diagrams/flow-device.svg) | [Device login](device-flow.md) |
 | Passkey sign-in | [flow-passkey.svg](assets/diagrams/flow-passkey.svg) | [Passkeys](passkeys.md) |
 | Token exchange and the `act` claim | [flow-token-exchange.svg](assets/diagrams/flow-token-exchange.svg) | [Agent and MCP identities](agent-identities.md) |
+| Cloud federation (Haven as OIDC issuer for a cloud STS) | [flow-cloud-federation.svg](assets/diagrams/flow-cloud-federation.svg) | [Cloud federation](cloud-federation.md) |
 | Claim mapper | [claim-mapper.svg](assets/diagrams/claim-mapper.svg) | [Claim mapping](claim-mapping.md) |
 | Integrations map with proof levels | [integrations-map.svg](assets/diagrams/integrations-map.svg) | [Integrations](integrations/README.md), README |
 | Session and logout | [flow-session-logout.svg](assets/diagrams/flow-session-logout.svg) | [SSO sessions and single logout](sso-and-logout.md) |

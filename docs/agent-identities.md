@@ -124,3 +124,9 @@ such a token only when all of these hold, on every request:
 
 The audit actor of such a call is `agent:<client id>`. A write may carry `X-Haven-Reason` (10 to 300 characters) and
 `X-Haven-Via`; both are recorded in the audit detail as `| via=<tool> by=<actor> reason=<text>` and grant nothing.
+
+## Cloud trust policies
+
+An agent token's `sub` is the owning user, so a cloud trust policy matching it would name a person. Do not use agent
+tokens for cloud federation. Give the component a [workload identity](workload-identity.md) instead and follow
+[Cloud federation](cloud-federation.md).
