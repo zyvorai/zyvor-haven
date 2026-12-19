@@ -70,6 +70,14 @@ func (p *Provider) authorize(w http.ResponseWriter, r *http.Request) {
 	}
 	cl, err := p.authorizeClientFor(r, name, q.Get("client_id")) // cimd.go: kill switch + metadata-document clients, then authorizeClient (device.go)
 	if err != nil || !cl.Enabled || !cl.AuthCodeFlow {
+		if err == nil {
+			// The end user only sees "Invalid client."; the operator needs the reason.
+			reason := "client is disabled (enabled=false)"
+			if cl.Enabled {
+				reason = "client does not allow the authorization code flow (standardFlowEnabled=false)"
+			}
+			p.cfg.Logger.Warn("oidc: authorize refused", "realm", name, "client_id", cl.ClientID, "reason", reason)
+		}
 		p.errorPage(w, http.StatusBadRequest, "Invalid client.")
 		return
 	}

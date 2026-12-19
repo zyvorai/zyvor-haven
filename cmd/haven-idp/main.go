@@ -88,6 +88,10 @@ New here? Run "haven-idp dev".
 
 func main() {
 	args := os.Args[1:]
+	if helpRequested(args) {
+		fmt.Print(usage)
+		return
+	}
 	cmd := "serve"
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
 		cmd, args = args[0], args[1:]
@@ -128,6 +132,20 @@ func main() {
 		fmt.Fprintln(os.Stderr, "haven-idp:", err)
 		os.Exit(1)
 	}
+}
+
+// helpRequested reports whether the only argument asks for help, so that
+// `haven-idp --help` / `-h` print the same usage as `haven-idp help` instead of
+// falling through to `serve`. Per-command flags (`serve -h`) are not affected.
+func helpRequested(args []string) bool {
+	if len(args) != 1 {
+		return false
+	}
+	switch args[0] {
+	case "-h", "--help", "-help":
+		return true
+	}
+	return false
 }
 
 func version() string {

@@ -25,6 +25,22 @@ Check `kubectl -n identity logs deploy/platform-idp` and the plane's
    upstream IdP secrets and is never regenerated; losing it makes those values
    unreadable.
 
+## haven-idp does not open its port on the first start
+
+On an empty PostgreSQL database `haven-idp` applies its schema migrations **before** it listens, so the port stays
+closed until they finish (seconds on fast storage, about a minute on a slow disk). It logs progress meanwhile:
+`migrating schema: N pending`, one `migration applied (i/N): NNNN_name.sql` line each, then `migrations done in Xs`,
+followed by `haven-idp listening`. A restart with an up-to-date schema logs none of this. All pending migrations run
+in one transaction, so a failure or an interrupted start leaves the schema untouched and the next start begins again.
+
+## Sign-in shows only "Invalid client."
+
+The page tells the user nothing more on purpose. The haven-idp log has the reason, as
+`oidc: authorize refused` with `reason`: the client is **disabled** (`enabled=false`; a client created through the
+Admin API without `"enabled": true` is created disabled, and the Admin API logs `client created disabled` when that
+happens), or it does not allow the authorization code flow (`standardFlowEnabled=false`). An unknown `client_id` shows
+the same page. Fix with `PUT .../clients/{id}` including `"enabled": true`.
+
 ## Ingress returns 404
 
 Check that the Ingress backend points at the Service `platform-idp` (named

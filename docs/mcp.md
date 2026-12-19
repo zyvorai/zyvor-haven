@@ -130,7 +130,7 @@ Arguments are closed objects (unknown fields are an error). Lists are capped (de
 | `signing_keys_status` | signing keys (kid, type, ACTIVE/PASSIVE) and whether one is active |
 | `audit_events` | recent admin events; writes made here show `via=mcp by=agent:... reason=...` |
 | `guard_status` | the realm's admission-gate view: mode, threshold, score, findings |
-| `security_posture` | Guard posture. Uses the console's `/api/v1/security/posture` when configured, otherwise the same engine over the Admin API |
+| `security_posture` | Guard posture. Uses the console's `/api/v1/security/posture` when configured, otherwise the same engine over the Admin API. The admin realm is left out unless `include_admin_realm` is true; when no realm is left (a dev stack has only the admin realm) the result says `grade: "n/a"`, `score: null` and a `note: no application realms were assessed` instead of a perfect score |
 | `audit_findings` | flat `haven-audit` findings with rule, severity, fix; filter by severity or rule |
 | `list_role_grants` | time-boxed (JIT) role grants |
 | `list_agents`, `list_agent_credentials` | agent identities and credential **metadata** (never the secret) |

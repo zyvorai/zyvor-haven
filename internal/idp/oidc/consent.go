@@ -259,7 +259,9 @@ func (p *Provider) consentPage(w http.ResponseWriter, r *http.Request, ar *authz
 	digest := consentDigest(subj.fp, scopes, resources)
 	v := consentView{ClientName: subj.name, ClientID: ar.client.ClientID, ClientURI: subj.uri, Redirect: ar.redirect,
 		Resources: resources, Proof: p.signPending(rl.Name, u.ID, "consent", s.ID+"|"+digest, consentProofTTL),
-		AccountURL: p.base + "/realms/" + rl.Name + "/account/consents"}
+		// Relative, so it names the host the user is browsing, not the issuer host (which
+		// may differ, e.g. localhost vs 127.0.0.1).
+		AccountURL: "/realms/" + rl.Name + "/account/consents"}
 	switch subj.kind {
 	case "cimd":
 		v.Note = "This application identifies itself with a web address. Anyone can publish such a document, so continue only if you just started this from that application."

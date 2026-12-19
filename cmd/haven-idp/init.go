@@ -58,6 +58,10 @@ func cmdInit(args []string, out io.Writer) error {
 		return err
 	}
 	path := filepath.Join(*dir, "haven-idp.env")
+	// The directory holds secrets: create it (and parents) private, as docs/macos.md expects.
+	if err := os.MkdirAll(*dir, 0o700); err != nil {
+		return err
+	}
 	flags := os.O_WRONLY | os.O_CREATE | os.O_EXCL
 	if *force {
 		flags = os.O_WRONLY | os.O_CREATE | os.O_TRUNC

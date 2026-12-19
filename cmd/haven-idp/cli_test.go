@@ -248,3 +248,35 @@ func TestInitListenFollowsBaseURLPort(t *testing.T) {
 		}
 	}
 }
+
+func TestInitCreatesMissingDir(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "a", "b", "haven")
+	var out bytes.Buffer
+	if err := cmdInit([]string{"--dir", dir, "--memory"}, &out); err != nil {
+		t.Fatalf("init into a missing directory must create it: %v", err)
+	}
+	st, err := os.Stat(dir)
+	if err != nil || !st.IsDir() || st.Mode().Perm() != 0o700 {
+		t.Fatalf("want a 0700 directory, got %v %v", st, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "haven-idp.env")); err != nil {
+		t.Fatal(err)
+	}
+	// An existing directory keeps its mode.
+	if err := cmdInit([]string{"--dir", dir, "--memory"}, &out); err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("second init must refuse to overwrite, got %v", err)
+	}
+}
+
+func TestHelpRequested(t *testing.T) {
+	for _, a := range [][]string{{"-h"}, {"--help"}, {"-help"}} {
+		if !helpRequested(a) {
+			t.Errorf("%v must request help", a)
+		}
+	}
+	for _, a := range [][]string{nil, {"help"}, {"serve", "-h"}, {"--env-file", "x"}, {"-h", "x"}} {
+		if helpRequested(a) {
+			t.Errorf("%v must not be the top-level help", a)
+		}
+	}
+}

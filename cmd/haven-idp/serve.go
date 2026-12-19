@@ -205,7 +205,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg Config) error {
 	var st core.Store
 	switch {
 	case cfg.DSN != "":
-		pg, err := pgstore.Open(ctx, cfg.DSN)
+		pg, err := pgstore.Open(ctx, cfg.DSN, pgstore.WithLogger(log))
 		if err != nil {
 			return errors.New("open postgres store: " + err.Error())
 		}

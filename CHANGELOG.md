@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 To be released as 0.2.0. Nothing in this section has been published yet.
 
+### Fixed (end-to-end test findings)
+
+- `haven-idp init --dir <missing>` creates the directory (mode 0700) instead of failing; `haven-idp --help` and `-h` print the usage and exit 0
+- `go test ./...` works on a fresh clone: `cmd/haven-console/dist/.gitkeep` is tracked so `//go:embed all:dist` compiles without a UI build (`make ui-build` keeps it; `make test` runs `./...`); haven-console logs a warning when no UI is embedded
+- PostgreSQL start: `migrating schema: N pending`, one line per applied migration and `migrations done in Xs` are logged (the port opens only after them on a first start)
+- MCP `security_posture`: when no application realm was assessed (a dev stack has only the admin realm) it reports `grade: "n/a"`, `score: null` and a `note` instead of 100 / A
+- A client created through the Admin API without `"enabled": true` is disabled; the log now says so (`client created disabled`, `oidc: authorize refused ... client is disabled`) while the user still sees only "Invalid client."
+- The consent page names its account link relative to the host the user is browsing, not the issuer host
+
+### Documentation
+
+- claim-mapping: the example sets `"enabled": true`; `haven-idp client create` exists; new troubleshooting entries for "Invalid client." and the silent first-start migrations
+- agents.md: how to create the `haven-admin` role and give it to the agent owner (verified against `haven-idp dev`)
+- README, getting-started and quick-start: installing Go 1.27.1+ on Ubuntu 24.04 (apt's Go is too old)
+
 ### Added
 
 - `haven-idp client create --product fluxvm --user-login [--redirect-uri URI]`: also enables the authorization code flow and the `fluxvm_role` claim mapping so a user can get an ID token for FluxVM Studio's token page; `--product veyron` now registers a `veyron_group` claim mapping (groups `veyron-admins` and `editors`) and prints `VEYRON_OIDC_ROLE_CLAIM=veyron_group` (`--role-claim=false` skips it); `--update` adds missing mappings to an existing client
