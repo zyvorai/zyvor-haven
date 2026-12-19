@@ -67,6 +67,11 @@ func (a *api) authenticate(r *http.Request) (actor string, status int, msg strin
 		return "", http.StatusUnauthorized, msgUnauth
 	}
 
+	// A delegated agent token (RFC 8693 act claim): see authenticateAgent.
+	if _, delegated := cl["act"]; delegated {
+		return a.authenticateAgent(r, cl, rl.Name, sub)
+	}
+
 	// Service account of an allowed admin client; re-checked in the Store.
 	if cid, _ := cl["client_id"].(string); cid != "" {
 		if sub != "service-account-"+cid || !slices.Contains(a.cfg.AdminClients, cid) {
@@ -131,4 +136,85 @@ func numClaim(v any) (int64, bool) {
 		return n, true
 	}
 	return 0, false
+}
+
+// Scopes an agent token needs to use the Admin API. Write implies read.
+const (
+	ScopeAdminRead  = "haven:admin:read"
+	ScopeAdminWrite = "haven:admin:write"
+)
+
+// authenticateAgent accepts the access token of an agent identity (RFC 8693
+// `act` claim, docs/agent-identities.md) acting for an owner who holds the
+// haven-admin role. Nothing in the token is trusted alone: the agent must
+// exist, be enabled and be owned by the token's subject, the owner must still
+// be an enabled haven-admin, the audience must be this Admin API, and the
+// scope must cover the method (GET/HEAD need haven:admin:read, anything else
+// haven:admin:write). The actor is "agent:<clientId>" so the audit log names
+// the agent, not only the owner.
+func (a *api) authenticateAgent(r *http.Request, cl core.Claims, realm, sub string) (string, int, string) {
+	act, _ := cl["act"].(map[string]any)
+	asub, _ := act["sub"].(string)
+	cid, ok := strings.CutPrefix(asub, "agent:")
+	if !ok || cid == "" {
+		return "", http.StatusForbidden, msgForbidden
+	}
+	if c, _ := cl["client_id"].(string); c != cid {
+		return "", http.StatusForbidden, msgForbidden
+	}
+	if !tokenAudience(cl, a.base+pathPrefix) {
+		return "", http.StatusForbidden, msgForbidden
+	}
+	need := ScopeAdminRead
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		need = ScopeAdminWrite
+	}
+	sc, _ := cl["scope"].(string)
+	have := strings.Fields(sc)
+	if !slices.Contains(have, need) && !(need == ScopeAdminRead && slices.Contains(have, ScopeAdminWrite)) {
+		return "", http.StatusForbidden, msgForbidden
+	}
+	ctx := r.Context()
+	as, ok := core.StoreAs[core.AgentStore](a.cfg.Store)
+	if !ok {
+		return "", http.StatusForbidden, msgForbidden
+	}
+	ag, err := as.GetAgentByClient(ctx, realm, cid)
+	if err != nil {
+		if errors.Is(err, idp.ErrNotFound) {
+			return "", http.StatusForbidden, msgForbidden
+		}
+		a.cfg.Logger.Error("admin: auth agent lookup", "err", err.Error())
+		return "", http.StatusInternalServerError, "internal error"
+	}
+	if !ag.Enabled || ag.Kind != "agent" || ag.OwnerUserID != sub {
+		return "", http.StatusForbidden, msgForbidden
+	}
+	u, err := a.cfg.Store.GetUser(ctx, realm, sub)
+	if err != nil {
+		if errors.Is(err, idp.ErrNotFound) {
+			return "", http.StatusForbidden, msgForbidden
+		}
+		a.cfg.Logger.Error("admin: auth user lookup", "err", err.Error())
+		return "", http.StatusInternalServerError, "internal error"
+	}
+	if !u.Enabled || !slices.Contains(u.Roles, adminRole) {
+		return "", http.StatusForbidden, msgForbidden
+	}
+	return "agent:" + cid, 0, ""
+}
+
+// tokenAudience reports whether aud (a string or a list) contains want.
+func tokenAudience(cl core.Claims, want string) bool {
+	switch v := cl["aud"].(type) {
+	case string:
+		return v == want
+	case []any:
+		for _, x := range v {
+			if s, _ := x.(string); s == want {
+				return true
+			}
+		}
+	}
+	return false
 }

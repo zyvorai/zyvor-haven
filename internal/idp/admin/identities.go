@@ -57,7 +57,7 @@ func (a *api) identEvent(r *http.Request, rl core.Realm, typ, userID, clientID, 
 	}
 	err := a.cfg.Store.AppendEvent(r.Context(), core.Event{
 		Time: a.cfg.Clock().UTC(), Realm: rl.Name, Type: typ, UserID: userID, ClientID: clientID,
-		Detail: detail + " by " + actorOf(r),
+		Detail: detail + " by " + actorOf(r) + reasonSuffix(r),
 	})
 	if err != nil {
 		a.cfg.Logger.Error("admin: append event", "err", err.Error())
