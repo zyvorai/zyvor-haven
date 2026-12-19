@@ -5,6 +5,8 @@ long-lived session. An **agent identity** is a non-human client with an **owner*
 scopes, short-lived revocable credentials, and tokens that say who is acting for whom using the RFC 8693 `act`
 claim. It is **off** until you register an agent, and off when the store has no support (`501 feature_unavailable`).
 
+![Token exchange: the agent trades its hvag credential for a short-lived access token whose sub is the owner and act.sub is the agent.](assets/diagrams/flow-token-exchange.svg){ loading=lazy }
+
 ## Model
 
 | Thing | What it is |

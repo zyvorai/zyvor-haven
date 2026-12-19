@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 To be released as 0.2.0. Nothing in this section has been published yet.
 
+### Added (graphics)
+
+- Nine diagrams in `docs/assets/diagrams/` (architecture, authorization code with PKCE, device flow, passkey sign-in, agent token exchange with the `act` claim, claim mapper, integrations map with proof levels, session and logout, deployment topologies), light and dark, referenced from the README and the relevant docs pages. A 45-icon, 24px stroke icon set (`docs/assets/icons/`), a README hero banner, feature grid and "how it works" strip, 1200x630 social cards and square avatars (`docs/assets/marketing/`), and a gallery page (`docs/graphics.md`).
+- Hosted pages: scene illustrations for sign-in, consent, two-step setup, passkeys, device and out-of-band approval, signed out, and the error pages (invalid client, expired link or session, too many attempts, generic), empty states in the account console (no devices, applications, agents, passkeys) and a security checkup with a score ring on the account overview. Inline SVG and the page stylesheet only; the page policy is unchanged.
+- Console: icon set (`Glyph`), severity marks with a distinct shape per level on Guard findings, entity icons in realm tabs and tables, illustrated empty states for users, roles, identity providers and events, a health trend and per-check tick strips on the Deck, and a new 404 page.
+
 ### Added (brand and UI)
 
 - Haven now has its own logomark and wordmark (shield with keyhole), a small brand kit in `docs/assets/brand/` (mark, mono mark, wordmark light and dark, favicon, social card), used by the README, the docs site, the playground, the console and the hosted pages.

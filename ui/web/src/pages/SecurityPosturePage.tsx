@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { SeverityGlyph } from '../components/graphics/Glyph';
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { api, type SecurityFinding, type SecurityPostureReport } from '../api/client';
 import { ConsoleLayout } from '../components/ConsoleLayout';
@@ -185,7 +186,7 @@ export function SecurityPosturePage() {
                 {findings.map((finding, index) => (
                   <article className="guard-finding" key={`${finding.ruleId}-${finding.realm}-${finding.clientId ?? ''}-${index}`}>
                     <div className="guard-finding-top">
-                      <span className={`guard-severity ${finding.severity}`}>{finding.severity}</span>
+                      <span className={`guard-severity ${finding.severity}`}><SeverityGlyph severity={finding.severity} />{finding.severity}</span>
                       <code>{finding.ruleId}</code>
                       <span className="guard-scope">{finding.realm}{finding.clientId ? ` / ${finding.clientId}` : ''}</span>
                     </div>

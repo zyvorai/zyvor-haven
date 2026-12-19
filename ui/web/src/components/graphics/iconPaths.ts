@@ -1,0 +1,55 @@
+// Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
+
+// 24px stroke icon set, same drawings as docs/assets/icons/*.svg. Each entry is
+// the inner markup of a 24x24 viewBox drawn with stroke=currentColor, 1.75, round caps.
+
+export const ICON_PATHS = {
+  'realm': "<path d=\"M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z M4 7.5 12 12l8-4.5 M12 12v9\"/>",
+  'user': "<circle cx=\"12\" cy=\"8\" r=\"3.5\"/><path d=\"M5 20c.6-4 3.4-6 7-6s6.4 2 7 6\"/>",
+  'users': "<circle cx=\"9\" cy=\"8.5\" r=\"3\"/><path d=\"M3 19.5c.5-3.4 2.8-5 6-5s5.5 1.6 6 5\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M16.5 14.2c2.6.1 4.1 1.5 4.5 4.3\"/>",
+  'client': "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"3\"/><path d=\"M3 9.5h18\"/><path d=\"M6.8 7h.01\"/><path d=\"M9.8 7h.01\"/>",
+  'key': "<circle cx=\"8\" cy=\"15\" r=\"4\"/><path d=\"M11 12.2 20 4 M16.5 7.5 19 10\"/>",
+  'passkey': "<path d=\"M12 4a7 7 0 0 0-7 7v2.5 M12 4a7 7 0 0 1 7 7v1.5c0 3-.5 5-1.5 7 M9 20c.7-1.5 1-3.2 1-5v-3a2 2 0 0 1 4 0v3c0 2-.4 3.5-1.2 5\"/>",
+  'shield': "<path d=\"M12 3l7.5 2.7v5.6c0 4.5-3 8-7.5 9.7-4.5-1.7-7.5-5.2-7.5-9.7V5.7L12 3Z\"/>",
+  'shield-check': "<path d=\"M12 3l7.5 2.7v5.6c0 4.5-3 8-7.5 9.7-4.5-1.7-7.5-5.2-7.5-9.7V5.7L12 3Z\"/><path d=\"M8.8 12.2l2.2 2.2 4.2-4.4\"/>",
+  'shield-code': "<path d=\"M12 3l7.5 2.7v5.6c0 4.5-3 8-7.5 9.7-4.5-1.7-7.5-5.2-7.5-9.7V5.7L12 3Z\"/><path d=\"M9 12h.01\"/><path d=\"M12 12h.01\"/><path d=\"M15 12h.01\"/>",
+  'guard': "<path d=\"M12 3l7.5 2.7v5.6c0 4.5-3 8-7.5 9.7-4.5-1.7-7.5-5.2-7.5-9.7V5.7L12 3Z\"/><path d=\"M12 8.5v4\"/><path d=\"M12 15.6h.01\"/>",
+  'lock': "<rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"3\"/><path d=\"M8 10.5V8a4 4 0 0 1 8 0v2.5 M12 15v2\"/>",
+  'device': "<rect x=\"4\" y=\"5\" width=\"16\" height=\"11\" rx=\"2\"/><path d=\"M2 19h20\"/>",
+  'phone': "<rect x=\"7\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2.5\"/><path d=\"M11 18.5h2\"/>",
+  'agent': "<rect x=\"5\" y=\"8\" width=\"14\" height=\"11\" rx=\"3.5\"/><path d=\"M12 8V5\"/><path d=\"M12 3.8h.01\"/><path d=\"M9.5 13h.01\"/><path d=\"M14.5 13h.01\"/><path d=\"M3 12.5v3 M21 12.5v3 M9.5 16.2h5\"/>",
+  'token': "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"3\"/><path d=\"M7 10h10 M7 14h6\"/>",
+  'session': "<path d=\"M20 12a8 8 0 0 0-14-5.3L4 9 M4 4v5h5 M4 12a8 8 0 0 0 14 5.3L20 15 M20 20v-5h-5\"/>",
+  'logout': "<path d=\"M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4 M9 12h11 M16.5 8.5 20 12l-3.5 3.5\"/>",
+  'audit': "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2.5\"/><path d=\"M9 8h6 M9 12h6 M9 16h3\"/>",
+  'time-machine': "<path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1 M3.5 4v4.5H8 M12 8v4.5l3 1.8\"/>",
+  'federation': "<circle cx=\"6\" cy=\"6\" r=\"2.5\"/><circle cx=\"18\" cy=\"6\" r=\"2.5\"/><circle cx=\"12\" cy=\"18\" r=\"2.5\"/><path d=\"M8.5 6h7 M7.4 8.2l3.6 7.6 M16.6 8.2 13 15.8\"/>",
+  'sync': "<path d=\"M4 9h13l-3.5-3.5 M20 15H7l3.5 3.5\"/>",
+  'email': "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"M4 7.5l8 6 8-6\"/>",
+  'bell': "<path d=\"M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15L6 16Z M10 21h4\"/>",
+  'settings': "<path d=\"M4 7h9 M17 7h3 M4 17h3 M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>",
+  'search': "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M16 16l4.5 4.5\"/>",
+  'alert': "<path d=\"M12 3.5 21.5 19.5h-19L12 3.5Z M12 10v4.5\"/><path d=\"M12 17.2h.01\"/>",
+  'check-circle': "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12.2l2.8 2.8L16 9.5\"/>",
+  'x-circle': "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9l6 6M15 9l-6 6\"/>",
+  'info': "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5\"/><path d=\"M12 7.8h.01\"/>",
+  'ban': "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>",
+  'database': "<ellipse cx=\"12\" cy=\"6\" rx=\"7\" ry=\"3\"/><path d=\"M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6 M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6\"/>",
+  'terminal': "<rect x=\"3\" y=\"4.5\" width=\"18\" height=\"15\" rx=\"3\"/><path d=\"M7.5 10l3 2.5-3 2.5 M13 15h4\"/>",
+  'plug': "<path d=\"M9 3v5 M15 3v5 M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0V8Z M12 17v4\"/>",
+  'globe': "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18 M12 3c2.6 2.6 3.8 5.6 3.8 9S14.6 18.4 12 21c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z\"/>",
+  'clock': "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3.2 2\"/>",
+  'plus': "<path d=\"M12 5v14M5 12h14\"/>",
+  'trash': "<path d=\"M4.5 7h15 M9.5 7V4.5h5V7 M6.5 7l.8 12a2 2 0 0 0 2 1.8h5.4a2 2 0 0 0 2-1.8L17.5 7 M10 11v6 M14 11v6\"/>",
+  'copy': "<rect x=\"8.5\" y=\"8.5\" width=\"11\" height=\"11\" rx=\"2.5\"/><path d=\"M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2\"/>",
+  'cluster': "<path d=\"M12 2.8 19.8 7v10L12 21.2 4.2 17V7L12 2.8Z\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\"/>",
+  'cloud': "<path d=\"M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 11a3.8 3.8 0 0 1-.5 7.5H7Z\"/>",
+  'eye': "<path d=\"M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+  'link': "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>",
+  'code': "<path d=\"M8.5 8 4.5 12l4 4 M15.5 8l4 4-4 4 M13.5 5.5l-3 13\"/>",
+  'gauge': "<path d=\"M3.5 16a8.5 8.5 0 1 1 17 0 M12 16l3.5-5\"/><path d=\"M12 16h.01\"/>",
+  'inbox': "<path d=\"M3.5 13 6 5.5h12L20.5 13 M3.5 13v5a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5 M3.5 13h5l1 2.5h5l1-2.5h5\"/>",
+} as const;
+
+export type IconName = keyof typeof ICON_PATHS;

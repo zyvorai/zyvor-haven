@@ -10,6 +10,8 @@ It is **off for every client** until you switch it on per client (`deviceFlowEna
 
 ## The flow
 
+![Device flow: the CLI requests a code, the person approves in a browser, the CLI polls and receives tokens.](assets/diagrams/flow-device.svg){ loading=lazy }
+
 ```
 CLI                              haven-idp                          Browser (any device)
  | POST .../auth/device  ------->  |

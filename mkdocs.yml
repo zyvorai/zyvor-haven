@@ -137,6 +137,7 @@ nav:
       - Research: RESEARCH.md
   - Meta:
       - Documentation map: documentation-map.md
+      - Graphics gallery: graphics.md
       - Contributing: contributing.md
       - License headers: LICENSE_HEADERS.md
 

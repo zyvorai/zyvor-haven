@@ -16,7 +16,8 @@ import {
   IconBackup,
   IconCertificate,
 } from '../components/NavIcons';
-import { RingGauge, type Tone } from '../components/graphics/Charts';
+import { RingGauge, Sparkline, type Tone } from '../components/graphics/Charts';
+import { useHealthHistory } from '../components/graphics/useHealthHistory';
 import { Art, SkeletonBlock } from '../components/graphics/Art';
 
 const quickActions: {
@@ -44,16 +45,17 @@ export function CommandDeck() {
   const [serverErr, setServerErr] = useState('');
   const [plane, setPlane] = useState<PlaneStatus | null>(null);
   const [planeLoaded, setPlaneLoaded] = useState(false);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
-    api.identityServerStatus().then(setServer).catch((e) => setServerErr(e.message));
+    api.identityServerStatus().then((s) => { setServer(s); setTick((t) => t + 1); }).catch((e) => setServerErr(e.message));
     api
       .planeStatus()
       .then(setPlane)
       .catch(() => setPlane(null))
       .finally(() => setPlaneLoaded(true));
     const id = window.setInterval(() => {
-      api.planeStatus().then(setPlane).catch(() => {});
+      api.planeStatus().then((p) => { setPlane(p); setTick((t) => t + 1); }).catch(() => {});
     }, 30000);
     return () => window.clearInterval(id);
   }, []);
@@ -121,6 +123,7 @@ export function CommandDeck() {
   const checked = server || serverErr ? cards : [];
   const healthy = checked.filter((c) => c.ok).length;
   const ringTone: Tone = checked.length === 0 ? 'muted' : healthy === checked.length ? 'ok' : healthy >= checked.length - 1 ? 'warn' : 'err';
+  const history = useHealthHistory(checked, tick);
   const phaseLabel = plane?.phase ?? plane?.phaseCard?.value ?? (server ? (server.connected ? 'Connected' : 'Offline') : '…');
 
   return (
@@ -160,6 +163,17 @@ export function CommandDeck() {
                   </li>
                 ))}
               </ul>
+              {history.healthy.length > 1 && (
+                <div className="deck-trend">
+                  <p className="deck-trend-cap">Healthy checks since you opened the Deck</p>
+                  <Sparkline
+                    values={history.healthy}
+                    height={36}
+                    tone={ringTone === 'err' ? 'err' : ringTone === 'warn' ? 'warn' : 'ok'}
+                    label={`Healthy checks over the last ${history.healthy.length} polls, now ${healthy} of ${checked.length}`}
+                  />
+                </div>
+              )}
             </div>
           </div>
 
@@ -231,6 +245,7 @@ export function CommandDeck() {
                 ok={c.ok}
                 icon={cardIcons[c.label]}
                 variant={c.variant}
+                history={history.checks[c.label]}
               />
             ))}
             {(server || serverErr) && !planeLoaded && [0, 1, 2, 3].map((i) => <SkeletonBlock key={i} card label="Loading plane status" rows={1} />)}

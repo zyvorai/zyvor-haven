@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { Glyph } from '../components/graphics/Glyph';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
@@ -143,6 +144,7 @@ export function RealmDetailPage() {
                 loadingLabel="Loading clients"
                 label="Clients"
                 empty="No clients in this realm"
+                emptyArt="apps"
                 emptyBody="Mint a client so an application can sign users in through this realm."
                 emptyAction={<button type="button" className="btn btn-primary" onClick={() => setShowClientForm(true)}>+ Mint client</button>}
                 columns={[
@@ -210,10 +212,11 @@ export function RealmDetailPage() {
                 loadingLabel="Loading users"
                 label="Users"
                 empty="No users in this realm"
+                emptyArt="people"
                 emptyBody="Invite the first user, optionally with a temporary password."
                 emptyAction={<button type="button" className="btn btn-primary" onClick={() => setShowUserForm(true)}>+ Invite user</button>}
                 columns={[
-                  { key: 'username', label: 'Username' },
+                  { key: 'username', label: 'Username', render: (u) => <span className="entity"><Glyph name="user" size={16} />{u.username}</span> },
                   { key: 'email', label: 'Email' },
                   {
                     key: 'enabled',
@@ -253,6 +256,7 @@ export function RealmDetailPage() {
               loadingLabel="Loading roles"
               label="Roles"
               empty="No roles defined"
+              emptyArt="key"
               emptyBody="Realm roles appear here once they are created in the identity server."
               columns={[
                 { key: 'name', label: 'Role' },
@@ -271,6 +275,7 @@ export function RealmDetailPage() {
               emptyBody="Connect Microsoft Entra ID, Google, GitHub or SAML from the Federation Hub."
               emptyAction={<Link to="/federation" className="btn btn-primary">Open Federation Hub</Link>}
               empty="No identity providers configured"
+              emptyArt="hub"
               columns={[
                 { key: 'alias', label: 'Alias' },
                 { key: 'providerId', label: 'Provider' },
@@ -291,6 +296,7 @@ export function RealmDetailPage() {
               loadingLabel="Loading events"
               label="Admin events"
               empty="No admin events"
+              emptyArt="audit"
               emptyBody="Admin events appear when someone changes this realm and admin-event recording is on."
               columns={[
                 {

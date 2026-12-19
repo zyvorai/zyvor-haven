@@ -30,7 +30,7 @@ export function Mesh({ subtle }: { subtle?: boolean }) {
   );
 }
 
-export type ArtName = 'plane' | 'key' | 'hub' | 'shield' | 'clock' | 'people' | 'offline' | 'apps' | 'realm';
+export type ArtName = 'plane' | 'key' | 'hub' | 'shield' | 'clock' | 'people' | 'offline' | 'apps' | 'realm' | 'search' | 'lost' | 'audit';
 
 function Frame({ children, size }: { children: ReactNode; size: number }) {
   return (
@@ -140,6 +140,35 @@ export function Art({ name, size = 160 }: { name: ArtName; size?: number }) {
           <rect x="44" y="54" width="32" height="28" rx="8" fill="url(#hv-accent)" opacity="0.2" />
           <path d="M84 60h30M84 70h22" stroke="var(--zy-hairline)" strokeWidth="3" />
           <circle cx="60" cy="68" r="6" {...acc} />
+        </Frame>
+      );
+    case 'search':
+      return (
+        <Frame size={size}>
+          <rect x="34" y="28" width="76" height="64" rx="10" {...card} />
+          <path d="M46 44h38M46 56h28M46 68h18" stroke="var(--zy-hairline)" strokeWidth="3" />
+          <circle cx="102" cy="68" r="18" fill="var(--zy-surface)" stroke="url(#hv-accent)" strokeWidth="3" />
+          <path d="m115 81 14 14" {...acc} strokeWidth="4" />
+        </Frame>
+      );
+    case 'lost':
+      return (
+        <Frame size={size}>
+          <path d="M80 20v82" {...line} strokeWidth="3" />
+          <path d="M80 28h38l8 9-8 9H80Z" {...card} />
+          <path d="M80 54H44l-8 9 8 9h36Z" fill="var(--zy-surface)" stroke="url(#hv-accent)" strokeWidth="2" strokeDasharray="5 5" />
+          <path d="M92 37h14M54 63h14" stroke="var(--zy-hairline)" strokeWidth="3" />
+          <path d="M62 102h36" stroke="var(--zy-hairline)" strokeWidth="2" />
+          <circle cx="80" cy="20" r="3.5" fill="var(--zy-chart-1)" />
+        </Frame>
+      );
+    case 'audit':
+      return (
+        <Frame size={size}>
+          <rect x="44" y="18" width="72" height="84" rx="10" {...card} />
+          <path d="M58 38h44M58 52h44M58 66h26" stroke="var(--zy-hairline)" strokeWidth="3" />
+          <circle cx="98" cy="86" r="12" fill="var(--zy-surface)" stroke="url(#hv-accent)" strokeWidth="2.5" />
+          <path d="m93 86 4 4 7-8" {...acc} />
         </Frame>
       );
     default:

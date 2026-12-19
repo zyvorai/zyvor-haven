@@ -510,7 +510,7 @@ var cibaTmpl = template.Must(template.New("ciba").Parse(withTheme(`<!doctype htm
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
 <!--theme--></head><body><main>
-{{if eq .Mode "done"}}{{if .Approved}}<!--hero:check-->{{else}}<!--hero:compass-->{{end}}{{else}}<!--hero:bell-->{{end}}
+{{if eq .Mode "done"}}{{if .Approved}}<!--hero:check-->{{else}}<!--hero:denied-->{{end}}{{else}}<!--hero:bell-->{{end}}
 <h1>{{.Title}}</h1>
 {{if eq .Mode "approve"}}
 <p>{{.L.H "%s is asking to act for %s in %s." (.L.B .Client) (.L.B .User) .Realm}}</p>

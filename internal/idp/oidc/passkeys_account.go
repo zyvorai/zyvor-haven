@@ -477,7 +477,7 @@ var pkAcctTmpl = template.Must(template.New("pkacct").Parse(withTheme(`<!doctype
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.L.T "Passkeys"}}</title>
 <!--theme--></head><body><main class="wide">
-<!--hero:fingerprint-->
+{{if .Creds}}<!--hero:fingerprint-->{{else}}<!--hero:no-passkeys-->{{end}}
 <h1>{{.L.T "Passkeys for %s" .Username}}</h1>
 <p class="sub">{{.L.T "Realm %s. A passkey lets you sign in without a password, or confirm a password sign-in." .Realm}}</p>
 {{if .Msg}}<p class="ok" role="status">{{.Msg}}</p>{{end}}

@@ -1,5 +1,7 @@
 # Integrating Zyvor products with Haven
 
+![Integrations map with proof levels: Kryton, Veyron, FluxVM and Kubernetes verified end to end, Kairon verified locally, Grafana and Argo CD client presets only.](../assets/diagrams/integrations-map.svg){ loading=lazy }
+
 Haven (`haven-idp`) is the identity provider the other Zyvor products sign in with. One command
 registers a product and prints its settings:
 

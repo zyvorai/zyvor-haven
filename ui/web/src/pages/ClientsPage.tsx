@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { Glyph } from '../components/graphics/Glyph';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
@@ -176,8 +177,10 @@ export function ClientsPage() {
                     c.realm ? (
                       <Link
                         to={`/realms/${encodeURIComponent(c.realm)}?tab=clients`}
+                        className="entity"
                         style={{ color: 'var(--zy-500)' }}
                       >
+                        <Glyph name="client" size={16} />
                         {c.clientId}
                       </Link>
                     ) : (

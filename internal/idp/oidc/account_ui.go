@@ -155,7 +155,42 @@ type acctView struct {
 	PasskeyCount, RecoveryLeft                       int
 	PasswordPolicy                                   string
 
+	// Checks and Score are the security checkup of the overview page.
+	Checks []acctCheck
+	Score  int
+
 	L Loc // ui.go: the realm's branding; the console's text is English
+}
+
+// acctCheck is one line of the security checkup.
+type acctCheck struct {
+	Label string
+	OK    bool
+}
+
+// checkup fills the security checkup from what loadSecurity found: one check for
+// each protection the realm offers this account, and the share that passes as the
+// score of the ring. A realm that offers none shows no checkup.
+func (v *acctView) checkup() {
+	v.Checks, v.Score = nil, 0
+	if v.Email != "" {
+		v.Checks = append(v.Checks, acctCheck{"Email address verified", v.EmailVerified})
+	}
+	if v.TOTP {
+		v.Checks = append(v.Checks, acctCheck{"Two-step verification is on", v.TOTPOn})
+	}
+	if v.Passkeys {
+		v.Checks = append(v.Checks, acctCheck{"A passkey is registered", v.PasskeyCount > 0})
+	}
+	ok := 0
+	for _, c := range v.Checks {
+		if c.OK {
+			ok++
+		}
+	}
+	if n := len(v.Checks); n > 0 {
+		v.Score = ok * 100 / n
+	}
 }
 
 func acctTime(t time.Time) string {
@@ -412,6 +447,7 @@ func (c *console) loadOverview(ctx context.Context, v *acctView) error {
 			v.Stats = append(v.Stats, acctStat{URL: accountPath(c.rl.Name, d.slug), Label: d.nav, Count: n})
 		}
 	}
+	v.checkup()
 	return c.loadEvents(ctx, v, acctOverviewMax)
 }
 
@@ -507,6 +543,9 @@ var accountTmpl = template.Must(template.New("account").Parse(withTheme(`<!docty
 <p class="sub">A few quick steps make your account much harder to take over.</p>
 <ul class="steps">{{if and .Passkeys (eq .PasskeyCount 0)}}<li><a href="{{.Base}}/passkeys"><strong>Add a passkey</strong><span class="sub">Sign in with your fingerprint, face or a security key. No password to steal.</span></a></li>{{end}}
 {{if and .TOTP (not .TOTPOn)}}<li><a href="{{.Base}}/totp"><strong>Turn on two-step verification</strong><span class="sub">Ask for a code from an authenticator app when you sign in.</span></a></li>{{end}}</ul></section>{{end}}
+{{if .Checks}}<section class="panel checkup" aria-labelledby="chk-title">{{if lt .Score 100}}<!--hero:checkup-warn-->{{else}}<!--hero:checkup-ok-->{{end}}<div class="txt"><h2 id="chk-title">Security checkup</h2>
+<p class="sub">{{if lt .Score 100}}Needs attention: {{.Score}}% of the checks pass.{{else}}All good: every check passes.{{end}}</p>
+<ul>{{range .Checks}}<li><span class="badge{{if not .OK}} off{{end}}">{{if .OK}}Done{{else}}To do{{end}}</span> {{.Label}}</li>{{end}}</ul></div></section>{{end}}
 <section class="panel"><dl>
 {{if .Name}}<dt>Name</dt><dd>{{.Name}}</dd>{{end}}
 <dt>Username</dt><dd>{{.Username}}</dd>
@@ -536,7 +575,7 @@ var accountTmpl = template.Must(template.New("account").Parse(withTheme(`<!docty
 {{range .Devices}}<section class="panel"><h3>Remembered browser{{if .Current}} <span class="badge">This browser</span>{{end}}</h3>
 <p class="meta">First seen {{.First}}<br>Last sign-in {{.Last}}</p>
 {{if $.Recent}}<form method="post" action="{{$.Action}}">` + accountHidden + `<input type="hidden" name="action" value="forget"><input type="hidden" name="device" value="{{.Handle}}"><button type="submit" class="secondary">Forget</button></form>{{end}}</section>
-{{else}}<p>No known devices.</p>{{end}}
+{{else}}<div class="empty"><!--hero:no-devices--><p>No known devices.</p><p class="sub">Browsers you sign in from will appear here.</p></div>{{end}}
 {{if and .Recent .Devices}}<form method="post" action="{{.Action}}">` + accountHidden + `<input type="hidden" name="action" value="forget-all"><button type="submit" class="secondary">Forget all devices</button></form>{{end}}
 
 {{else if eq .Page "security"}}
@@ -571,7 +610,7 @@ var accountTmpl = template.Must(template.New("account").Parse(withTheme(`<!docty
 <ul>{{range .Scopes}}<li class="meta"><code>{{.Name}}</code> {{.Desc}}</li>{{end}}</ul>
 <p class="meta">{{if .Resources}}Services: {{.Resources}}<br>{{end}}Allowed {{.Granted}}<br>Expires {{.Expires}}</p>
 {{if $.Recent}}<form method="post" action="{{$.Action}}">` + accountHidden + `<input type="hidden" name="action" value="revoke"><input type="hidden" name="grant_id" value="{{.ID}}"><button type="submit" class="secondary">Revoke access</button></form>{{end}}</section>
-{{else}}<p>No applications currently have remembered access to your account.</p>{{end}}
+{{else}}<div class="empty"><!--hero:no-apps--><p>No applications currently have remembered access to your account.</p><p class="sub">An application appears here after you allow it.</p></div>{{end}}
 
 {{else if eq .Page "agents"}}
 <p class="sub">Non-human identities that act for you, and their credentials. Revoking a credential stops new tokens at once.</p>
@@ -581,7 +620,7 @@ var accountTmpl = template.Must(template.New("account").Parse(withTheme(`<!docty
 {{if and .Active $.Recent}}<form method="post" action="{{$.Action}}">` + accountHidden + `<input type="hidden" name="action" value="revoke"><input type="hidden" name="agent_id" value="{{$a.ID}}"><input type="hidden" name="credential_id" value="{{.ID}}"><button type="submit" class="secondary">Revoke credential</button></form>{{end}}</li>
 {{else}}<li class="meta">No credentials.</li>{{end}}</ul>
 {{if and (gt .Active 1) $.Recent}}<form method="post" action="{{$.Action}}">` + accountHidden + `<input type="hidden" name="action" value="revoke-all"><input type="hidden" name="agent_id" value="{{.ID}}"><button type="submit" class="secondary">Revoke all credentials</button></form>{{end}}</section>
-{{else}}<p>You have no agent identities.</p>{{end}}
+{{else}}<div class="empty"><!--hero:no-agents--><p>You have no agent identities.</p><p class="sub">Agents that act for you will appear here.</p></div>{{end}}
 
 {{else if eq .Page "activity"}}
 <p class="sub">The latest security events of your account. If something here was not you, sign out your other sessions and change your password.</p>

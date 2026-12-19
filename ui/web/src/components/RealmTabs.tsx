@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 import { Link, useParams } from 'react-router-dom';
+import { Glyph, type IconName } from './graphics/Glyph';
 
 const tabs = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'clients', label: 'Clients' },
-  { id: 'users', label: 'Users' },
-  { id: 'roles', label: 'Roles' },
-  { id: 'idps', label: 'IdPs' },
-  { id: 'events', label: 'Events' },
-] as const;
+  { id: 'overview', label: 'Overview', icon: 'realm' },
+  { id: 'clients', label: 'Clients', icon: 'client' },
+  { id: 'users', label: 'Users', icon: 'users' },
+  { id: 'roles', label: 'Roles', icon: 'key' },
+  { id: 'idps', label: 'IdPs', icon: 'federation' },
+  { id: 'events', label: 'Events', icon: 'audit' },
+] as const satisfies readonly { id: string; label: string; icon: IconName }[];
 
 export type RealmTab = (typeof tabs)[number]['id'];
 
@@ -28,6 +29,7 @@ export function RealmTabs({ active }: RealmTabsProps) {
           to={`/realms/${encodeURIComponent(realm)}?tab=${t.id}`}
           className={`realm-tab ${active === t.id ? 'active' : ''}`}
         >
+          <Glyph name={t.icon} size={16} />
           {t.label}
         </Link>
       ))}
