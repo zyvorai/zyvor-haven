@@ -980,3 +980,14 @@ func TestAgentTokenExchange(t *testing.T) {
 		t.Errorf("refused exchange must be a clear error without secrets or server text: %v", err)
 	}
 }
+
+func TestListArgumentsAcceptASingleString(t *testing.T) {
+	x := newHarness(t, func(p *Policy) { p.AllowWrite = true })
+	x.ok("create_client", map[string]any{"client_id": "one", "type": "spa", "redirect_uris": "https://one.example.com/cb", "web_origins": "https://one.example.com", "reason": why})
+	var sent idp.Client
+	_ = json.Unmarshal([]byte(x.f.last().Body), &sent)
+	if len(sent.RedirectURIs) != 1 || sent.RedirectURIs[0] != "https://one.example.com/cb" {
+		t.Errorf("single string redirect: %+v", sent.RedirectURIs)
+	}
+	x.fails("create_client", map[string]any{"client_id": "two", "type": "spa", "redirect_uris": 5, "reason": why}, "expected an array")
+}

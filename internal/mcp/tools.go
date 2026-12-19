@@ -134,6 +134,25 @@ var (
 	reasonProp = str("Why you are doing this, 10 to 300 characters. Recorded in Haven's audit log. Required.")
 )
 
+// StringList accepts a JSON array of strings or, because models often send
+// one, a single string (one element).
+type StringList []string
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (l *StringList) UnmarshalJSON(b []byte) error {
+	var one string
+	if json.Unmarshal(b, &one) == nil {
+		*l = StringList{one}
+		return nil
+	}
+	var many []string
+	if err := json.Unmarshal(b, &many); err != nil {
+		return errors.New("expected an array of strings")
+	}
+	*l = many
+	return nil
+}
+
 func decode(raw json.RawMessage, v any) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()

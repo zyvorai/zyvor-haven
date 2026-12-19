@@ -18,14 +18,14 @@ import (
 
 // createClientArgs are the arguments of create_client.
 type createClientArgs struct {
-	Realm        string   `json:"realm"`
-	ClientID     string   `json:"client_id"`
-	Name         string   `json:"name"`
-	Type         string   `json:"type"`
-	RedirectURIs []string `json:"redirect_uris"`
-	WebOrigins   []string `json:"web_origins"`
-	SecretFile   string   `json:"secret_file"`
-	Reason       string   `json:"reason"`
+	Realm        string     `json:"realm"`
+	ClientID     string     `json:"client_id"`
+	Name         string     `json:"name"`
+	Type         string     `json:"type"`
+	RedirectURIs StringList `json:"redirect_uris"`
+	WebOrigins   StringList `json:"web_origins"`
+	SecretFile   string     `json:"secret_file"`
+	Reason       string     `json:"reason"`
 }
 
 // createClient builds a secure-by-default client, creates it, and stores a
@@ -164,11 +164,11 @@ func (h *Haven) writeTools() []Tool {
 			Call: func(ctx context.Context, raw json.RawMessage) (any, error) {
 				var a struct {
 					Realm        string
-					ClientID     string    `json:"client_id"`
-					Name         *string   `json:"name"`
-					RedirectURIs *[]string `json:"redirect_uris"`
-					WebOrigins   *[]string `json:"web_origins"`
-					Enabled      *bool     `json:"enabled"`
+					ClientID     string      `json:"client_id"`
+					Name         *string     `json:"name"`
+					RedirectURIs *StringList `json:"redirect_uris"`
+					WebOrigins   *StringList `json:"web_origins"`
+					Enabled      *bool       `json:"enabled"`
 					Reason       string
 				}
 				if err := decode(raw, &a); err != nil {
@@ -291,8 +291,8 @@ func (h *Haven) writeTools() []Tool {
 					Realm     string
 					Name      string
 					Owner     string
-					Scopes    []string
-					Audiences []string
+					Scopes    StringList
+					Audiences StringList
 					TokenTTL  int `json:"token_ttl_seconds"`
 					Reason    string
 				}
