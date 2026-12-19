@@ -352,7 +352,7 @@ var pageTmpl = template.Must(template.New("page").Parse(withTheme(`<!doctype htm
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
 <!--theme--></head><body><a class="skip" href="#main">{{.L.T "Skip to content"}}</a><main id="main">
-{{if .Login}}{{if .L.ClientLogo}}{{.L.ClientLogo}}{{else if .L.Logo}}{{.L.Logo}}{{else}}<span class="tile h{{.Hue}}" aria-hidden="true">{{.Initial}}</span>{{end}}{{else if eq .Form "forgot"}}<!--hero:envelope-->{{else if eq .Form "reset"}}<!--hero:lock-->{{else if .Form}}<!--hero:envelope-->{{else if ge .Status 400}}<!--hero:alert-->{{else}}<!--hero:compass-->{{end}}
+{{if .Login}}{{if .L.ClientLogo}}{{.L.ClientLogo}}{{else if .L.Logo}}{{.L.Logo}}{{else}}<span class="tile h{{.Hue}}" aria-hidden="true">{{.Initial}}</span>{{end}}{{else if eq .Form "forgot"}}<!--hero:envelope-->{{else if eq .Form "reset"}}<!--hero:lock-->{{else if .Form}}<!--hero:envelope-->{{else}}{{template "art" .}}{{end}}
 {{if .Login}}<h1>{{.Heading}}</h1>
 <p class="sub">{{.L.T "Use your %s account" .Realm}}</p>
 {{if .Error}}<p class="err" id="e" role="alert">{{.Error}}</p>{{if .Hint}}<p class="sub hint">{{.Hint}}</p>{{end}}{{end}}
@@ -382,7 +382,8 @@ var pageTmpl = template.Must(template.New("page").Parse(withTheme(`<!doctype htm
 <button type="submit">{{.L.T "Confirm email address"}}</button>{{end}}
 </form>
 {{else}}<h1>{{.Title}}</h1><p{{if ge .Status 400}} role="alert"{{end}}>{{.Message}}</p>{{if ge .Status 400}}<p class="sub">{{.L.T "Close this page, or go back to the application and try again."}}</p>{{end}}{{end}}
-</main></body></html>`)))
+</main></body></html>
+{{define "art"}}{{if eq .Art "locked"}}<!--hero:locked-->{{else if eq .Art "expired"}}<!--hero:expired-->{{else if eq .Art "invalid-client"}}<!--hero:invalid-client-->{{else if eq .Art "door"}}<!--hero:door-->{{else if eq .Art "envelope"}}<!--hero:envelope-->{{else if eq .Art "check"}}<!--hero:check-->{{else if ge .Status 400}}<!--hero:alert-->{{else}}<!--hero:compass-->{{end}}{{end}}`)))
 
 type pageData struct {
 	Title, Nonce, Realm, Client, Error, Username, CSRF, Action, Message string
@@ -394,6 +395,7 @@ type pageData struct {
 	Note                                                                string        // passkeyonly.go
 	Hint, Initial, Hue, Heading                                         string        // login page: lock-out hint, client tile, title
 	Status                                                              int           // error pages: HTTP status
+	Art                                                                 string        // error and notice pages: the illustration (pageArt)
 	L                                                                   Loc           // ui.go
 }
 
@@ -406,7 +408,7 @@ func (p *Provider) simplePage(w http.ResponseWriter, status int, title, msg stri
 	p.pageHeaders(w, nonce)
 	l := p.loc(w)
 	w.WriteHeader(status)
-	_ = pageTmpl.Execute(w, pageData{Title: l.T(title), Nonce: nonce, Message: l.T(msg), Status: status, L: l})
+	_ = pageTmpl.Execute(w, pageData{Title: l.T(title), Nonce: nonce, Message: l.T(msg), Status: status, Art: pageArt(status, title, msg), L: l})
 }
 
 const (

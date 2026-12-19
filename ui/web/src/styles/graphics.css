@@ -1789,3 +1789,24 @@ label {
 .auth-loading-card {
   box-shadow: var(--zy-e2);
 }
+
+/* ---- icon set, entity names, severity marks, deck trend, 404 ---- */
+.glyph { flex: 0 0 auto; vertical-align: -0.2em; }
+.entity { display: inline-flex; align-items: center; gap: 7px; }
+.entity .glyph { color: var(--zy-muted); }
+.realm-tab { display: inline-flex; align-items: center; gap: 7px; }
+.realm-tab .glyph { opacity: 0.75; }
+.realm-tab.active .glyph { opacity: 1; }
+.guard-severity { display: inline-flex; align-items: center; gap: 5px; }
+.deck-trend { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--zy-hairline); }
+.deck-trend-cap { margin: 0 0 4px; font-size: 12px; color: var(--zy-muted); }
+.status-ticks { display: flex; gap: 2px; height: 16px; margin-top: 10px; align-items: stretch; }
+.status-ticks .tick { flex: 1 1 0; min-width: 2px; max-width: 8px; border-radius: 2px; }
+.status-ticks .tick.ok { background: var(--zy-ok); opacity: 0.55; }
+.status-ticks .tick.bad { background: var(--zy-err, var(--zy-sev-critical)); }
+.notfound-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.notfound-page .art { max-width: 100%; height: auto; }
+@media (forced-colors: active) {
+  .status-ticks .tick { background: CanvasText; }
+  .status-ticks .tick.bad { background: Highlight; }
+}

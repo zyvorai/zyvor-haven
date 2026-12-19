@@ -10,9 +10,23 @@ type Props = {
   ok?: boolean;
   icon?: ReactNode;
   variant?: 'live' | 'mock' | 'default';
+  /** Recent results of this check, oldest first (true is healthy). */
+  history?: boolean[];
 };
 
-export function StatusCard({ label, value, meta, ok, icon, variant = 'default' }: Props) {
+/** A strip of ticks, one per recent poll: a sparkline for a yes/no check. */
+export function StatusTicks({ history, label }: { history: boolean[]; label: string }) {
+  const bad = history.filter((h) => !h).length;
+  return (
+    <div className="status-ticks" role="img" aria-label={`${label}: ${history.length - bad} of the last ${history.length} checks healthy`}>
+      {history.map((ok, i) => (
+        <span key={i} className={ok ? 'tick ok' : 'tick bad'} />
+      ))}
+    </div>
+  );
+}
+
+export function StatusCard({ label, value, meta, ok, icon, variant = 'default', history }: Props) {
   const cardClass = [
     'status-card',
     variant === 'live' ? 'status-card--live' : '',
@@ -35,6 +49,7 @@ export function StatusCard({ label, value, meta, ok, icon, variant = 'default' }
       )}
       <div className={`status-card-value ${ok ? 'ok' : ''}`}>{value}</div>
       <div className="status-card-meta">{meta}</div>
+      {history && history.length > 1 && <StatusTicks history={history} label={label} />}
     </div>
   );
 }

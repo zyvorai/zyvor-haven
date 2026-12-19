@@ -7,6 +7,8 @@ list of **rules** that turn the user's groups and roles into a string claim.
 There is no expression language and nothing runs: a rule compares a group or role name with a fixed string and
 gives a fixed string back.
 
+![Claim mapper: groups and roles of the user are matched by rules on the client and become string claims such as fluxvm_role and veyron_group in the ID token and userinfo.](assets/diagrams/claim-mapper.svg){ loading=lazy }
+
 ## A rule
 
 | Field | Meaning |

@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { Glyph } from '../components/graphics/Glyph';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
@@ -113,7 +114,8 @@ export function RealmsPage() {
               onRowClick={(r) => nav(`/realms/${encodeURIComponent(r.realm)}`)}
               columns={[
                 { key: 'realm', label: 'Realm', render: (r) => (
-                  <Link to={`/realms/${encodeURIComponent(r.realm)}`} style={{ color: 'var(--zy-500)' }}>
+                  <Link to={`/realms/${encodeURIComponent(r.realm)}`} className="entity" style={{ color: 'var(--zy-500)' }}>
+                    <Glyph name="realm" size={16} />
                     {r.realm}
                   </Link>
                 )},

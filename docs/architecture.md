@@ -12,6 +12,10 @@ Make an identity server and its PostgreSQL database deployable and operable as a
 
 ## System context
 
+![Haven architecture: users, apps and agents reach haven-idp; the console uses the Admin API; the controller turns IdentityPlane and OIDCClient resources into replicas and a PostgreSQL cluster.](assets/diagrams/architecture.svg){ loading=lazy }
+
+The same view as text:
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                        Private cloud                            │
@@ -33,6 +37,12 @@ Make an identity server and its PostgreSQL database deployable and operable as a
 ```
 
 Haven is a **composition operator** around its own identity server, `haven-idp`. It owns the *plane*: database, identity server, exposure, bootstrap, backup coupling, and the console that talks to both. The server itself is described in [own-idp-roadmap.md](own-idp-roadmap.md); the exact object names and environment the controller renders are fixed by `internal/render/IDP_CONTRACT.md`.
+
+## Deployment shapes
+
+The same image runs in three shapes: dev mode (one process, no database), a single binary with PostgreSQL on Linux or macOS, and Helm or Kubernetes with the controller. See [Keep dev data across restarts](dev-persist.md), [Deploy haven-idp (native)](deploy-native.md) and [Install with Helm](install-helm.md).
+
+![Deployment topologies: dev, single binary plus PostgreSQL, Helm or Kubernetes.](assets/diagrams/deployment-topologies.svg){ loading=lazy }
 
 ## Custom resources
 

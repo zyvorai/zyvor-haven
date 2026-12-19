@@ -18,7 +18,7 @@ Every Haven doc and when to read it.
 | [docs/architecture.md](architecture.md) | CRDs, reconcile order |
 | [docs/roadmap.md](roadmap.md) | v0 / v1 / v2 scope |
 
-Social assets: [docs/social/](https://github.com/zyvorai/zyvor-haven/tree/main/docs/social).
+Diagrams, icons and artwork: [graphics.md](graphics.md). Social assets: [docs/social/](https://github.com/zyvorai/zyvor-haven/tree/main/docs/social).
 
 ## More
 

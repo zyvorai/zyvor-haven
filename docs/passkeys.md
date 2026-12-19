@@ -20,6 +20,8 @@ COSE key parsing (ES256, RS256, EdDSA) and the registration and assertion
 verification of the WebAuthn specification live in `internal/idp/webauthn`. No new
 dependency was added.
 
+![Passkey sign-in: Haven sends a challenge, the authenticator signs it after the person verifies, Haven checks the signature.](assets/diagrams/flow-passkey.svg){ loading=lazy }
+
 ## Relying party configuration
 
 | Setting | Default |

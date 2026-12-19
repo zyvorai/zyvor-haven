@@ -21,8 +21,8 @@ const themeMarker = "<!--theme-->"
 // .err, .ok, .warn, .code, .row, .deny, .secondary, .fed, .wide, .item, .hero);
 // keep new pages to those.
 const themeCSS = `
-:root{color-scheme:light dark;--bg:#fff;--card:#fff;--glass:rgba(255,255,255,.74);--edge:rgba(0,0,0,.08);--surface:#f5f5f7;--field:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--link:#0066cc;--accent:#0071e3;--accent-h:#0077ed;--accent-a:#006edb;--on-accent:#fff;--err:#e30000;--ok:#1d7a3a;--ring:rgba(0,113,227,.25);--t1:#1d1d1f;--t2:#4b3fd1;--g1:#0a84ff;--g2:#5e5ce6;--g3:#bf5af2;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06),0 24px 64px rgba(60,60,140,.10);--m1:rgba(0,113,227,.16);--m2:rgba(94,92,230,.14);--m3:rgba(191,90,242,.11);--m4:rgba(50,200,190,.12)}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1d1d1f;--glass:rgba(29,29,31,.72);--edge:rgba(255,255,255,.1);--surface:#2a2a2d;--field:rgba(0,0,0,.5);--text:#f5f5f7;--muted:#86868b;--line:#424245;--link:#2997ff;--err:#ff453a;--ok:#30d158;--ring:rgba(41,151,255,.35);--t1:#f5f5f7;--t2:#9db8ff;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.5),0 32px 80px rgba(20,20,80,.35);--m1:rgba(10,132,255,.34);--m2:rgba(94,92,230,.32);--m3:rgba(191,90,242,.22);--m4:rgba(50,200,190,.16)}}
+:root{color-scheme:light dark;--bg:#fff;--card:#fff;--glass:rgba(255,255,255,.74);--edge:rgba(0,0,0,.08);--surface:#f5f5f7;--field:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--link:#0066cc;--accent:#0071e3;--accent-h:#0077ed;--accent-a:#006edb;--on-accent:#fff;--err:#e30000;--ok:#1d7a3a;--warn:#b25e00;--ring:rgba(0,113,227,.25);--t1:#1d1d1f;--t2:#4b3fd1;--g1:#0a84ff;--g2:#5e5ce6;--g3:#bf5af2;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06),0 24px 64px rgba(60,60,140,.10);--m1:rgba(0,113,227,.16);--m2:rgba(94,92,230,.14);--m3:rgba(191,90,242,.11);--m4:rgba(50,200,190,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1d1d1f;--glass:rgba(29,29,31,.72);--edge:rgba(255,255,255,.1);--surface:#2a2a2d;--field:rgba(0,0,0,.5);--text:#f5f5f7;--muted:#86868b;--line:#424245;--link:#2997ff;--err:#ff453a;--ok:#30d158;--warn:#ff9f0a;--ring:rgba(41,151,255,.35);--t1:#f5f5f7;--t2:#9db8ff;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.5),0 32px 80px rgba(20,20,80,.35);--m1:rgba(10,132,255,.34);--m2:rgba(94,92,230,.32);--m3:rgba(191,90,242,.22);--m4:rgba(50,200,190,.16)}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;letter-spacing:-.022em;overflow-x:hidden}
@@ -153,7 +153,7 @@ const (
 )
 
 // themeStyle is the full nonce'd style element injected into every page.
-const themeStyle = `<style nonce="{{.Nonce}}">` + themeCSS + consoleCSS + `</style>`
+const themeStyle = `<style nonce="{{.Nonce}}">` + themeCSS + spotCSS + consoleCSS + `</style>`
 
 // locMarker, written <html<!--loc-->>, opts a page into language and branding
 // (ui.go). Its data must then have a field L of type Loc.
@@ -162,7 +162,7 @@ const locMarker = "<!--loc-->"
 const (
 	locAttrs = ` lang="{{$.L.Lang}}"{{if $.L.RTL}} dir="rtl"{{end}}`
 	// The realm's accent colours follow the theme inside the same element.
-	locStyle  = `<style nonce="{{.Nonce}}">` + themeCSS + consoleCSS + `{{$.L.CSS}}</style>`
+	locStyle  = `<style nonce="{{.Nonce}}">` + themeCSS + spotCSS + consoleCSS + `{{$.L.CSS}}</style>`
 	locFooter = `{{with $.L.Links}}<footer class="legal">{{range .}}<a href="{{.URL}}" rel="noopener noreferrer">{{.Label}}</a>{{end}}</footer>{{end}}` + byFooterLoc + `</main>`
 )
 
@@ -201,6 +201,9 @@ var cheroMarkerRE = regexp.MustCompile(`<!--chero:([a-z-]+)-->`)
 // heroSVG renders the named illustration; it panics on an unknown name (only
 // reachable from package-level template initialisers).
 func heroSVG(name string) string {
+	if s := spotSVG(name); s != "" {
+		return s
+	}
 	g, ok := heroGlyphs[name]
 	if !ok {
 		panic("oidc: unknown hero " + name)
@@ -249,8 +252,9 @@ func withTheme(src string) string {
 		return hero
 	})
 	return heroMarkerRE.ReplaceAllStringFunc(src, func(m string) string {
-		svg := heroSVG(heroMarkerRE.FindStringSubmatch(m)[1])
-		if opted { // a realm logo takes the illustration's place
+		name := heroMarkerRE.FindStringSubmatch(m)[1]
+		svg := heroSVG(name)
+		if opted && !stateHeroes[name] { // a realm logo takes the illustration's place
 			return `{{if $.L.Logo}}{{$.L.Logo}}{{else}}` + svg + `{{end}}`
 		}
 		return svg

@@ -98,6 +98,8 @@ both bounded as above, and the cookie expires with the session. Unticked, nothin
 
 ## Single logout
 
+![RP-initiated logout with id_token_hint, back-channel notification of other apps, and redirect back.](assets/diagrams/flow-session-logout.svg){ loading=lazy }
+
 **RP-initiated logout.** `GET /realms/{realm}/protocol/openid-connect/logout`.
 
 - With `id_token_hint` (an ID token this server issued) and a `post_logout_redirect_uri` registered

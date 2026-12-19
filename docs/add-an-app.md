@@ -4,6 +4,10 @@
 playground at `/dev/`. It is DEV MODE ONLY: the server is in-memory and
 loopback-only, and the page must never be exposed.
 
+## What the sign-in does
+
+![Authorization code flow with PKCE between browser, app and Haven.](assets/diagrams/flow-auth-code-pkce.svg){ loading=lazy }
+
 ## Flow
 
 1. Start `haven-idp dev` and open `/dev/`.

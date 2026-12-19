@@ -443,7 +443,7 @@ var deviceTmpl = template.Must(template.New("device").Parse(withTheme(`<!doctype
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title>
 <!--theme--></head><body><main>
-{{if eq .Mode "done"}}{{if .Approved}}<!--hero:check-->{{else}}<!--hero:compass-->{{end}}{{else}}<!--chero:devices-->{{end}}
+{{if eq .Mode "done"}}{{if .Approved}}<!--hero:check-->{{else}}<!--hero:denied-->{{end}}{{else}}<!--chero:devices-->{{end}}
 <h1>{{.Title}}</h1>
 {{if .Error}}<p class="err" role="alert">{{.Error}}</p>{{end}}
 {{if eq .Mode "entry"}}

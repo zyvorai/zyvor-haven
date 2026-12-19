@@ -13,7 +13,7 @@
 [![30-day PoC](https://img.shields.io/badge/30--day_PoC-000000?style=for-the-badge)](https://zyvor.dev/poc?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
 [![Quickstart](https://img.shields.io/badge/Quickstart_with_make_dev-a78bfa?style=for-the-badge)](#quickstart)
 
-<img src="docs/social/haven-hero-dark.jpg" alt="Haven: one intent, one console, your own identity server." width="100%">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/marketing/hero-dark.svg"><img src="docs/assets/marketing/hero-light.svg" alt="Haven: one intent, one console, your own OpenID Connect identity server." width="100%"></picture>
 
 ### Identity for the private cloud.
 
@@ -28,6 +28,8 @@
 ---
 
 ## What's in the box
+
+![What is in the box: passkeys and MFA, standards core, agents and CLIs, Kubernetes native, Haven Guard, Time Machine, federation and SCIM, audit and signals.](docs/assets/marketing/feature-grid.svg)
 
 `haven-idp` is built in Go, stores everything in PostgreSQL, and runs as stateless replicas. Dev mode needs no database at all (`haven-idp dev`).
 
@@ -88,6 +90,12 @@ More: [docs/why-haven.md](docs/why-haven.md).
 ---
 
 ## How it fits together
+
+![How it works: declare an IdentityPlane, the controller reconciles it, people and agents sign in, you operate it from the console.](docs/assets/marketing/how-it-works.svg)
+
+![Haven architecture: users, apps and agents reach haven-idp, the console uses the Admin API, the controller manages the plane and a CloudNativePG cluster.](docs/assets/diagrams/architecture.svg)
+
+More diagrams: [sign-in with PKCE](docs/add-an-app.md), [device flow](docs/device-flow.md), [passkeys](docs/passkeys.md), [agent tokens](docs/agent-identities.md), [claim mapper](docs/claim-mapping.md), [integrations](docs/integrations/README.md), [logout](docs/sso-and-logout.md) and the [graphics gallery](docs/graphics.md).
 
 ![You state the intent; the controller does the work](docs/ux/readme-how-it-works.jpg)
 
@@ -269,6 +277,8 @@ Every page, with the design principles: [docs/documentation-map.md](docs/documen
 ---
 
 ## Part of the Zyvor stack
+
+![Integrations map with proof levels.](docs/assets/diagrams/integrations-map.svg)
 
 | Product | Role next to Haven |
 |---|---|
