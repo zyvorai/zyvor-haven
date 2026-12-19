@@ -64,6 +64,10 @@ func main() {
 		cancel()
 	}
 
+	if w := api.AdminGateWarning(); w != "" {
+		log.Print(w)
+	}
+
 	apiHandler := api.NewRouter(be, pr, auth.NewStoreFromEnv())
 
 	dist, err := fs.Sub(uiFS, "dist")

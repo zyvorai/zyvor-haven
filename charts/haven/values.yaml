@@ -27,6 +27,15 @@ console:
     accessModes:
       - ReadWriteOnce
   clientSecretRotationDays: 90
+  # Who may sign in to the console with single sign-on. The gate is CLOSED by
+  # default: with no group and no role, SSO sign-in is refused. Set at least one
+  # (comma separated): groups from the ID token, realm roles from the access token.
+  sso:
+    adminGroups: ""
+    adminRoles: ""
+    # Local development only: lets every user of the realm sign in as admin when
+    # no group or role is set. The console logs a WARN at startup. Never in production.
+    allowAnyUser: false
 
 # The identity server (haven-idp) the console talks to. See internal/render/IDP_CONTRACT.md.
 identity:

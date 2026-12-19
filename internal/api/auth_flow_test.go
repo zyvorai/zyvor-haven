@@ -49,6 +49,9 @@ func newAuthServer(t *testing.T, issuer string) (*Server, http.Handler) {
 	t.Setenv("HAVEN_OIDC_CLIENT_ID", "haven-console")
 	t.Setenv("HAVEN_CONSOLE_USER", "admin")
 	t.Setenv("HAVEN_CONSOLE_PASSWORD", "correct horse battery")
+	// The admin gate is closed by default (gate_test.go); these tests are about
+	// the rest of the flow, so they take the explicit dev opt-in.
+	t.Setenv("HAVEN_CONSOLE_ALLOW_ANY_USER", "true")
 	st := auth.NewStoreFromEnv()
 	s := &Server{Auth: st, Guard: auth.DefaultGuard()}
 	return s, NewRouter(nil, nil, st)

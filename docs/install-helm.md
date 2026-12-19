@@ -31,6 +31,16 @@ helm install haven ./charts/haven --namespace haven-system --create-namespace \
 
 Controller and console default to `enabled: false`; the chart installs RBAC by default.
 
+### The console admin gate is closed by default
+
+Single sign-on to the console is refused until you say who may sign in. Set a group or a realm role of the console's realm:
+
+```bash
+  --set console.sso.adminGroups=haven-admins      # or console.sso.adminRoles=...
+```
+
+`console.sso.allowAnyUser=true` lets every realm user in and is for local development only (the console logs a `WARN`). See [console.md](console.md#who-may-sign-in).
+
 ### The console needs the admin client secret
 
 The console reads Secret `platform-idp` (key `admin-client-secret`) from the release namespace, but the controller writes it to the plane's namespace. Until it is copied, the console pod does not start. After applying a plane named `platform` in namespace `identity` ([deploy-native.md](deploy-native.md)):

@@ -201,7 +201,10 @@ func printDevBanner(w io.Writer, base, issuer, realm, user string, c devCreds, r
 	p("  OIDC_ISSUER=%s OIDC_CLIENT_ID=%s\n\n", issuer, devAppClient)
 	p("Use it from the Haven console:\n")
 	p("  HAVEN_IDP_BACKEND=native HAVEN_IDP_URL=%s HAVEN_IDP_ADMIN_REALM=%s \\\n", base, realm)
-	p("  HAVEN_BOOTSTRAP_REALM=%s HAVEN_IDP_ADMIN_CLIENT_SECRET=%s haven-console\n\n", realm, c.AdminSecret)
+	p("  HAVEN_BOOTSTRAP_REALM=%s HAVEN_IDP_ADMIN_CLIENT_SECRET=%s \\\n", realm, c.AdminSecret)
+	p("  HAVEN_CONSOLE_ALLOW_ANY_USER=true haven-console\n")
+	p("  (the console refuses SSO sign-in unless an admin group or role is set; ALLOW_ANY_USER lets any\n")
+	p("   realm user in and is for this local dev server only: docs/console.md, \"Who may sign in\")\n\n")
 	p("Ctrl-C to stop.\n\n")
 }
 

@@ -17,7 +17,7 @@ func TestDevBannerConsoleCommandNamesRealm(t *testing.T) {
 		printDevBanner(&b, "http://127.0.0.1:8081", "http://127.0.0.1:8081/realms/"+realm, realm, "demo",
 			devCreds{Password: "pw", AdminSecret: "sekret"}, []string{"http://localhost:3000/callback"}, false)
 		out := b.String()
-		for _, want := range []string{"HAVEN_IDP_ADMIN_REALM=" + realm, "HAVEN_BOOTSTRAP_REALM=" + realm, "HAVEN_IDP_ADMIN_CLIENT_SECRET=sekret haven-console"} {
+		for _, want := range []string{"HAVEN_IDP_ADMIN_REALM=" + realm, "HAVEN_BOOTSTRAP_REALM=" + realm, "HAVEN_IDP_ADMIN_CLIENT_SECRET=sekret", "HAVEN_CONSOLE_ALLOW_ANY_USER=true haven-console", "Who may sign in"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("realm %s: banner lacks %q:\n%s", realm, want, out)
 			}

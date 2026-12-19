@@ -60,22 +60,42 @@ To try the console against `haven-idp dev`, use the command its banner prints. `
 
 ```sh
 HAVEN_IDP_BACKEND=native HAVEN_IDP_URL=http://127.0.0.1:8081 HAVEN_IDP_ADMIN_REALM=demo \
-HAVEN_BOOTSTRAP_REALM=demo HAVEN_IDP_ADMIN_CLIENT_SECRET=<printed secret> haven-console
+HAVEN_BOOTSTRAP_REALM=demo HAVEN_IDP_ADMIN_CLIENT_SECRET=<printed secret> \
+HAVEN_CONSOLE_ALLOW_ANY_USER=true haven-console
 ```
+
+The last variable is the [dev opt-in of the admin gate](#who-may-sign-in); the banner prints it for you.
+
+### Who may sign in
+
+!!! warning "Upgrade note: the admin gate is now closed by default"
+    Before this change, with `HAVEN_OIDC_ADMIN_GROUPS` and `HAVEN_OIDC_ADMIN_ROLES` both unset, **every user of the console's realm** became a console administrator after "Sign in with Haven". Now, with neither set, single sign-on sign-in is **refused**.
+
+Single sign-on is allowed only for members of a group or holders of a realm role you name:
+
+| Setting | Meaning |
+|---|---|
+| `HAVEN_OIDC_ADMIN_GROUPS` | Groups (ID token `groups` claim) whose members may sign in. |
+| `HAVEN_OIDC_ADMIN_ROLES` | Realm roles (access token `realm_access.roles`) whose holders may sign in. |
+| `HAVEN_CONSOLE_ALLOW_ANY_USER=true` | **Local development only.** Lets every user of the realm in when neither of the above is set. It does not widen a configured group or role. The console logs a `WARN` line at startup while it is on. `haven-idp dev` prints it in its console command. |
+
+With none of the three, "Sign in with Haven" returns to the sign-in page with: "Single sign-on is not set up for this console yet: no admin group or role is configured ...". The console logs a `WARN` at startup that says the same, and the audit log records `sso.failure` with `admin_not_configured`. The identity server is not contacted. Password sign-in (`HAVEN_CONSOLE_USER`) is not affected.
+
+To fix an install: create a group or role in the console's realm (for example `haven-admins`), add the people who administer Haven, and set `HAVEN_OIDC_ADMIN_GROUPS=haven-admins` (add the console client to `HAVEN_IDP_GROUPS_CLAIM_CLIENTS` on the identity server so the token carries `groups`). With the Helm chart, set `console.sso.adminGroups` or `console.sso.adminRoles`.
 
 ### Single sign-on settings
 
 | Variable | Effect |
 |---|---|
 | `HAVEN_OIDC_ADMIN_GROUPS` | Comma separated groups (ID token `groups`) allowed to sign in. Adds the `groups` scope. Add the console client to `HAVEN_IDP_GROUPS_CLAIM_CLIENTS` on the server. |
-| `HAVEN_OIDC_ADMIN_ROLES` | Same with realm roles from the access token (`realm_access.roles`). If both are unset every realm user becomes admin (legacy default). |
+| `HAVEN_OIDC_ADMIN_ROLES` | Same with realm roles from the access token (`realm_access.roles`). If both are unset, sign-in is refused (see [Who may sign in](#who-may-sign-in)); `HAVEN_CONSOLE_ALLOW_ANY_USER=true` is the local-development opt-in. |
 | `HAVEN_OIDC_SSO_ONLY` | Hide the password form (still reachable with `/login?method=password`). |
 | `HAVEN_OIDC_PROVIDER_NAME` | Button label, default `Haven`. |
 | `HAVEN_LOGIN_NOTICE` | Banner on the sign-in page. |
 | `HAVEN_OIDC_IDP_LOGOUT` | Sign-out also ends the Haven session (RP-initiated logout; `post_logout_redirect_uri` is `<console>/login`, registered automatically). |
 | `HAVEN_TRUST_PROXY` | Read the client address from `X-Forwarded-For` (only behind a trusted proxy). |
 
-The callback returns the session token in the URL fragment (`/login#haven_token=...`) and errors as `/login?sso_error=` with `denied`, `state`, `unavailable`, `exchange`, `token` or `no_access`; details are only logged. Password logins pause after 5 failures in 10 minutes (429 with `Retry-After`) and every sign-in event is logged with `audit=true`.
+The callback returns the session token in the URL fragment (`/login#haven_token=...`) and errors as `/login?sso_error=` with `denied`, `state`, `unavailable`, `exchange`, `token`, `no_access` or `admin_not_configured`; details are only logged. Password logins pause after 5 failures in 10 minutes (429 with `Retry-After`) and every sign-in event is logged with `audit=true`.
 
 ### Change passwords (UI)
 

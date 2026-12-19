@@ -112,6 +112,12 @@ describe('sign-in page', () => {
     await waitFor(() => expect(document.querySelector('.lg-error')?.textContent).toMatch(/not allowed to use the console/));
   });
 
+  it('says how to set up the admin gate when it is closed', async () => {
+    mockFetch(providers({ oidc: { enabled: true, login_url: '/x' }, providerName: 'Zyvor' }));
+    page('/login?sso_error=admin_not_configured');
+    await waitFor(() => expect(document.querySelector('.lg-error')?.textContent).toMatch(/HAVEN_OIDC_ADMIN_GROUPS.*Who may sign in/));
+  });
+
   it('reveals the password on request', async () => {
     mockFetch(providers());
     page();
@@ -124,7 +130,7 @@ describe('sign-in page', () => {
 
 describe('sso helpers', () => {
   it('names every error code', () => {
-    for (const c of ['denied', 'state', 'no_access', 'unavailable', 'exchange', 'token']) {
+    for (const c of ['denied', 'state', 'no_access', 'admin_not_configured', 'unavailable', 'exchange', 'token']) {
       expect(ssoErrorMessage(c, 'Zyvor').length).toBeGreaterThan(20);
     }
     expect(ssoErrorMessage('denied', 'Zyvor')).toContain('Zyvor');

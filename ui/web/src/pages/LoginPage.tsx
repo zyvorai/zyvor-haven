@@ -15,6 +15,8 @@ export function ssoErrorMessage(code: string, provider = 'your identity provider
       return 'That sign-in attempt expired or was interrupted. Start again.';
     case 'no_access':
       return 'You signed in, but your account is not allowed to use the console. Ask an administrator to add you to a console admin group or role.';
+    case 'admin_not_configured':
+      return 'Single sign-on is not set up for this console yet: no admin group or role is configured, so nobody can sign in with it. An administrator must set HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES (console documentation, section "Who may sign in").';
     case 'unavailable':
       return `${provider} is not reachable right now. Try again in a minute.`;
     default: // exchange, token
