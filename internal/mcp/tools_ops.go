@@ -259,3 +259,14 @@ func dedupe(in []string) []string {
 	}
 	return out
 }
+
+// protectedClient reports clients no MCP tool may change or delete, even with
+// --manage-all: Haven's own admin and console clients, the inert clients that
+// back agent and workload identities, and the Keycloak-style built-ins.
+func protectedClient(id string) bool {
+	switch id {
+	case "haven-admin", "haven-console", "dev-playground":
+		return true
+	}
+	return posture.IsBuiltInClient(id) || strings.HasPrefix(id, "agent-") || strings.HasPrefix(id, "wl-")
+}

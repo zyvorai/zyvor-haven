@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/zyvorai/haven/internal/idp"
-	"github.com/zyvorai/haven/internal/posture"
 )
 
 // createClientArgs are the arguments of create_client.
@@ -43,8 +42,8 @@ func (h *Haven) createClient(ctx context.Context, a createClientArgs) (any, erro
 	if !clientIDRe.MatchString(a.ClientID) {
 		return nil, fmt.Errorf("invalid client_id %q (letters, digits, . _ : @ -; at most 128)", short(a.ClientID))
 	}
-	if posture.IsBuiltInClient(a.ClientID) {
-		return nil, fmt.Errorf("client_id %q is reserved for a built-in client", a.ClientID)
+	if protectedClient(a.ClientID) {
+		return nil, fmt.Errorf("client_id %q is reserved (built-in, admin, agent or workload client)", a.ClientID)
 	}
 	name := strings.TrimSpace(a.Name)
 	if name == "" {
@@ -182,6 +181,9 @@ func (h *Haven) writeTools() []Tool {
 				reason, err := checkReason(a.Reason)
 				if err != nil {
 					return nil, err
+				}
+				if protectedClient(a.ClientID) {
+					return nil, fmt.Errorf("%q is a built-in, admin, agent or workload client and is never changed through MCP", a.ClientID)
 				}
 				c, err := h.clientByID(ctx, r, a.ClientID)
 				if err != nil {
@@ -498,8 +500,8 @@ func (h *Haven) writeTools() []Tool {
 				if err := h.managedOnly(c, "secret rotation"); err != nil {
 					return nil, err
 				}
-				if posture.IsBuiltInClient(c.ClientID) {
-					return nil, errors.New("built-in clients are rotated by an operator, not through MCP")
+				if protectedClient(c.ClientID) {
+					return nil, errors.New("built-in, admin, agent and workload clients are rotated by an operator, not through MCP")
 				}
 				file := a.SecretFile
 				if file == "" {
@@ -656,7 +658,7 @@ func (h *Haven) destructiveTools() []Tool {
 				if err := confirmed(a.Confirm, a.ClientID); err != nil {
 					return nil, err
 				}
-				if posture.IsBuiltInClient(a.ClientID) {
+				if protectedClient(a.ClientID) {
 					return nil, fmt.Errorf("%q is a built-in client and is never deleted through MCP", a.ClientID)
 				}
 				c, err := h.clientByID(ctx, r, a.ClientID)
