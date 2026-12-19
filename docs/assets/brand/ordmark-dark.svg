@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="Haven">
+  <title>Haven</title>
+  <defs>
+    <linearGradient id="haven-g" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0a84ff"/>
+      <stop offset="1" stop-color="#5e5ce6"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#haven-g)" fill-rule="evenodd" stroke="url(#haven-g)" stroke-width="3" stroke-linejoin="round" d="M32 3 54 10.5V30C54 44.5 44.5 54.5 32 61 19.5 54.5 10 44.5 10 30V10.5ZM32 20.5a7.5 7.5 0 0 1 3.6 14.1L37.8 47H26.2l2.2-12.4A7.5 7.5 0 0 1 32 20.5Z"/>
+  <g transform="translate(84 10)" fill="none" stroke="#1d1d1f" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v40M27 4v40M3 24h24"/><circle cx="54" cy="31" r="10"/><path d="M64 18v26"/><path d="M82 20l11 24 11-24"/><path d="M114 31h20"/><path d="M134 31a10 10 0 1 0-3 7.1"/><path d="M154 20v24M154 30a10 10 0 0 1 20 0v14"/></g>
+</svg>

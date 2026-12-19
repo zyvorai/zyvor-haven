@@ -8,6 +8,7 @@ package i18n
 var catalogHI = map[string]string{ // #nosec G101 -- translated page text; no credentials
 	// ---- sign-in, password reset, email verification ----
 	"Sign in":                      "साइन इन करें",
+	"Secured by Haven":             "Haven द्वारा सुरक्षित",
 	"Sign in to %s":                "%s में साइन इन करें",
 	"Username or email":            "उपयोगकर्ता नाम या ईमेल",
 	"Password":                     "पासवर्ड",

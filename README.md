@@ -1,6 +1,6 @@
 <div align="center">
 
-# Haven
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/wordmark-dark.svg"><img src="docs/assets/brand/wordmark.svg" alt="Haven" height="72"></picture></h1>
 
 [![CI](https://github.com/zyvorai/zyvor-haven/actions/workflows/ci.yml/badge.svg)](https://github.com/zyvorai/zyvor-haven/actions/workflows/ci.yml)
 [![License: Zyvor Production](https://img.shields.io/badge/license-Zyvor%20Production%20Licence%20v2.0-blue.svg)](LICENSE)

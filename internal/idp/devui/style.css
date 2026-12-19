@@ -31,3 +31,14 @@ textarea,input[type=text],input[type=password]{font:inherit;max-width:100%;backg
 textarea{width:100%}
 .snippet{max-height:30rem}
 h3{font-size:1.05rem}h4{font-size:1rem;margin:.2rem 0}
+h1.brand{display:flex;align-items:center;gap:.6rem;margin-top:1.5rem}
+h1.brand img{flex:0 0 auto}
+main{padding-top:.25rem}
+.banner{letter-spacing:.04em;font-size:.85rem}
+button,textarea,input[type=text],input[type=password]{border-radius:10px}
+button{min-height:2.4rem;transition:border-color .15s,background-color .15s}
+button[type=submit],#wz-create{background:var(--accent);border-color:var(--accent);color:#fff}
+button[type=submit]:hover:not(:disabled){filter:brightness(1.08)}
+pre,.tok,.secret,#timeline>li,fieldset{border-radius:12px}
+:focus-visible{outline-width:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

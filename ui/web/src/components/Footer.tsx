@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 import { Link } from 'react-router-dom';
-import { ZyvorLogo } from './ZyvorLogo';
+import { HavenLogo } from './HavenLogo';
 
 export function Footer() {
   return (
@@ -10,7 +10,7 @@ export function Footer() {
       <div className="wrap footer-inner">
         <div className="footer-brand">
           <a href="https://zyvor.dev" target="_blank" rel="noreferrer">
-            <ZyvorLogo className="footer-logo" />
+            <HavenLogo className="footer-logo" />
           </a>
           <div>
             <div className="footer-meta">Haven by Zyvor</div>

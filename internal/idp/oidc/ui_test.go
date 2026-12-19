@@ -336,7 +336,7 @@ func TestRightToLeftAndZeroLoc(t *testing.T) {
 // branding, so new pages written without it keep working.
 func TestPageWithoutOptInIsUnchanged(t *testing.T) {
 	src := withTheme("<!doctype html>\n<html lang=\"en\"><head><!--theme--></head><body><main><!--hero:lock--><p>x</p></main></body></html>")
-	if strings.Contains(src, ".L") || !strings.Contains(src, "<p>x</p></main>") {
+	if strings.Contains(src, ".L") || !strings.Contains(src, "<p>x</p><div class=\"by\">") {
 		t.Fatalf("opt-in markup added to a page that did not ask: %s", afterStyle(src))
 	}
 }

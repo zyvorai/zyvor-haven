@@ -10,8 +10,8 @@ site_dir: site
 
 theme:
   name: material
-  logo: assets/readme/zyvor-logo.svg
-  favicon: assets/readme/zyvor-logo.png
+  logo: assets/brand/mark.svg
+  favicon: assets/brand/favicon.svg
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
