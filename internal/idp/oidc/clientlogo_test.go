@@ -19,7 +19,7 @@ import (
 	"github.com/zyvorai/haven/internal/idp/core"
 )
 
-const testMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a2e"/><stop offset="1" stop-color="#d9480f"/></linearGradient></defs><path d="M32 5 56 18.5v27L32 59 8 45.5v-27z" fill="url(#g)"/></svg>`
+const testMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0071e3"/><stop offset="1" stop-color="#0058c8"/></linearGradient></defs><path d="M32 5 56 18.5v27L32 59 8 45.5v-27z" fill="url(#g)"/></svg>`
 
 func testPNG(t *testing.T) clientlogo.Image {
 	t.Helper()

@@ -57,8 +57,8 @@ func TestProductLogosAreValid(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if !strings.Contains(mustRead(t, "logos/kryton.svg"), "#ff7a2e") {
-		t.Error("the Kryton logo is not the orange Kryton mark")
+	if !strings.Contains(mustRead(t, "logos/kryton.svg"), "#0071e3") {
+		t.Error("the Kryton logo is not the blue Kryton mark")
 	}
 }
 
@@ -125,7 +125,7 @@ func TestClientCreateLogo(t *testing.T) {
 		t.Fatalf("create: %d %s", code, errs)
 	}
 	code, typ, body := logo("kryton")
-	if code != 200 || typ != "image/svg+xml" || !strings.Contains(string(body), "#ff7a2e") {
+	if code != 200 || typ != "image/svg+xml" || !strings.Contains(string(body), "#0071e3") {
 		t.Fatalf("kryton logo: %d %s %.80s", code, typ, body)
 	}
 	for _, p := range []string{"kairon", "veyron", "fluxvm"} {

@@ -2,11 +2,11 @@
   <title>Haven: identity for the private cloud</title>
   <defs>
     <linearGradient id="g" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0a84ff"/>
-      <stop offset="1" stop-color="#5e5ce6"/>
+      <stop offset="0" stop-color="#2997ff"/>
+      <stop offset="1" stop-color="#0071e3"/>
     </linearGradient>
     <radialGradient id="glow1" cx="22%" cy="20%" r="55%"><stop offset="0" stop-color="#0a84ff" stop-opacity=".38"/><stop offset="1" stop-color="#0a84ff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="glow2" cx="85%" cy="85%" r="55%"><stop offset="0" stop-color="#bf5af2" stop-opacity=".28"/><stop offset="1" stop-color="#bf5af2" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow2" cx="85%" cy="85%" r="55%"><stop offset="0" stop-color="#2997ff" stop-opacity=".28"/><stop offset="1" stop-color="#2997ff" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1200" height="630" fill="#0b0b0f"/>
   <rect width="1200" height="630" fill="url(#glow1)"/>

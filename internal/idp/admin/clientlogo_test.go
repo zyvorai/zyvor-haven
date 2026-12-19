@@ -16,7 +16,7 @@ import (
 	"testing"
 )
 
-const adminMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="12" fill="#ff7a2e"/></svg>`
+const adminMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="12" fill="#0071e3"/></svg>`
 
 func dataURI(typ string, b []byte) string {
 	return "data:" + typ + ";base64," + base64.StdEncoding.EncodeToString(b)

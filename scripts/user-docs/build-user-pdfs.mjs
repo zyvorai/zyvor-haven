@@ -43,7 +43,7 @@ const MARKED_CANDIDATES = [
 const MARKED = MARKED_CANDIDATES.find((p) => existsSync(p))
 
 const THEMES = {
-  Haven: { accent: '#34d399', grad: '#04140f,#064e3b,#0d1b2a', brandHtml: 'Ha<span>ven</span>' },
+  Haven: { accent: '#2997ff', grad: '#001a38,#00418a,#0d1b2a', brandHtml: 'Ha<span>ven</span>' },
   'Zyvor Janus': { accent: '#a78bfa', grad: '#0a0614,#1e1b4b,#0d1b2a', brandHtml: 'Zyvor <span>Janus</span>' },
   Axiom: { accent: '#6ab6f0', grad: '#0a0a12,#1a1528,#0d1b2a', brandHtml: 'Ax<span>iom</span>' },
   'Zyvor Relay': { accent: '#00E5FF', grad: '#03040B,#0a1628,#1a0a2e', brandHtml: 'Zyvor <span>Relay</span>' },

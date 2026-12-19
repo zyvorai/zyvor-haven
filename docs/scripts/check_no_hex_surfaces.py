@@ -11,7 +11,7 @@ docs/stylesheets/apple-glass.css, never be hardcoded inline.
 
 Only front matter (the `hero:` block) is scanned in markdown files, not
 page prose, since guides legitimately reference hex codes descriptively
-(e.g. "Zyvor orange (`#f97316`)") without that being a UI surface.
+(e.g. "Zyvor blue (`#0071e3`)") without that being a UI surface.
 """
 
 import re

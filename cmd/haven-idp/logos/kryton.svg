@@ -2,8 +2,8 @@
   <title>Kryton</title>
   <defs>
     <linearGradient id="kg" x1="10" y1="4" x2="54" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ff7a2e"/>
-      <stop offset="1" stop-color="#d9480f"/>
+      <stop offset="0" stop-color="#0a84ff"/>
+      <stop offset="1" stop-color="#0071e3"/>
     </linearGradient>
   </defs>
   <path d="M32 5 56 18.5v27L32 59 8 45.5v-27z" fill="url(#kg)" stroke="url(#kg)" stroke-width="5" stroke-linejoin="round"/>

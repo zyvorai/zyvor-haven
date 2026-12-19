@@ -20,8 +20,8 @@ const krytonMark = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" 
   <title>Kryton</title>
   <defs>
     <linearGradient id="kg" x1="10" y1="4" x2="54" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ff7a2e"/>
-      <stop offset="1" stop-color="#d9480f"/>
+      <stop offset="0" stop-color="#0a84ff"/>
+      <stop offset="1" stop-color="#0071e3"/>
     </linearGradient>
   </defs>
   <path d="M32 5 56 18.5v27L32 59 8 45.5v-27z" fill="url(#kg)" stroke="url(#kg)" stroke-width="5" stroke-linejoin="round"/>
@@ -99,7 +99,7 @@ func TestSVGIsRebuiltNotCopied(t *testing.T) {
 			t.Errorf("rebuilt document still has %q: %s", gone, doc)
 		}
 	}
-	for _, kept := range []string{`xmlns="http://www.w3.org/2000/svg"`, `viewBox="0 0 64 64"`, `<linearGradient id="kg"`, `fill="url(#kg)"`, `stop-color="#ff7a2e"`} {
+	for _, kept := range []string{`xmlns="http://www.w3.org/2000/svg"`, `viewBox="0 0 64 64"`, `<linearGradient id="kg"`, `fill="url(#kg)"`, `stop-color="#0a84ff"`} {
 		if !strings.Contains(doc, kept) {
 			t.Errorf("rebuilt document lost %q: %s", kept, doc)
 		}

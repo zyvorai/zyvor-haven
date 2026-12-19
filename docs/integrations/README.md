@@ -19,7 +19,7 @@ missing redirect URIs (and the product's logo, when the client has none) to an e
 prints machine-readable settings.
 
 Each product is registered with its own **logo**, shown on Haven's sign-in, consent, device and sign-out pages instead of
-a generated initial: Kryton's orange hexagon mark, and a small original mark for Kairon, Veyron and FluxVM (about 0.5 KB
+a generated initial: Kryton's blue hexagon mark, and a small original mark for Kairon, Veyron and FluxVM (about 0.5 KB
 SVG each, embedded in `haven-idp`). `--logo-file PATH` replaces it with your own PNG, JPEG, WebP or SVG (64 KB at most,
 uploaded to Haven, never loaded from a URL), `--no-logo` leaves the client without one; the `generic` product has none
 unless you pass a file. See [Per-client logo](../branding-and-i18n.md#per-client-logo).
