@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "haven": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer ${HAVEN_MCP_TOKEN}" }
+    }
+  }
+}

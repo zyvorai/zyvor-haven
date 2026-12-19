@@ -103,6 +103,8 @@ nav:
       - Device login (CLI, CI): device-flow.md
       - Workload identity (no static secrets): workload-identity.md
       - Agent and MCP identities: agent-identities.md
+      - MCP server for administering Haven: mcp.md
+      - Haven for AI agents: agents.md
       - MCP resource indicators and discovery: mcp-resource-indicators.md
       - SCIM provisioning: scim.md
       - CIBA (approve an agent out of band): ciba.md

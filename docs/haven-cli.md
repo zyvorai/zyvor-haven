@@ -27,6 +27,8 @@ you want refresh tokens. The client id is what you pass as `--client-id`.
 
 ## Commands
 
+`haven mcp serve` is a different command: an MCP server that lets an AI agent administer Haven. See [mcp.md](mcp.md).
+
 | Command | What it does |
 |---|---|
 | `haven login --issuer URL --client-id ID` | Device flow login, stores credentials |

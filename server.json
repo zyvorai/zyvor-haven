@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.zyvorai/haven",
+  "title": "Haven",
+  "description": "Administer a Haven identity server from an agent: realms, clients, users, sessions, Guard posture, Time Machine and Access Review. Read-only by default; writes need a reason and are audited.",
+  "version": "0.2.0",
+  "repository": {
+    "url": "https://github.com/zyvorai/zyvor-haven",
+    "source": "github"
+  },
+  "websiteUrl": "https://zyvorai.github.io/zyvor-haven/mcp/",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/zyvorai/haven-mcp:0.2.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "HAVEN_URL", "description": "Base URL of haven-idp, e.g. https://auth.example.com.", "isRequired": true },
+        { "name": "HAVEN_REALM", "description": "Admin realm (the realm the agent identity is registered in).", "isRequired": true },
+        { "name": "HAVEN_AGENT_CLIENT_ID", "description": "Client id (agent-...) of the Haven agent identity the server acts as. Preferred over a static token.", "isRequired": false },
+        { "name": "HAVEN_AGENT_CREDENTIAL_FILE", "description": "Path of a file holding the agent credential (hvag_..., short-lived, revocable). Re-read on every token exchange; never logged or returned to the model.", "isRequired": false, "isSecret": true },
+        { "name": "HAVEN_TOKEN_FILE", "description": "Alternative to an agent identity: a file holding a short-lived admin access token.", "isRequired": false, "isSecret": true },
+        { "name": "HAVEN_MCP_READ_ONLY", "description": "Set to \"true\" to hard-disable every tool that changes state. The server is read-only unless --allow-write is appended to the container arguments; the image never sets it.", "default": "false" }
+      ]
+    }
+  ]
+}

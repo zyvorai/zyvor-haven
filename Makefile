@@ -1,6 +1,6 @@
 # Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-.PHONY: check-versions dev-image crds operators dev prod doctor wait secrets-prod ui-install ui-dev ui-build console-build console-test console-run controller-build controller-deploy docs-install docs-serve docs-build image-console image-controller image-idp images idp-build idp-dev build-haven build-darwin macos-pkg
+.PHONY: check-versions dev-image crds operators dev prod doctor wait secrets-prod ui-install ui-dev ui-build console-build console-test console-run controller-build controller-deploy docs-install docs-serve docs-build image-console image-controller image-idp image-mcp images idp-build idp-dev build-haven build-darwin macos-pkg
 
 IMAGE_REGISTRY ?= ghcr.io/zyvorai
 VERSION ?= $(shell sed -n 's/^HAVEN_VERSION=//p' versions.env)
@@ -97,7 +97,10 @@ image-controller:
 image-idp:
 	$(DOCKER) build $(IMAGE_LABELS) -f Dockerfile.idp -t $(IMAGE_REGISTRY)/haven-idp:$(VERSION) .
 
-images: image-console image-controller image-idp
+image-mcp:
+	$(DOCKER) build $(IMAGE_LABELS) -f Dockerfile.mcp -t $(IMAGE_REGISTRY)/haven-mcp:$(VERSION) .
+
+images: image-console image-controller image-idp image-mcp
 
 idp-build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/haven-idp ./cmd/haven-idp

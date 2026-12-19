@@ -98,3 +98,46 @@ plane:
 observability:
   # ServiceMonitor for the idp `metrics` port (needs the Prometheus Operator CRDs and idp.enabled).
   serviceMonitor: false
+
+# Optional MCP server so AI agents can administer Haven (docs/mcp.md). Off by default.
+# A separate Deployment that acts as a Haven AGENT IDENTITY (RFC 8693 token exchange, 5-minute
+# tokens, `act` claim in Haven's audit log), not as the admin client. It starts read-only; writes
+# need allowWrite, deletes and restores also allowDestructive. Clients reach it at
+# http://<release>-mcp:8765/mcp with a bearer token: a Haven-issued token (http.issuer + http.audience,
+# preferred) or a shared token Secret (http.tokenSecret). Put TLS (Ingress or Gateway) in front of
+# it before exposing it outside the cluster.
+#   1. Register the agent in the admin realm and issue a credential (docs/agents.md).
+#   2. kubectl -n <ns> create secret generic haven-mcp-agent --from-file=credential=<file with the hvag_ value>
+#   3. helm upgrade --install haven charts/haven --set mcp.enabled=true --set mcp.agent.clientId=agent-... \
+#        --set mcp.agent.credentialSecret.name=haven-mcp-agent
+# The credential expires (7 days at most); rotate the Secret before then.
+mcp:
+  enabled: false
+  image:
+    repository: ghcr.io/zyvorai/haven-mcp   # built from Dockerfile.mcp; tag defaults to the chart appVersion
+    tag: ""
+  # The Admin API only accepts tokens whose audience is its PUBLIC URL + /admin/v1. When the server reaches haven-idp
+  # through an in-cluster URL, set this (default: idp.baseUrl + /admin/v1 when idp.baseUrl is set).
+  adminAudience: ""
+  agent:
+    clientId: ""                           # agent-... of the registered agent identity
+    credentialSecret: {name: "", key: credential}
+  http:
+    issuer: ""                             # e.g. https://auth.example.com/realms/platform: accept Haven-issued tokens
+    audience: ""                           # this server's public resource URL, e.g. https://mcp.example.com/mcp
+    tokenSecret: {name: "", key: token}    # alternative: one shared bearer token
+  readOnly: false
+  allowWrite: false
+  allowDestructive: false
+  manageAll: false
+  allowTools: []
+  allowOrigins: []
+  maxClients: 10
+  maxUsers: 20
+  maxAgents: 5
+  maxGrantMinutes: 480
+  ratePerMinute: 120
+  service: {type: ClusterIP, port: 8765, targetPort: 8765}
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {memory: 128Mi}

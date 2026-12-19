@@ -63,7 +63,7 @@ func (a *api) grantEvent(r *http.Request, rl core.Realm, typ string, g core.Role
 	}
 	err := a.cfg.Store.AppendEvent(r.Context(), core.Event{
 		Time: a.cfg.Clock().UTC(), Realm: rl.Name, Type: typ, UserID: g.UserID,
-		Detail: "grant " + g.Role + " until " + g.ExpiresAt.UTC().Format(time.RFC3339) + " by " + actorOf(r),
+		Detail: "grant " + g.Role + " until " + g.ExpiresAt.UTC().Format(time.RFC3339) + " by " + actorOf(r) + reasonSuffix(r),
 	})
 	if err != nil {
 		a.cfg.Logger.Error("admin: append event", "err", err.Error())
