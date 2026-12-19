@@ -32,6 +32,8 @@ Usage:
 Connection (credentials come ONLY from the environment or files, never from flags):
   HAVEN_URL                    base URL of haven-idp, e.g. https://haven.example.com   (or --url)
   HAVEN_REALM                  admin realm; default realm for tools                     (or --realm)
+  HAVEN_ADMIN_AUDIENCE         the Admin API's PUBLIC URL + /admin/v1, when HAVEN_URL is an internal
+                               address (the agent token's audience must be the public one)  (or --admin-audience)
 
   Preferred, a Haven agent identity (RFC 8693 token exchange, 5-minute tokens, 'act' claim):
   HAVEN_AGENT_CLIENT_ID        agent-...                                                (or --agent-client-id)
@@ -126,14 +128,15 @@ func build(args []string, getenv func(string) string, stderr io.Writer, dry bool
 	fs.SetOutput(io.Discard)
 	pol := DefaultPolicy()
 	var (
-		transport, listen, url, realm, consoleURL, agentID, secretDir, allowTools, caFile string
-		httpIssuer, httpAudience, httpScope                                               string
-		readOnly, insecure                                                                bool
-		origins                                                                           multi
+		adminAudience, transport, listen, url, realm, consoleURL, agentID, secretDir, allowTools, caFile string
+		httpIssuer, httpAudience, httpScope                                                              string
+		readOnly, insecure                                                                               bool
+		origins                                                                                          multi
 	)
 	fs.StringVar(&transport, "transport", "stdio", "")
 	fs.StringVar(&listen, "listen", "127.0.0.1:8787", "")
 	fs.StringVar(&url, "url", envOr(getenv, "HAVEN_URL", ""), "")
+	fs.StringVar(&adminAudience, "admin-audience", envOr(getenv, "HAVEN_ADMIN_AUDIENCE", ""), "")
 	fs.StringVar(&realm, "realm", envOr(getenv, "HAVEN_REALM", ""), "")
 	fs.StringVar(&consoleURL, "console-url", envOr(getenv, "HAVEN_CONSOLE_URL", ""), "")
 	fs.StringVar(&agentID, "agent-client-id", envOr(getenv, "HAVEN_AGENT_CLIENT_ID", ""), "")
@@ -221,7 +224,11 @@ func build(args []string, getenv func(string) string, stderr io.Writer, dry bool
 		if pol.AllowWrite && !pol.ReadOnly {
 			scope = ScopeWrite
 		}
-		tokens = &AgentToken{Issuer: base + "/realms/" + realm, ClientID: agentID, Credential: cred, Audience: base + "/admin/v1", Scope: scope, HTTP: hc}
+		aud := adminAudience
+		if aud == "" {
+			aud = base + "/admin/v1"
+		}
+		tokens = &AgentToken{Issuer: base + "/realms/" + realm, ClientID: agentID, Credential: cred, Audience: aud, Scope: scope, HTTP: hc}
 	case getenv("HAVEN_TOKEN") != "" || getenv("HAVEN_TOKEN_FILE") != "":
 		tokens = NewStaticToken(strings.TrimSpace(getenv("HAVEN_TOKEN")), getenv("HAVEN_TOKEN_FILE"))
 	default:

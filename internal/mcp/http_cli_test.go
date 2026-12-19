@@ -13,6 +13,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -256,5 +257,46 @@ func TestCLIServeStdioEndToEnd(t *testing.T) {
 	}
 	if strings.Contains(out.String()+errb.String(), adminToken) {
 		t.Error("token leaked to stdout or stderr")
+	}
+}
+
+func TestCLIAgentIdentityEndToEnd(t *testing.T) {
+	fk := newFake(t)
+	var form string
+	mux := http.NewServeMux()
+	mux.HandleFunc("/realms/demo/protocol/openid-connect/token", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		form = string(b)
+		jsonOut(w, 200, map[string]any{"access_token": adminToken, "expires_in": 300, "token_type": "Bearer"})
+	})
+	mux.HandleFunc("/admin/v1/", func(w http.ResponseWriter, r *http.Request) { fk.handle(w, r) })
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	credFile := filepath.Join(t.TempDir(), "cred")
+	_ = os.WriteFile(credFile, []byte("hvag_testcredential0123456789\n"), 0o600)
+	env := map[string]string{"HAVEN_URL": srv.URL, "HAVEN_REALM": "demo", "HAVEN_AGENT_CLIENT_ID": "agent-t", "HAVEN_AGENT_CREDENTIAL_FILE": credFile,
+		"HAVEN_ADMIN_AUDIENCE": "https://public.example.com/admin/v1"}
+	call := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_realms","arguments":{}}}` + "\n"
+	run := func(extra ...string) string {
+		var out, errb bytes.Buffer
+		if c := Main(context.Background(), append([]string{"serve"}, extra...), func(k string) string { return env[k] }, strings.NewReader(call), &out, &errb); c != 0 {
+			t.Fatalf("exit %d: %s", c, errb.String())
+		}
+		if strings.Contains(out.String()+errb.String(), "hvag_testcredential") {
+			t.Error("credential leaked")
+		}
+		return out.String()
+	}
+	if o := run(); !strings.Contains(o, `"realm":"demo"`) {
+		t.Fatalf("list_realms through an agent token: %s", o)
+	}
+	for _, want := range []string{"audience=https%3A%2F%2Fpublic.example.com%2Fadmin%2Fv1", "scope=haven%3Aadmin%3Aread", "client_id=agent-t"} {
+		if !strings.Contains(form, want) {
+			t.Errorf("read-only server must ask for %s: %s", want, form)
+		}
+	}
+	run("--allow-write")
+	if !strings.Contains(form, "scope=haven%3Aadmin%3Awrite") {
+		t.Errorf("--allow-write must ask for the write scope: %s", form)
 	}
 }

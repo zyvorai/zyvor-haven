@@ -108,3 +108,17 @@ Under `/admin/v1/realms/{realm}`; mutating calls are audited (see `SPEC.md`).
 * Agents cannot be re-owned or edited: delete and recreate.
 * No introspection-time revocation of already issued access tokens.
 * Tested with software-generated tokens and the in-process provider; no real MCP client or server was used.
+
+## Using an agent identity against the Admin API
+
+An agent whose owner holds the `haven-admin` role can call the [Admin API](https://github.com/zyvorai/zyvor-haven/blob/main/internal/idp/admin/SPEC.md)
+with its own token, which is what `haven mcp serve` does ([mcp.md](mcp.md), [agents.md](agents.md)). The Admin API accepts
+such a token only when all of these hold, on every request:
+
+* the token carries an `act.sub` of `agent:<client id>` and the same `client_id`, and is a plain bearer token (not DPoP-bound);
+* its audience is the Admin API's **public** URL plus `/admin/v1` (put that in the agent's `audiences`);
+* its scope has `haven:admin:read` for `GET`/`HEAD`, or `haven:admin:write` for anything else (write implies read);
+* the agent exists, is enabled, and is owned by the token's subject; the owner exists, is enabled and holds `haven-admin`.
+
+The audit actor of such a call is `agent:<client id>`. A write may carry `X-Haven-Reason` (10 to 300 characters) and
+`X-Haven-Via`; both are recorded in the audit detail as `| via=<tool> by=<actor> reason=<text>` and grant nothing.

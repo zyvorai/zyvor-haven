@@ -50,9 +50,10 @@ secrets = os.path.join(work, "secrets")
 
 env = dict(os.environ, HAVEN_URL=URL, HAVEN_REALM=REALM, HAVEN_AGENT_CLIENT_ID=ag["clientId"], HAVEN_AGENT_CREDENTIAL_FILE=credfile)
 env.pop("HAVEN_ADMIN_SECRET", None)
-def serve(*flags):
+console_env = {k: env.pop(k) for k in ("HAVEN_CONSOLE_URL", "HAVEN_CONSOLE_TOKEN") if k in env}
+def serve(*flags, console=False):
     return subprocess.Popen([haven, "mcp", "serve", "--secret-dir", secrets, *flags], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=open(os.path.join(work, "stderr.log"), "a"), text=True, env=env)
+                            stderr=open(os.path.join(work, "stderr.log"), "a"), text=True, env=dict(env, **(console_env if console else {})))
 
 class Client:
     def __init__(self, p): self.p, self.n = p, 0
@@ -72,8 +73,8 @@ class Client:
         return res["isError"], txt
     def close(self): self.p.stdin.close(); self.p.wait(timeout=10); return self.p.returncode
 
-def start(*flags):
-    c = Client(serve(*flags))
+def start(*flags, console=False):
+    c = Client(serve(*flags, console=console))
     r = c.send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "e2e", "version": "1"}})
     c.send("notifications/initialized", notify=True)
     return c, r
@@ -153,7 +154,7 @@ check("credential never in logs", cr["secret"] not in logs and "eyJ" not in logs
 check("clean exit", c.close() == 0)
 
 # --- 3. destructive session -------------------------------------------------------------
-c, _ = start("--allow-write", "--allow-destructive")
+c, _ = start("--allow-write", "--allow-destructive", console=True)
 e, v = c.tool("delete_client", client_id="demo-app", confirm="demo-app", reason="e2e: not ours"); check("delete of a client MCP did not create is refused", e, v)
 e, v = c.tool("delete_client", client_id="e2e-web", confirm="wrong", reason="e2e: wrong confirm"); check("delete needs the exact name", e and "confirm" in v, v)
 e, v = c.tool("delete_client", client_id="e2e-web", confirm="e2e-web", reason="e2e: delete client"); check("delete_client", not e and v["deleted"], v)
@@ -164,11 +165,65 @@ e, v = c.tool("disable_realm", realm=REALM, confirm=REALM, reason="e2e: admin re
 e, v = c.tool("disable_realm", realm="e2e-scratch", confirm="e2e-scratch", reason="e2e: disable scratch"); check("disable_realm", not e, v)
 _, rl = http("GET", "/admin/v1/realms/e2e-scratch", token=admin); check("realm is really disabled", rl and rl.get("enabled") is False, rl)
 if os.environ.get("HAVEN_CONSOLE_URL"):
-    e, v = c.tool("list_recovery_points"); check("console: list_recovery_points", not e, v)
-    e, v = c.tool("credential_inventory"); check("console: credential_inventory", not e, v)
+    CON, CTOK = os.environ["HAVEN_CONSOLE_URL"].rstrip("/"), os.environ["HAVEN_CONSOLE_TOKEN"]
+    def con(method, path, body=None):
+        rq = urllib.request.Request(CON + path, data=json.dumps(body).encode() if body is not None else None, method=method,
+                                    headers={"Authorization": "Bearer " + CTOK, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(rq, timeout=30) as r: return r.status, json.loads(r.read() or b"null")
+        except urllib.error.HTTPError as e: return e.code, e.read()
+    cs, snap = con("POST", "/api/v1/time-machine/snapshots", {"realm": REALM, "reason": "e2e"}); check("console: take a recovery point", cs < 300, snap)
+    sid = snap["id"]
+    e, v = c.tool("list_recovery_points", realm=REALM); check("console: list_recovery_points", not e and any(x["id"] == sid for x in v), v)
+    e, v = c.tool("recovery_point_diff", id=sid); check("console: recovery_point_diff", not e, v)
+    e, v = c.tool("credential_inventory"); check("console: credential_inventory", not e and "items" in v, v)
     e, v = c.tool("access_review_report", realm=REALM); check("console: access_review_report", not e, v)
-    e, v = c.tool("restore_recovery_point", id="nope", new_realm=REALM, confirm=REALM, reason="e2e: in place"); check("restore into the admin realm refused", e, v)
+    e, v = c.tool("security_posture", realm=REALM); check("console: security_posture via /api/v1/security/posture", not e and "console" in v.get("source", ""), v)
+    e, v = c.tool("restore_recovery_point", id=sid, new_realm=REALM, confirm=REALM, reason="e2e: in place"); check("restore into the admin realm refused", e, v)
+    e, v = c.tool("restore_recovery_point", id=sid, new_realm="e2e-restored", confirm="wrong", reason="e2e: no confirm"); check("restore needs confirm", e and "confirm" in v, v)
+    e, v = c.tool("restore_recovery_point", id=sid, new_realm="e2e-restored", confirm="e2e-restored", reason="e2e: restore into a new realm"); check("restore into a NEW realm", not e and v["restored"], v)
+    cc, rr = http("GET", "/admin/v1/realms/e2e-restored", token=admin); check("the restored realm exists", cc == 200, rr)
 check("clean exit", c.close() == 0)
+
+# --- 3b. Streamable HTTP with a Haven-issued token (an agent token whose audience is the MCP server) ------
+import time
+MCP_RES = "https://mcp.example.com/mcp"
+def agent_token(name, scopes, aud):
+    _, a = http("POST", A + "/agents", token=admin, body={"name": name, "ownerUserId": owner, "scopes": scopes, "audiences": [aud]})
+    _, k = http("POST", A + f"/agents/{a['id']}/credentials", token=admin, body={"ttlSeconds": 600})
+    c_, t_ = http("POST", f"/realms/{REALM}/protocol/openid-connect/token", form={"grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+        "client_id": a["clientId"], "subject_token": k["secret"], "subject_token_type": "urn:haven:params:oauth:token-type:agent-credential",
+        "scope": scopes[0], "audience": aud})
+    return t_["access_token"]
+good, wrong_aud, no_scope = agent_token("mcp-http-ok", ["haven:mcp"], MCP_RES), agent_token("mcp-http-aud", ["haven:mcp"], "https://elsewhere.example/mcp"), agent_token("mcp-http-scope", ["other:scope"], MCP_RES)
+hp = subprocess.Popen([haven, "mcp", "serve", "--transport", "http", "--listen", "127.0.0.1:18383", "--secret-dir", secrets, "--http-issuer", URL + "/realms/" + REALM, "--http-audience", MCP_RES],
+                      stdout=subprocess.DEVNULL, stderr=open(os.path.join(work, "stderr.log"), "a"), env=env)
+try:
+    for _ in range(50):
+        try: urllib.request.urlopen("http://127.0.0.1:18383/healthz", timeout=1); break
+        except Exception: time.sleep(0.2)
+    def mcp_http(tok, method="tools/list", params=None, origin=None):
+        h = {"Content-Type": "application/json"}
+        if tok: h["Authorization"] = "Bearer " + tok
+        if origin: h["Origin"] = origin
+        rq = urllib.request.Request("http://127.0.0.1:18383/mcp", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode(), headers=h)
+        try:
+            with urllib.request.urlopen(rq, timeout=15) as r: return r.status, json.loads(r.read() or b"null"), r.headers
+        except urllib.error.HTTPError as e: return e.code, None, e.headers
+    c_, _b, hd = mcp_http(None); check("http: no token is 401 with RFC 9728 metadata pointer", c_ == 401 and "resource_metadata" in (hd.get("WWW-Authenticate") or ""), hd)
+    c_, b_, _h = mcp_http(good); check("http: Haven-issued token lists tools", c_ == 200 and len(b_["result"]["tools"]) >= 20, (c_, b_))
+    c_, b_, _h = mcp_http(good, "tools/call", {"name": "list_realms", "arguments": {}}); check("http: tool call works", c_ == 200 and not b_["result"]["isError"], b_)
+    check("http: wrong audience refused", mcp_http(wrong_aud)[0] == 401)
+    check("http: missing scope refused", mcp_http(no_scope)[0] == 401)
+    check("http: garbage token refused", mcp_http("a.b.c")[0] == 401)
+    check("http: a foreign Origin is refused", mcp_http(good, origin="https://evil.example")[0] == 403)
+    try:
+        urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:18383/.well-known/oauth-protected-resource"), timeout=5)
+        pm = json.loads(urllib.request.urlopen("http://127.0.0.1:18383/.well-known/oauth-protected-resource", timeout=5).read())
+        check("http: protected resource metadata", pm["resource"] == MCP_RES and pm["authorization_servers"] == [URL + "/realms/" + REALM], pm)
+    except Exception as ex: check("http: protected resource metadata", False, ex)
+finally:
+    hp.terminate(); hp.wait(timeout=10)
 
 # --- 4. a revoked credential stops working at once --------------------------------------
 http("POST", A + f"/agents/{ag['id']}/revoke-credentials", token=admin)
