@@ -360,5 +360,6 @@ var catalogDE = map[string]string{ // #nosec G101 -- translated page text; no cr
 	"Close this page, or go back to the application and try again.":                  "Schließen Sie diese Seite oder kehren Sie zur Anwendung zurück und versuchen Sie es erneut.",
 	"After %d failed attempts, sign-in pauses for %d minutes.":                       "Nach %d fehlgeschlagenen Versuchen wird die Anmeldung für %d Minuten pausiert.",
 	"Too many sign-in attempts from this network. Wait a few minutes and try again.": "Zu viele Anmeldeversuche aus diesem Netzwerk. Warten Sie einige Minuten und versuchen Sie es erneut.",
-	"Haven account": "Haven-Konto",
+	"Haven account":      "Haven-Konto",
+	"Your Haven account": "Ihr Haven-Konto",
 }

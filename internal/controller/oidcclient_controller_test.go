@@ -6,6 +6,7 @@ package controller
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"github.com/go-logr/logr/funcr"
 	havenv1 "github.com/zyvorai/haven/api/v1alpha1"
 	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/idp/clientlogo"
 	corev1 "k8s.io/api/core/v1"
 	kerrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -85,6 +87,13 @@ func store(c idp.Client) idp.Client {
 	}
 	c.Attributes = attrs
 	c.Secret = ""
+	// Like the Admin API: a logo (data URI) is stored and reported as logoUri.
+	if c.Logo != nil && *c.Logo != "" {
+		if img, err := clientlogo.ParseDataURI(*c.Logo); err == nil {
+			c.LogoURI = clientlogo.Path("identity", c.ClientID, img.Version())
+		}
+	}
+	c.Logo = nil
 	return c
 }
 
@@ -116,7 +125,12 @@ func (f *fakeIdP) UpdateClient(_ context.Context, _, id string, c idp.Client) er
 		return notFound()
 	}
 	c.ID = id
-	f.clients[id] = store(c)
+	prev := f.clients[id]
+	next := store(c)
+	if c.Logo == nil {
+		next.LogoURI = prev.LogoURI // omitted keeps the logo
+	}
+	f.clients[id] = next
 	f.writes = append(f.writes, "update:"+c.ClientID)
 	return nil
 }
@@ -647,6 +661,10 @@ func TestOIDCClientInvalidSpecs(t *testing.T) {
 		"duplicate keys": func(o *havenv1.OIDCClient) {
 			o.Spec.SecretRef = &havenv1.OIDCClientSecretRef{Keys: havenv1.OIDCClientSecretKeys{ClientID: "x", ClientSecret: "x"}}
 		},
+		"logo from url": func(o *havenv1.OIDCClient) { o.Spec.Logo = "https://cdn.example.com/logo.png" },
+		"logo with script": func(o *havenv1.OIDCClient) {
+			o.Spec.Logo = "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><script>alert(1)</script></svg>`))
+		},
 		"bad logout url": func(o *havenv1.OIDCClient) { o.Spec.BackchannelLogoutURL = "http://app.example.com/logout" },
 		"reserved claim": func(o *havenv1.OIDCClient) {
 			o.Spec.ClaimMappings = []havenv1.OIDCClaimMapping{{Claim: "sub", From: "group", Match: "g", Value: "x"}}
@@ -911,5 +929,48 @@ func TestOIDCClientSendsClaimMappings(t *testing.T) {
 	e.reconcile("web")
 	if got := e.idp.onlyClient(t); len(got.ClaimMappings) != 0 || len(got.ClaimDefaults) != 0 {
 		t.Fatalf("removing the mappings left %+v %v in the IdP", got.ClaimMappings, got.ClaimDefaults)
+	}
+}
+
+func svgLogo(fill string) string {
+	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="`+fill+`"/></svg>`))
+}
+
+func TestOIDCClientSendsLogo(t *testing.T) {
+	e := newOCEnv(t, readyPlane("identity", allowApps), webApp())
+	e.update("web", func(oc *havenv1.OIDCClient) { oc.Spec.Logo = svgLogo("#ff7a2e") })
+	e.reconcile("web")
+	first := e.idp.onlyClient(t).LogoURI
+	if !strings.HasPrefix(first, "/realms/identity/clients/web/logo?v=") {
+		t.Fatalf("create did not carry the logo: %q", first)
+	}
+
+	// Unchanged: no write, even though the live client only reports a hash.
+	e.idp.takeWrites()
+	e.reconcile("web")
+	if w := e.idp.takeWrites(); len(w) != 0 {
+		t.Fatalf("an unchanged logo caused writes: %v", w)
+	}
+
+	// Another image is a single update.
+	e.update("web", func(oc *havenv1.OIDCClient) { oc.Generation++; oc.Spec.Logo = svgLogo("#0a84ff") })
+	e.reconcile("web")
+	if w := e.idp.takeWrites(); len(w) != 1 || w[0] != "update:web" {
+		t.Fatalf("changing the logo must be a single update, got %v", w)
+	}
+	if got := e.idp.onlyClient(t).LogoURI; got == first || got == "" {
+		t.Fatalf("logo not replaced: %q", got)
+	}
+
+	// An empty spec logo is not managed: whatever the client has stays.
+	kept := e.idp.onlyClient(t).LogoURI
+	e.update("web", func(oc *havenv1.OIDCClient) { oc.Generation++; oc.Spec.Logo = "" })
+	e.reconcile("web")
+	if got := e.idp.onlyClient(t).LogoURI; got != kept {
+		t.Fatalf("an empty spec logo changed the client's logo: %q -> %q", kept, got)
+	}
+	if w := e.idp.takeWrites(); len(w) != 0 {
+		t.Fatalf("an empty spec logo caused writes: %v", w)
 	}
 }

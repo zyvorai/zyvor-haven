@@ -16,6 +16,8 @@ Client `veyron`, confidential. Redirect URI: `<base>/api/v1/auth/sso/callback` (
 
 The preset also creates the role claim mapping (see [Roles](#roles)); `--role-claim=false` skips it. The secret file has no trailing newline.
 
+The client is created with the Veyron logo: blue rounded square with a white V. It is shown on the Haven sign-in, consent and sign-out pages; `--logo-file PATH` uses another image, `--no-logo` none (`--update` adds the logo only when the client has none).
+
 ## Veyron settings
 
 ```

@@ -17,6 +17,7 @@ import (
 
 	havenv1 "github.com/zyvorai/haven/api/v1alpha1"
 	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/idp/clientlogo"
 	"github.com/zyvorai/haven/internal/idp/core"
 	"github.com/zyvorai/haven/internal/profiles"
 	"github.com/zyvorai/haven/internal/render"
@@ -227,6 +228,11 @@ func validateSpec(oc *havenv1.OIDCClient, res resolved) []string {
 			p = append(p, "backchannelLogoutUrl: "+msg)
 		}
 	}
+	if s.Logo != "" {
+		if _, err := clientlogo.ParseDataURI(s.Logo); err != nil {
+			p = append(p, "logo: "+err.Error())
+		}
+	}
 	if err := core.ValidateClaimMappings(coreRules(s.ClaimMappings), s.ClaimDefaults); err != nil {
 		p = append(p, err.Error())
 	}
@@ -360,6 +366,11 @@ func applyManaged(base idp.Client, oc *havenv1.OIDCClient, res resolved) idp.Cli
 	c.StandardFlowEnabled = res.authCode
 	c.ServiceAccountsEnabled = res.svcAccount
 	c.BackchannelLogoutURL = oc.Spec.BackchannelLogoutURL
+	c.Logo = nil
+	if oc.Spec.Logo != "" {
+		logo := oc.Spec.Logo
+		c.Logo = &logo
+	}
 	c.ClaimMappings, c.ClaimDefaults = nil, nil
 	for _, m := range oc.Spec.ClaimMappings {
 		c.ClaimMappings = append(c.ClaimMappings, idp.ClaimMapping(m))
@@ -388,7 +399,7 @@ func managedEqual(cur, want idp.Client) bool {
 	return cur.Name == want.Name && cur.Enabled == want.Enabled && cur.PublicClient == want.PublicClient &&
 		cur.StandardFlowEnabled == want.StandardFlowEnabled && cur.ServiceAccountsEnabled == want.ServiceAccountsEnabled &&
 		sameStringSet(cur.RedirectURIs, want.RedirectURIs) && sameStringSet(cur.WebOrigins, want.WebOrigins) &&
-		cur.BackchannelLogoutURL == want.BackchannelLogoutURL &&
+		cur.BackchannelLogoutURL == want.BackchannelLogoutURL && sameLogo(cur, want) &&
 		slices.Equal(cur.ClaimMappings, want.ClaimMappings) && maps.Equal(cur.ClaimDefaults, want.ClaimDefaults) &&
 		cur.Attributes[pkceAttribute] == want.Attributes[pkceAttribute]
 }
@@ -799,4 +810,19 @@ func coreRules(in []havenv1.OIDCClaimMapping) []core.ClaimMapping {
 		out[i] = core.ClaimMapping(m)
 	}
 	return out
+}
+
+// sameLogo compares the logo of the live client with the one the spec wants. An
+// empty spec logo is not managed (always the same). The live client reports the
+// content hash of its stored logo in logoUri (?v=HASH); the spec's image is
+// rebuilt the same way the server does, so equal images have equal hashes.
+func sameLogo(cur, want idp.Client) bool {
+	if want.Logo == nil {
+		return true
+	}
+	img, err := clientlogo.ParseDataURI(*want.Logo)
+	if err != nil {
+		return false
+	}
+	return strings.HasSuffix(cur.LogoURI, "?v="+img.Version())
 }

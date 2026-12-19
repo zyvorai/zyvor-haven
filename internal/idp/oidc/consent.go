@@ -277,7 +277,7 @@ func (p *Provider) consentPage(w http.ResponseWriter, r *http.Request, ar *authz
 		}
 		v.Scopes = append(v.Scopes, scopeInfo{Name: s, Desc: d, Required: s == scopeOpenID})
 	}
-	l := p.loc(w)
+	l := p.withClientLogo(w, p.loc(w), rl.Name, ar.client)
 	disp := l.RealmName(rl)
 	w.WriteHeader(status)
 	_ = stepTemplate(consentBody).Execute(w, StepData{Title: l.T("Allow access to %s", disp), Nonce: nonce, CSRF: csrf, Realm: disp,

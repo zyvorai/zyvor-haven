@@ -1474,7 +1474,8 @@ func TestAccountSignInRedirect(t *testing.T) {
 		t.Fatal("redirect leaks account data")
 	}
 	page := b.do("GET", loc, nil)
-	if page.Code != 200 || !strings.Contains(page.Body.String(), "Sign in to Haven account") {
+	if page.Code != 200 || !strings.Contains(page.Body.String(), "<h1 class=\"long\">Your Haven account</h1>") ||
+		strings.Contains(page.Body.String(), "Sign in to Haven account") {
 		t.Fatalf("sign-in page: %d", page.Code)
 	}
 	// A POST without a session is still refused outright, never redirected.

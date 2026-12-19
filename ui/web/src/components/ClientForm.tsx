@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import type { Client } from '../api/client';
-import { errorMessage, validateClientId, validateRedirectUris } from '../lib/format';
+import { errorMessage, LOGO_TYPES, validateClientId, validateLogoFile, validateRedirectUris } from '../lib/format';
 
 interface ClientFormProps {
   initial?: Partial<Client>;
@@ -18,11 +18,29 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
   const [redirectUris, setRedirectUris] = useState(
     (initial?.redirectUris ?? ['http://localhost/*']).join('\n'),
   );
+  const [logo, setLogo] = useState<string | undefined>(undefined); // data URI chosen in this form
+  const [logoErr, setLogoErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
   const idError = validateClientId(clientId);
   const uriProblems = validateRedirectUris(redirectUris);
+
+  const pickLogo = (file: File | undefined) => {
+    setLogoErr('');
+    if (!file) return;
+    const problem = validateLogoFile(file);
+    if (problem) {
+      setLogoErr(problem);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setLogo(typeof reader.result === 'string' ? reader.result : undefined);
+    reader.onerror = () => setLogoErr('Could not read the file.');
+    reader.readAsDataURL(file);
+  };
+
+  const initialLetter = (name || clientId).trim().charAt(0).toUpperCase() || '•';
 
   const handle = async () => {
     if (!clientId.trim() || idError || uriProblems.length || busy) return;
@@ -39,6 +57,7 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
         directAccessGrantsEnabled: false,
         redirectUris: redirectUris.split('\n').map((s) => s.trim()).filter(Boolean),
         webOrigins: publicClient ? ['+'] : [],
+        ...(logo ? { logo } : {}),
       });
     } catch (e) {
       setErr(errorMessage(e, 'Could not save the client.'));
@@ -58,6 +77,28 @@ export function ClientForm({ initial, onSubmit, onCancel }: ClientFormProps) {
       <div className="wizard-field">
         <label htmlFor="cname">Name</label>
         <input id="cname" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="wizard-field">
+        <label htmlFor="clogo">Logo (optional)</label>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {logo ? (
+            <img src={logo} alt="Preview of the logo" width={72} height={72} style={{ objectFit: 'contain', borderRadius: 18 }} />
+          ) : (
+            <span
+              aria-label="Preview of the generated initial tile, shown when there is no logo"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 72, height: 72, borderRadius: 20, color: '#fff', fontSize: 32, fontWeight: 600, background: 'linear-gradient(135deg,#0a84ff,#5e5ce6 60%,#bf5af2)' }}
+            >
+              {initialLetter}
+            </span>
+          )}
+          <div>
+            <input id="clogo" type="file" accept={LOGO_TYPES.join(',')} onChange={(e) => pickLogo(e.target.files?.[0])} aria-describedby="clogo-msg" />
+            {logo && <button type="button" className="btn btn-ghost" onClick={() => { setLogo(undefined); setLogoErr(''); }}>Remove</button>}
+          </div>
+        </div>
+        <p id="clogo-msg" className={logoErr ? 'field-error' : 'field-hint'}>
+          {logoErr || 'Shown on the sign-in, consent and sign-out pages instead of the initial tile. PNG, JPEG, WebP or SVG, up to 64 KB; Haven stores it and serves it itself.'}
+        </p>
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: 14 }}>
         <input type="checkbox" checked={publicClient} onChange={(e) => setPublicClient(e.target.checked)} />

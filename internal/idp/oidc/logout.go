@@ -19,7 +19,7 @@ var logoutTmpl = template.Must(template.New("logout").Parse(withTheme(`<!doctype
 <html<!--loc-->><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.L.T "Sign out"}}</title>
 <!--theme--></head><body><main>
-<!--hero:door-->
+<!--chero:door-->
 <h1>{{.L.T "Sign out of %s?" .Realm}}</h1>
 <form method="post" action="{{.Action}}">
 <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -148,7 +148,7 @@ func (p *Provider) logout(w http.ResponseWriter, r *http.Request) {
 		browser = p.logoutWithHint(w, r, rl, hc, cs, haveCookie, ip)
 	case haveCookie:
 		if r.Method != http.MethodPost {
-			p.logoutConfirm(w, rl, ru, clientID, state)
+			p.logoutConfirm(w, r, rl, ru, clientID, state)
 			return
 		}
 		if !p.checkActionCSRF(r, name) {
@@ -221,7 +221,7 @@ func (p *Provider) endAndLog(r *http.Request, rl core.Realm, sid, userID, client
 	return s, true
 }
 
-func (p *Provider) logoutConfirm(w http.ResponseWriter, rl core.Realm, ru, clientID, state string) {
+func (p *Provider) logoutConfirm(w http.ResponseWriter, r *http.Request, rl core.Realm, ru, clientID, state string) {
 	csrf := p.newCSRF(rl.Name)
 	// #nosec G124 -- HttpOnly and SameSite are set; Secure follows p.secure (config-driven, off only for plain-HTTP dev installs)
 	http.SetCookie(w, &http.Cookie{Name: csrfCookie, Value: csrf, Path: p.logoutPath(rl.Name),
@@ -235,6 +235,11 @@ func (p *Provider) logoutConfirm(w http.ResponseWriter, rl core.Realm, ru, clien
 	nonce := randToken(16)
 	p.pageHeaders(w, nonce)
 	l := p.loc(w)
+	if clientID != "" {
+		if cl, err := p.cfg.Store.GetClientByClientID(r.Context(), rl.Name, clientID); err == nil {
+			l = p.withClientLogo(w, l, rl.Name, cl)
+		}
+	}
 	w.WriteHeader(http.StatusOK)
 	_ = logoutTmpl.Execute(w, logoutView{Nonce: nonce, Realm: l.RealmName(rl), CSRF: csrf,
 		Action: keepUILocales(w, p.logoutPath(rl.Name)), Hidden: hidden, L: l})

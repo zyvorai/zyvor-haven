@@ -94,3 +94,38 @@ func TestWithThemePanicsWithoutMarker(t *testing.T) {
 	}()
 	withTheme("<html></html>")
 }
+
+// Long page titles wrap evenly and get a smaller size, so "Sign in to Haven
+// account" style headings do not break into a long line and an orphan.
+func TestHeadingBalanceAndSizeClasses(t *testing.T) {
+	for _, want := range []string{"h1{", "text-wrap:balance", "h1.long{font-size:clamp(", "h1.xlong{font-size:clamp(",
+		"@media (max-width:340px){main{padding:28px 14px 24px}h1{font-size:1.5rem}h1.long{font-size:1.35rem}h1.xlong{font-size:1.2rem}"} {
+		if !strings.Contains(themeCSS, want) {
+			t.Errorf("themeCSS lacks %q", want)
+		}
+	}
+	tmpl := template.Must(template.New("t").Parse(withTheme(`<!doctype html><html lang="en"><head><!--theme--></head><body><main><h1>{{.T}}</h1></main></body></html>`)))
+	type page struct{ Nonce, T string }
+	for title, want := range map[string]string{
+		"Sign in":                              "<h1>",
+		"Sign in to Kryton":                    "<h1>", // 17 bytes
+		"Your Haven account":                   `<h1 class="long">`,
+		"Approve this device?":                 `<h1 class="long">`,
+		"Allow access to Acme Corp":            `<h1 class="long">`,
+		"Allow access to Acme Corporation Ltd": `<h1 class="xlong">`,
+	} {
+		var b bytes.Buffer
+		if err := tmpl.Execute(&b, page{"n", title}); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(b.String(), want+title+"</h1>") {
+			t.Errorf("%q: want %s in %s", title, want, afterStyle(b.String()))
+		}
+	}
+	// The title is still escaped.
+	var b bytes.Buffer
+	_ = tmpl.Execute(&b, page{"n", `<b onmouseover=x>"`})
+	if strings.Contains(b.String(), "<b ") || !strings.Contains(b.String(), "&lt;b onmouseover=x&gt;") {
+		t.Errorf("title not escaped: %s", afterStyle(b.String()))
+	}
+}

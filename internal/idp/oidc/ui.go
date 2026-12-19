@@ -41,8 +41,9 @@ import (
 // Loc is the language and look of one page. The zero value is English with the
 // built-in look.
 type Loc struct {
-	lang string
-	look *look
+	lang       string
+	look       *look
+	clientLogo template.HTML // <img> of the logo of the client the page is about, or empty
 }
 
 type look struct {
@@ -112,6 +113,17 @@ func (l Loc) Logo() template.HTML {
 		return ""
 	}
 	return l.look.logo
+}
+
+// ClientLogo is the <img> of the logo of the application the page is about,
+// served from this server; empty when it has none (the page keeps its tile or
+// illustration).
+func (l Loc) ClientLogo() template.HTML { return l.clientLogo }
+
+// withLogoMarkup returns l carrying the logo markup of an application.
+func (l Loc) withLogoMarkup(m template.HTML) Loc {
+	l.clientLogo = m
+	return l
 }
 
 // Links are the realm's support, privacy and terms links.

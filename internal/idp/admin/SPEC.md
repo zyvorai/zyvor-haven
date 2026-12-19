@@ -471,6 +471,23 @@ reject unknown fields. Pg migration `0026_branding.sql`. All under `/realms/{r}`
 | `POST /email-templates/{kind}/{locale}/preview` | optional `{subject, text, html?}` draft -> `{source: draft/custom/builtin, subject, text, html}` with sample data |
 | `POST /email-templates/{kind}/{locale}/test-send` | same optional body; mails the sample to the calling admin user's own address -> `204`. No recipient field. 409 email not configured, service account, or no address; 429 over 10 per hour; 502 delivery failed. Audit `ADMIN_ACTION "email-template-test <kind>/<locale>"` |
 
+## Client logo (`docs/branding-and-i18n.md#per-client-logo`)
+* Client wire members: `logo` (write only, `*string`) and `logoUri` (read only, ignored on write). `logo` is a data URI
+  `data:image/{png,jpeg,webp,svg+xml};base64,...` of an uploaded image; it is never a URL (`400`). On `POST` and `PUT`
+  omitted = no logo / keep the current one, `""` = remove it, a value = store it (a full replace of the logo, but not
+  of the other fields' semantics: a `GET` body can be sent back unchanged). Validated by `clientlogo.ParseDataURI` before
+  anything is stored: at most 64 KB, PNG/JPEG/WebP by magic bytes (<= 1024 px, PNG/JPEG fully decoded), SVG rebuilt from a
+  closed vocabulary (no script, handler, style, image, use, foreignObject, text, external reference), declared type must
+  equal the content type. `400 invalid logo: ...`; a rejected write changes nothing. A store without
+  `core.ClientLogoStore` answers `400` to a logo.
+* `GET` and the list return `logoUri` = `/realms/{r}/clients/{clientId}/logo?v=<16 hex of sha256>` when a logo is set,
+  never the image. The route itself is served by the protocol provider (`internal/idp/oidc/clientlogo.go`), no
+  credentials, cacheable for a year, `404` when absent.
+* Storage: `core.ClientLogoStore` (`PutClientLogo`, `DeleteClientLogo`, `GetClientLogo`) beside `core.Store`;
+  `core.Client.LogoType`/`LogoVersion` are read-only and set by it. Migration `0028_client_logo.sql`. `UpdateClient` never
+  touches the logo. Audit: `ADMIN_UPDATE client-logo <clientId> <type> <n> bytes` / `<clientId> removed`.
+* Config as code does not manage logos (it does not touch the one a client has). `OIDCClient.spec.logo` does, when set.
+
 ## Client authentication (`docs/client-authentication.md`)
 
 Optional store extension `core.ClientAuthStore`; a store without it answers 501. Pg migration `0023_client_auth.sql`.

@@ -308,14 +308,14 @@ func (s *Store) DeleteUser(ctx context.Context, realm, id string) error {
 // Clients
 
 const clientCols = `id, realm, client_id, name, enabled, public, secret_hash, redirect_uris, origins,
-	auth_code_flow, password_flow, service_account, require_pkce, backchannel_logout_uri, device_flow, claim_mappings, created_at`
+	auth_code_flow, password_flow, service_account, require_pkce, backchannel_logout_uri, device_flow, claim_mappings, logo_type, logo_version, created_at`
 
 func scanClient(row pgx.Row) (core.Client, error) {
 	var c core.Client
 	var cm string
 	err := row.Scan(&c.ID, &c.Realm, &c.ClientID, &c.Name, &c.Enabled, &c.Public, &c.SecretHash,
 		&c.RedirectURIs, &c.Origins, &c.AuthCodeFlow, &c.PasswordFlow, &c.ServiceAccount,
-		&c.RequirePKCE, &c.BackchannelLogoutURI, &c.DeviceFlow, &cm, &c.CreatedAt)
+		&c.RequirePKCE, &c.BackchannelLogoutURI, &c.DeviceFlow, &cm, &c.LogoType, &c.LogoVersion, &c.CreatedAt)
 	if err == nil {
 		c.ClaimMappings, c.ClaimDefaults, err = decodeClaimMappings(cm)
 	}
@@ -332,7 +332,7 @@ func (s *Store) CreateClient(ctx context.Context, c core.Client) error {
 		c.CreatedAt = time.Now().UTC()
 	}
 	_, err := s.pool.Exec(ctx, `INSERT INTO clients (`+clientCols+`)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'','',$17)`,
 		c.ID, c.Realm, c.ClientID, c.Name, c.Enabled, c.Public, c.SecretHash, arr(c.RedirectURIs),
 		arr(c.Origins), c.AuthCodeFlow, c.PasswordFlow, c.ServiceAccount, c.RequirePKCE,
 		c.BackchannelLogoutURI, c.DeviceFlow, encodeClaimMappings(c), c.CreatedAt)

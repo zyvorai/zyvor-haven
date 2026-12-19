@@ -91,7 +91,33 @@ Before (left) and after (right), light theme, and the account overview:
 
 ### What is per realm and what is per application
 
-Branding (accent colours, logo, name, support links) belongs to the **realm** and applies to every application that signs in through it. There is no per-application logo upload: each application gets a tile with the first letter of its name on a gradient picked from its client id, so it always looks the same. A realm logo replaces that tile. If you need a different logo per application, use one realm per brand.
+Branding (accent colours, logo, name, support links) belongs to the **realm** and applies to every application that signs in through it. An **application** (OIDC client) can additionally have its own **logo**, see [Per-client logo](#per-client-logo). Without one, an application gets a tile with the first letter of its name on a gradient picked from its client id, so it always looks the same, and a realm logo replaces that tile. On the sign-in page the order is: the client's logo, else the realm logo, else the tile.
+
+### Per-client logo
+
+A client can carry a logo that the hosted pages show for it: the sign-in page (in place of the tile), the consent page, the device approval page and the sign-out confirmation. The account sign-in and pages that are not about one application keep their illustration.
+
+**It is an uploaded image, never a URL.** A logo is a PNG, JPEG, WebP or SVG of at most **64 KB** that you give to Haven; Haven stores it and serves it itself from the page's own origin. The browser is never told to load an image from another site, because that would let whoever owns a client make your sign-in page contact a third party (a privacy leak for every user) and would need an open `img-src` in the page policy.
+
+| | |
+|---|---|
+| Set it | Admin API: `"logo": "data:image/png;base64,..."` on `POST`/`PUT .../clients`; CLI: `haven-idp client create --logo-file PATH`; Kubernetes: `OIDCClient.spec.logo` (same data URI); console: the logo field of the client form, with a live preview |
+| Update semantics | on `PUT`, an omitted `logo` keeps the current one, `"logo": ""` removes it; `GET` returns the read-only `logoUri` (`/realms/{realm}/clients/{clientId}/logo?v=HASH`), never the image |
+| Served from | `GET /realms/{realm}/clients/{clientId}/logo` (no credentials needed: it is shown to people who are not signed in yet); `404` when the client or the logo does not exist |
+| Formats | PNG, JPEG, WebP: recognised by their first bytes, not by the declared type or a file name; at most 1024 x 1024 pixels; PNG and JPEG are decoded once to prove they are real images. SVG: see below |
+| Size | 64 KB for the stored image (an SVG is measured after it was rebuilt); the Admin API takes it as a base64 data URI of about 87 KB |
+| Fallback | no logo, a store without logo support, or a stored value that no longer validates: the generated initial tile |
+| Audit | `ADMIN_UPDATE client-logo <clientId> <type> <n> bytes` and `... removed`; the image is never logged |
+
+**SVG is rebuilt, not cleaned.** Like the realm logo, an uploaded SVG is parsed and a new document is written from a closed vocabulary; anything else rejects the upload with a message naming it. Allowed: `svg`, `g`, `defs`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `linearGradient`, `radialGradient`, `stop` (and `title`/`desc`, whose text is dropped), with presentation attributes, numeric geometry, `#rgb`/`#rrggbb` colours and `url(#id)` references to a gradient **in the same file**. Rejected: `script`, event handlers (`onload`, `onclick`, ...), `style` and `class`, `image`, `use`, `foreignObject`, text, `href`/`xlink:href`, any reference to another file or URL, other namespaces, DOCTYPE and entities, processing instructions. Unlike the realm logo it may use gradients, so a product's own mark can be used unchanged.
+
+**Serving.** The response is `Content-Type` of the stored type, `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=31536000, immutable` with a content-hash `ETag` (and `?v=HASH` in the URL, so a changed logo is fetched at once; `If-None-Match` gets `304`), `Cross-Origin-Resource-Policy: same-origin`, `Referrer-Policy: no-referrer` and its own strict policy: `default-src 'none'; sandbox; frame-ancestors 'none'` (an SVG additionally `style-src 'unsafe-inline'`). The stored bytes are validated again before they are sent, so a tampered database row answers `404`.
+
+**Page policy.** The hosted pages' `Content-Security-Policy` is `default-src 'none'` plus a nonce'd `style-src`. A page that shows a client logo (and only that page) gets `img-src 'self'` added: images from the same origin, nothing else (no `data:`, no hosts). Pages without a client logo keep the policy they had. The `<img>` has `alt=""` because the application's name is in the heading.
+
+**Dynamic registration and CIMD.** A `logo_uri` in a dynamic client registration (RFC 7591) is kept as metadata and returned as before, but Haven does **not** fetch it and no hosted page shows it. Only an administrator can give a client a logo. (The same holds for the `logo_uri` of a client ID metadata document.)
+
+**Products.** `haven-idp client create --product kryton|kairon|veyron|fluxvm` sets a small built-in logo for the product (Kryton: its orange hexagon mark; the other three are simple original marks of about 0.5 KB each), when the client is created and with `--update` when the client has none. See [integrations](integrations/README.md).
 
 ## Email templates
 
@@ -216,7 +242,8 @@ all of this still works: English, unbranded.
 
 ## Security properties
 
-* The Content-Security-Policy is unchanged by branding. No `img-src`, no external resources.
+* The Content-Security-Policy is unchanged by branding. No `img-src`, no external resources. A client logo is the only
+  thing that adds `img-src 'self'`, on the page that shows it (see [Per-client logo](#per-client-logo)).
 * Colours are parsed to numbers and the CSS is formatted from those numbers; typed text never enters a stylesheet.
 * Logos are rebuilt from a closed vocabulary; links must be `https`; all stored values are validated again at render
   time, so a tampered database row is ignored rather than shown.
@@ -230,13 +257,15 @@ all of this still works: English, unbranded.
 ## Storage
 
 PostgreSQL migration `0026_branding.sql` (`realm_branding`, `realm_email_templates`, removed with the realm).
-Included in `haven-idp dev --persist` snapshots.
+Included in `haven-idp dev --persist` snapshots. Client logos: migration `0028_client_logo.sql` (`logo_type`,
+`logo_version`, `logo` on `clients`; the bytes are kept out of the columns every client read selects, and go with the
+client). A store without `core.ClientLogoStore` has no client logos.
 
 ## Not yet
 
 * Review of the German and Hindi text by native speakers; further languages; a per-user language.
 * The [account console](account-console.md) is branded but not translated (the links to it are).
-* PNG or other bitmap logos, SVG gradients or text, a favicon, background images, custom fonts or CSS.
+* A dark-mode variant of a client logo, SVG text, a favicon, background images, custom fonts or CSS.
 * The authenticator-app (TOTP) issuer name and the passkey relying-party name still use the realm's own names.
 * Only the accent colour is configurable; the hero gradient and background are not.
 * Branding and templates are not part of config as code (`plan`/`apply`), the realm export or the console UI, and are
@@ -245,4 +274,4 @@ Included in `haven-idp dev --persist` snapshots.
 
 ## Sign-in page
 
-The sign-in page is headed "Sign in to {application}" with a tile showing the client's initial (or the realm logo, if set) and "Use your {realm} account". It is self-contained (no external requests), follows the light or dark preference, works down to 320 px and honours reduced motion. Passkeys come first when the browser supports them, with the password form as fallback.
+The sign-in page is headed "Sign in to {application}" with the client's logo (or a tile showing its initial, or the realm logo, if set) and "Use your {realm} account". The account sign-in is headed "Your Haven account". Headings are balanced (`text-wrap: balance`) and a long one is set slightly smaller, so a title such as "Allow access to Acme Corp" stays tidy from 320 px up. It is self-contained (no external requests), follows the light or dark preference, works down to 320 px and honours reduced motion. Passkeys come first when the browser supports them, with the password form as fallback.
