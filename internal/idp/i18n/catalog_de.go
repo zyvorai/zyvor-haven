@@ -9,7 +9,6 @@ var catalogDE = map[string]string{ // #nosec G101 -- translated page text; no cr
 	// ---- sign-in, password reset, email verification ----
 	"Sign in":                      "Anmelden",
 	"Sign in to %s":                "Bei %s anmelden",
-	"to continue to %s":            "um mit %s fortzufahren",
 	"Username or email":            "Benutzername oder E-Mail-Adresse",
 	"Password":                     "Passwort",
 	"Forgot your password?":        "Passwort vergessen?",
@@ -353,4 +352,11 @@ var catalogDE = map[string]string{ // #nosec G101 -- translated page text; no cr
 	"This request asks for a stronger sign-in than your account can provide here, so it cannot be approved.": "Diese Anfrage verlangt eine stärkere Anmeldung, als Ihr Konto hier bieten kann, und kann daher nicht zugelassen werden.",
 	"read which groups you belong to":                                                                        "lesen, zu welchen Gruppen Sie gehören",
 	"See which groups you belong to":                                                                         "Sehen, zu welchen Gruppen Sie gehören",
+	// ---- sign-in page redesign ----
+	"Skip to content":     "Zum Inhalt springen",
+	"Use your %s account": "Verwenden Sie Ihr %s-Konto",
+	"or use a password":   "oder ein Passwort verwenden",
+	"Close this page, or go back to the application and try again.":                  "Schließen Sie diese Seite oder kehren Sie zur Anwendung zurück und versuchen Sie es erneut.",
+	"After %d failed attempts, sign-in pauses for %d minutes.":                       "Nach %d fehlgeschlagenen Versuchen wird die Anmeldung für %d Minuten pausiert.",
+	"Too many sign-in attempts from this network. Wait a few minutes and try again.": "Zu viele Anmeldeversuche aus diesem Netzwerk. Warten Sie einige Minuten und versuchen Sie es erneut.",
 }
