@@ -135,7 +135,7 @@ func (l Loc) RealmName(rl core.Realm) string {
 // two built-in login clients are ours to translate.
 func (l Loc) clientName(cl core.Client) string {
 	switch {
-	case cl.ClientID == deviceClientID || cl.ClientID == cibaClientID:
+	case cl.ClientID == deviceClientID || cl.ClientID == cibaClientID || cl.ClientID == accountClientID:
 		return l.T(cl.Name)
 	case cl.Name != "":
 		return cl.Name

@@ -402,8 +402,8 @@ func (p *Provider) simplePage(w http.ResponseWriter, status int, title, msg stri
 }
 
 const (
-	loginWindow     = 10 * time.Minute
-	loginPerIP      = 40 // password attempts per address and realm in loginWindow
+	loginWindow   = 10 * time.Minute
+	loginPerIP    = 40 // password attempts per address and realm in loginWindow
 	msgLoginLimited = "Too many sign-in attempts from this network. Wait a few minutes and try again."
 )
 
