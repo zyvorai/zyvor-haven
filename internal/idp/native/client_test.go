@@ -29,6 +29,7 @@ type reqRec struct {
 // fake is a small in-memory haven-idp Admin API.
 type fake struct {
 	mu         sync.Mutex
+	logos      map[string]string // realm/clientId -> stored logo data URI
 	tokenHits  int
 	token      string
 	seq        int
@@ -168,6 +169,7 @@ func (f *fake) routes(m *http.ServeMux) {
 			}
 		}
 		in.ID = f.nextID("c")
+		f.storeLogo(rn, &in, "")
 		f.clients[rn] = append(f.clients[rn], in)
 		wj(w, 201, map[string]string{"id": in.ID, "secret": "once"})
 	})
@@ -195,6 +197,7 @@ func (f *fake) routes(m *http.ServeMux) {
 		var in idp.Client
 		_ = dec(r, &in)
 		in.ID = r.PathValue("id")
+		f.storeLogo(r.PathValue("r"), &in, f.clients[r.PathValue("r")][i].LogoURI)
 		f.clients[r.PathValue("r")][i] = in
 		w.WriteHeader(204)
 	})
@@ -408,6 +411,20 @@ func setup(t *testing.T) (*Client, *fake) {
 	t.Cleanup(srv.Close)
 	c := New(Config{BaseURL: srv.URL + "/", Realm: "platform", ClientID: "haven-admin", ClientSecret: "s3cret", HTTP: srv.Client()})
 	return c, f
+}
+
+// storeLogo mimics the server: a written logo is kept aside and only its
+// read-only URI stays on the client; an omitted logo keeps the previous one.
+func (f *fake) storeLogo(realm string, in *idp.Client, prevURI string) {
+	if f.logos == nil {
+		f.logos = map[string]string{}
+	}
+	in.LogoURI = prevURI
+	if in.Logo != nil && *in.Logo != "" {
+		f.logos[realm+"/"+in.ClientID] = *in.Logo
+		in.LogoURI = "/realms/" + realm + "/clients/" + in.ClientID + "/logo?v=1"
+	}
+	in.Logo = nil
 }
 
 func (f *fake) lastReq() reqRec {
@@ -984,5 +1001,44 @@ func TestCreateClientWithSecretReturnsOnceOnlySecret(t *testing.T) {
 	id, secret, err := c.CreateClientWithSecret(context.Background(), "acme", idp.Client{ClientID: "svc"})
 	if err != nil || id != "abc" || secret != "shh" {
 		t.Fatalf("got %q %q %v", id, secret, err)
+	}
+}
+
+func TestEnsureHavenConsoleClientLogo(t *testing.T) {
+	t.Setenv("HAVEN_OIDC_CLIENT_ID", "haven-console")
+	c, f := setup(t)
+	if err := c.EnsureHavenConsoleClient(ctx(), "r"); err != nil {
+		t.Fatal(err)
+	}
+	want := idp.ConsoleLogo()
+	if want == "" {
+		t.Fatal("no console logo")
+	}
+	if cl := f.clients["r"][0]; f.logos["r/haven-console"] != want || cl.LogoURI == "" {
+		t.Fatalf("created client logo = %q uri %q", f.logos["r/haven-console"], cl.LogoURI)
+	}
+
+	// Existing client without a logo (older console): the logo is added.
+	cl := f.clients["r"][0]
+	cl.LogoURI = ""
+	f.clients["r"][0] = cl
+	delete(f.logos, "r/haven-console")
+	if err := c.EnsureHavenConsoleClient(ctx(), "r"); err != nil {
+		t.Fatal(err)
+	}
+	if f.logos["r/haven-console"] != want || f.clients["r"][0].LogoURI == "" {
+		t.Fatalf("logo not added to a client without one: %q", f.logos["r/haven-console"])
+	}
+
+	// Existing client with a logo: never overwritten.
+	cl = f.clients["r"][0]
+	cl.LogoURI = "/realms/r/clients/haven-console/logo?v=abc"
+	f.clients["r"][0] = cl
+	f.logos["r/haven-console"] = "data:custom"
+	if err := c.EnsureHavenConsoleClient(ctx(), "r"); err != nil {
+		t.Fatal(err)
+	}
+	if f.logos["r/haven-console"] != "data:custom" {
+		t.Fatalf("existing logo overwritten: %q", f.logos["r/haven-console"])
 	}
 }

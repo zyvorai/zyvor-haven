@@ -96,6 +96,17 @@ func randomURLToken(n int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+// oidcSetupError explains a failed console client setup. A 404 almost always
+// means the realm does not exist on the identity server (HAVEN_BOOTSTRAP_REALM
+// names a different realm than the one it runs, e.g. "demo" under haven-idp dev).
+func oidcSetupError(err error, realm string) string {
+	msg := "OIDC client setup failed: " + err.Error()
+	if se := idp.AsStatus(err); se != nil && se.Code == http.StatusNotFound {
+		return msg + fmt.Sprintf(" — the realm %q may not exist on the identity server; set HAVEN_BOOTSTRAP_REALM to the realm it runs (for haven-idp dev, its --realm)", realm)
+	}
+	return msg + " — reconnect the identity server in Settings"
+}
+
 func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 	issuer := s.oidcIssuer()
 	if issuer == "" {
@@ -110,9 +121,7 @@ func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 	if c := s.backendClient(); c != nil {
 		realm := idp.BootstrapRealm()
 		if err := c.EnsureHavenConsoleClient(r.Context(), realm, base); err != nil {
-			writeJSON(w, http.StatusBadGateway, map[string]string{
-				"error": "OIDC client setup failed: " + err.Error() + " — reconnect the identity server in Settings",
-			})
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": oidcSetupError(err, realm)})
 			return
 		}
 		if auth.LabDemoEnabled() {
