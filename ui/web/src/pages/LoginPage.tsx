@@ -1,261 +1,262 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ZyvorLogo } from '../components/ZyvorLogo';
-import { Art, Mesh } from '../components/graphics/Art';
 
-const STATS = [
-  { label: 'Realms', sub: 'tenant boundaries' },
-  { label: 'OIDC', sub: 'platform clients' },
-  { label: 'Planes', sub: 'live health' },
-];
-
-function readLoginDest() {
-  if (typeof window === 'undefined') {
-    return { host: '', origin: '', port: '', protocol: '' };
+/** What the page says when the console sends the browser back with ?sso_error=<code>. */
+export function ssoErrorMessage(code: string, provider = 'your identity provider'): string {
+  switch (code) {
+    case 'denied':
+      return `Sign-in was cancelled or refused by ${provider}. Try again.`;
+    case 'state':
+      return 'That sign-in attempt expired or was interrupted. Start again.';
+    case 'no_access':
+      return 'You signed in, but your account is not allowed to use the console. Ask an administrator to add you to a console admin group or role.';
+    case 'unavailable':
+      return `${provider} is not reachable right now. Try again in a minute.`;
+    default: // exchange, token
+      return `${provider} could not verify your sign-in. Try again; if it keeps failing, ask an administrator to check the console's OIDC settings.`;
   }
-  const { hostname, origin, port, protocol } = window.location;
-  return {
-    host: hostname || 'localhost',
-    origin: origin || '',
-    port: port || (protocol === 'https:' ? '443' : protocol === 'http:' ? '80' : ''),
-    protocol: protocol.replace(':', '') || 'https',
-  };
 }
 
+type Readiness = 'checking' | 'ok' | 'warn' | 'down';
+
+function useReadiness(): Readiness {
+  const [state, setState] = useState<Readiness>('checking');
+  useEffect(() => {
+    let live = true;
+    fetch('/readyz', { headers: { Accept: 'application/json' } })
+      .then(async (r) => {
+        if (!live) return;
+        setState(r.ok ? 'ok' : 'warn');
+      })
+      .catch(() => live && setState('down'));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return state;
+}
+
+const PILL: Record<Readiness, string> = {
+  checking: 'Checking Haven…',
+  ok: 'Haven ready',
+  warn: 'Haven is up, identity server unreachable',
+  down: 'Haven unreachable',
+};
+
 export function LoginPage() {
-  const { user, ready, signIn, defaultUsername, labHint, oidcLoginUrl, expired } = useAuth();
+  const { user, ready, signIn, defaultUsername, labHint, oidcLoginUrl, expired, ssoOnly, providerName, notice } =
+    useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from || '/deck';
-  const loginDest = useMemo(() => readLoginDest(), []);
+  const readiness = useReadiness();
 
   const [username, setUsername] = useState(defaultUsername);
   const [password, setPassword] = useState('');
+  const [reveal, setReveal] = useState(false);
   const [pending, setPending] = useState(false);
   const [err, setErr] = useState('');
+  // SSO-only hides the password form; "?method=password" or the link brings it back for break-glass use.
+  const [passwordForm, setPasswordForm] = useState(
+    () => new URLSearchParams(window.location.search).get('method') === 'password',
+  );
+  const userRef = useRef<HTMLInputElement>(null);
+  const passRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    setUsername((u) => u || defaultUsername);
-  }, [defaultUsername]);
+  const ssoCode = new URLSearchParams(location.search).get('sso_error') || '';
+  const provider = providerName && providerName !== 'Haven' ? providerName : '';
+  const hideForm = !!oidcLoginUrl && ssoOnly && !passwordForm;
+  const dest = useMemo(() => {
+    const { hostname, port, protocol } = window.location;
+    return `${hostname || 'localhost'}:${port || (protocol === 'https:' ? '443' : '80')}`;
+  }, []);
 
+  useEffect(() => setUsername((u) => u || defaultUsername), [defaultUsername]);
   useEffect(() => {
-    document.title = `Sign in · Haven · ${loginDest.host || 'cluster'}`;
+    if (ssoCode) setErr(ssoErrorMessage(ssoCode, provider || undefined));
+  }, [ssoCode, provider]);
+  useEffect(() => {
+    document.title = `Sign in · Haven · ${window.location.hostname || 'cluster'}`;
     return () => {
       document.title = 'Haven';
     };
-  }, [loginDest.host]);
+  }, []);
+  // Focus the first control once the page knows which ones exist.
+  useEffect(() => {
+    if (!ready || document.activeElement !== document.body) return;
+    if (oidcLoginUrl) document.getElementById('lg-sso')?.focus();
+    else userRef.current?.focus();
+  }, [ready, oidcLoginUrl]);
 
-  if (ready && user) {
-    return <Navigate to={from} replace />;
-  }
+  if (ready && user) return <Navigate to={from} replace />;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (pending || !username || !password) return;
+    if (pending) return;
+    if (!username.trim()) {
+      setErr('Enter your username.');
+      userRef.current?.focus();
+      return;
+    }
+    if (!password) {
+      setErr('Enter your password.');
+      passRef.current?.focus();
+      return;
+    }
     setPending(true);
     setErr('');
-    const failure = await signIn(username, password);
+    const failure = await signIn(username.trim(), password);
     setPending(false);
-    if (!failure) navigate(from, { replace: true });
-    else setErr(failure);
+    if (!failure) {
+      setPassword('');
+      navigate(from, { replace: true });
+    } else {
+      setErr(failure);
+      setPassword('');
+      passRef.current?.focus();
+    }
   };
 
+  const invalid = Boolean(err) && !ssoCode;
+
   return (
-    <main className="login-page">
-      <div className="login-backdrop" aria-hidden>
-        <Mesh />
-      </div>
+    <div className="lg-shell">
+      <a
+        className="lg-skip"
+        href="#lg-card"
+        onClick={(e) => {
+          e.preventDefault();
+          (oidcLoginUrl ? document.getElementById('lg-sso') : userRef.current)?.focus();
+        }}
+      >
+        Skip to sign in
+      </a>
+      <header className="lg-head">
+        <ZyvorLogo className="lg-logo" />
+        <p className="lg-eyebrow">Haven · Zyvor</p>
+        <p className={`lg-pill lg-pill--${readiness}`} role="status">
+          <span className="lg-pill-dot" aria-hidden="true" />
+          {PILL[readiness]}
+        </p>
+      </header>
 
-      <div className="login-shell">
-        <div className="login-brand-panel">
-          <div className="login-brand-row">
-            <ZyvorLogo className="login-logo" />
-          </div>
-          <h1 className="login-headline">
-            Haven.
-            <br />
-            <span className="login-headline-accent">Identity for the private cloud.</span>
-          </h1>
-          <p className="login-lede">
-            {loginDest.host
-              ? `Operate your identity server, realms, and OIDC on ${loginDest.host} — plane health, Atlas topology, and day-2 identity in one place.`
-              : 'Operate your identity server, realms, and OIDC clients from one console — plane health, Atlas topology, and day-2 identity in one place.'}
-          </p>
+      <main id="main" className="lg-main">
+        <form id="lg-card" className="lg-card" onSubmit={onSubmit} noValidate aria-labelledby="lg-title">
+          <h1 id="lg-title">Sign in to Haven.</h1>
+          <p className="lg-intro">Identity for the private cloud: realms, clients and planes in one console.</p>
 
-          <div className="login-dest" aria-label="This machine">
-            <p className="login-dest-kicker">This machine</p>
-            <p className="login-dest-host">{loginDest.host || 'localhost'}</p>
-            <ul className="login-dest-facts">
-              <li>
-                <span>Product</span>
-                <strong>Haven</strong>
-              </li>
-              <li>
-                <span>Host</span>
-                <strong className="login-mono">{loginDest.host || '—'}</strong>
-              </li>
-              <li>
-                <span>Origin</span>
-                <strong className="login-mono" title={loginDest.origin}>
-                  {loginDest.origin || '—'}
-                </strong>
-              </li>
-              <li>
-                <span>Protocol</span>
-                <strong className="login-mono">
-                  {loginDest.protocol || '—'}
-                  {loginDest.port ? ` · ${loginDest.port}` : ''}
-                </strong>
-              </li>
-            </ul>
-          </div>
-
-          <div className="login-art" aria-hidden>
-            <Art name="shield" size={260} />
-          </div>
-
-          <div className="login-stats">
-            {STATS.map((s) => (
-              <div key={s.label} className="login-stat">
-                <div className="login-stat-label">{s.label}</div>
-                <div className="login-stat-sub">{s.sub}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="login-card">
-          <div className="login-card-mobile-brand">
-            <ZyvorLogo className="login-logo-sm" />
-            <span>zyvor · Haven</span>
-          </div>
-          <p className="login-sign-in-context">
-            Signing in to <strong>Haven</strong>
-            {loginDest.host ? (
-              <>
-                {' '}
-                on <span className="login-apple-host">{loginDest.host}</span>
-              </>
+          <div className="lg-live" aria-live="assertive" aria-atomic="true">
+            {err ? (
+              <p className="lg-error" id="lg-error">
+                {err}
+              </p>
             ) : null}
-          </p>
-          <p className="login-eyebrow">Haven Console</p>
-          <h2 className="login-card-title">Sign in to continue</h2>
-          <p className="login-card-sub">
-            Use single sign-on, console credentials, or an identity server admin account.
-          </p>
-
-          {expired && (
-            <div className="login-expired" role="status">
+          </div>
+          {expired && !err ? (
+            <p className="lg-expired" role="status">
               Your session expired. Sign in again and you will return to the page you were on.
-            </div>
-          )}
+            </p>
+          ) : null}
+          {notice ? (
+            <p className="lg-notice" role="note">
+              {notice}
+            </p>
+          ) : null}
+          {labHint ? (
+            <p className="lg-lab" role="status">
+              Lab login is on: use <strong>{labHint}</strong>.
+            </p>
+          ) : null}
 
-          {labHint && (
-            <div className="login-lab-banner" role="status">
-              <span className="login-lab-banner-label">Lab / test</span>
-              <span>
-                Operator login enabled — use <strong className="login-mono">{labHint}</strong> or
-                fill below.
-              </span>
-            </div>
-          )}
-
-          <div className="login-dest login-dest-mobile" aria-label="This machine">
-            <p className="login-dest-kicker">This machine</p>
-            <ul className="login-dest-facts">
-              <li>
-                <span>Host</span>
-                <strong className="login-mono">{loginDest.host || '—'}</strong>
-              </li>
-              <li>
-                <span>Origin</span>
-                <strong className="login-mono" title={loginDest.origin}>
-                  {loginDest.origin || '—'}
-                </strong>
-              </li>
-              <li>
-                <span>Protocol</span>
-                <strong className="login-mono">
-                  {loginDest.protocol || '—'}
-                  {loginDest.port ? ` · ${loginDest.port}` : ''}
-                </strong>
-              </li>
-            </ul>
-          </div>
-
-          {oidcLoginUrl && (
-            <div className="login-sso">
-              <a className="btn btn-ghost login-sso-btn" href={oidcLoginUrl}>
-                Sign in with single sign-on
+          {oidcLoginUrl ? (
+            <>
+              <a id="lg-sso" className="lg-btn lg-btn--primary" href={oidcLoginUrl}>
+                Sign in with {providerName || 'single sign-on'}
               </a>
-              <div className="login-sso-divider">
-                <span>or use a password</span>
-              </div>
-            </div>
-          )}
+              {hideForm ? (
+                <button type="button" className="lg-btn lg-link" onClick={() => setPasswordForm(true)}>
+                  Use a password instead
+                </button>
+              ) : (
+                <p className="lg-or" aria-hidden="true">
+                  <span>or use a password</span>
+                </p>
+              )}
+            </>
+          ) : null}
 
-          <form className="login-form" onSubmit={onSubmit}>
-            <label className="login-field">
-              <span>Username</span>
-              <input
-                autoFocus={!oidcLoginUrl}
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
-              />
-            </label>
-            <label className="login-field">
-              <span>Password</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-              />
-            </label>
-            {err && <p className="login-error" role="alert">{err}</p>}
-            <button
-              type="submit"
-              className="btn btn-primary login-submit"
-              disabled={pending || !username || !password}
-            >
-              {pending ? 'Signing in…' : 'Sign in'}
-            </button>
-            {labHint && (
+          {hideForm ? null : (
+            <>
+              <label className="lg-field" htmlFor="lg-user">
+                <span>Username</span>
+                <input
+                  id="lg-user"
+                  ref={userRef}
+                  className="lg-input"
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (err) setErr('');
+                  }}
+                  placeholder="admin"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  disabled={pending}
+                  aria-invalid={invalid}
+                  aria-describedby={err ? 'lg-error' : undefined}
+                />
+              </label>
+              <label className="lg-field" htmlFor="lg-pass">
+                <span>Password</span>
+                <div className="lg-row">
+                  <input
+                    id="lg-pass"
+                    ref={passRef}
+                    className="lg-input"
+                    type={reveal ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (err) setErr('');
+                    }}
+                    autoComplete="current-password"
+                    disabled={pending}
+                    aria-invalid={invalid}
+                    aria-describedby={err ? 'lg-error' : undefined}
+                  />
+                  <button
+                    type="button"
+                    className="lg-btn lg-reveal"
+                    aria-pressed={reveal}
+                    aria-controls="lg-pass"
+                    onClick={() => setReveal((r) => !r)}
+                  >
+                    {reveal ? 'Hide' : 'Show'}
+                    <span className="sr-only"> password</span>
+                  </button>
+                </div>
+              </label>
               <button
-                type="button"
-                className="login-demo"
-                onClick={() => {
-                  setUsername('demo');
-                  setPassword('demo');
-                }}
+                type="submit"
+                className={`lg-btn lg-submit${oidcLoginUrl ? '' : ' lg-btn--primary'}`}
+                disabled={pending}
               >
-                Lab mode — fill {labHint}
+                {pending ? 'Signing in…' : 'Sign in'}
               </button>
-            )}
-          </form>
-
-          <div className="login-secure">
-            Sessions are scoped to this browser and expire automatically.
-          </div>
-        </div>
-      </div>
-
-      <div className="login-footer">
-        Haven by Zyvor · <Link to="/">Overview</Link>
-        {loginDest.host ? (
-          <>
-            {' '}
-            · <span className="login-mono" title={loginDest.origin}>{loginDest.host}</span>
-          </>
-        ) : null}
-      </div>
-    </main>
+              <p className="lg-hint">Sessions are kept in this tab and expire automatically.</p>
+            </>
+          )}
+        </form>
+        <p className="lg-host">
+          Connecting to <code>{dest}</code>
+        </p>
+      </main>
+    </div>
   );
 }

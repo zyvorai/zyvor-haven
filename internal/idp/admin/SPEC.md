@@ -16,7 +16,14 @@ and one of:
     which must be a confidential `ServiceAccount` client in the admin realm
     (re-check in the Store that the client exists, is enabled and is such a
     client; do not trust the token alone); or
-  * `realm_access.roles` contains `haven-admin` (a user holding that realm role).
+  * `realm_access.roles` contains `haven-admin` (a user holding that realm role); or
+  * an agent identity's token (`act.sub` = `agent:<client_id>`, `client_id` equal to it, `aud` containing `<BaseURL>/admin/v1`,
+    `scope` containing `haven:admin:read` for GET/HEAD or `haven:admin:write` otherwise) whose agent is enabled and owned by
+    `sub`, and whose owner is an enabled user holding `haven-admin` in the Store (re-checked on every request). The actor is
+    `agent:<client_id>`; ACR step-up does not apply to it. See docs/agent-identities.md.
+
+A write may carry `X-Haven-Reason` (10 to 300 printable characters) and `X-Haven-Via` (at most 32); a valid pair is appended to
+the audit event detail as ` | via=<via> by=<actor> reason=<reason>` (admin, identity and role-grant events). They grant nothing.
 401 + `WWW-Authenticate: Bearer` when missing/invalid; 403 when valid but not
 admin. Compare nothing secret with `==`. All responses `Cache-Control: no-store`.
 Request bodies limited to 1 MiB (`http.MaxBytesReader`), unknown JSON fields are
@@ -188,6 +195,15 @@ Events (when `Realm.AdminEventsLogged`): `ROLE_GRANT_CREATED`, `ROLE_GRANT_REVOK
 `UserID` = the user, `Detail` = `grant <role> until <RFC3339> by <actor>`) and `ROLE_GRANT_EXPIRED` (appended by the
 purge loop once per expired grant, `Detail` = `grant <role> until <RFC3339>`). The reason text is never
 put in an event. Obs: `AdminOp(realm,"role-grant","create"|"delete",ok)`, `AdminOp(realm,"grants-policy","update",ok)`.
+## Claim mappings (docs/claim-mapping.md)
+* Client: `ClaimMappings` / `ClaimDefaults` = `core.Client.ClaimMappings` / `ClaimDefaults`
+  (`claimMappings`, `claimDefaults`, omitted when empty). Client PUT is a full replace, so
+  omitting them clears them. Validated by `core.ValidateClaimMappings` (at most 20 rules and 20
+  defaults, claim `^[a-z][a-z0-9_]{0,63}$` and not reserved, `from` group|role, match and value
+  1..128 printable characters, no wildcard in match, priority 0..10000); a violation is a 400
+  and the stored client is unchanged. A change also writes `ADMIN_UPDATE client-claim-mappings
+  <clientId> <rules>`. Guard rule HAVEN031 reads them.
+
 ## Device authorization grant (RFC 8628)
 * Client: `DeviceFlowEnabled`=`core.Client.DeviceFlow` (`deviceFlowEnabled`, omitted
   when false). Default false; opt-in per client. Client PUT is a full replace, so

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/idp/core"
 )
 
 var realmNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,62}$`)
@@ -86,6 +87,9 @@ func (s *Spec) Validate() error {
 		if c.DeviceFlowEnabled && c.ServiceAccount {
 			add(p+".deviceFlowEnabled", "a service account client cannot use the device flow (it has no user to approve)")
 		}
+		if err := core.ValidateClaimMappings(coreRules(c.ClaimMappings), c.ClaimDefaults); err != nil {
+			add(p+".claimMappings", "%s", err.Error())
+		}
 		if c.BackchannelLogoutURL != "" {
 			if err := idp.ValidateLogoutURI(c.BackchannelLogoutURL); err != nil {
 				add(p+".backchannelLogoutUrl", "%s", err.Error())
@@ -133,4 +137,12 @@ func checkURL(raw string, allowPath bool) string {
 		return "must be an origin without path, query or fragment"
 	}
 	return ""
+}
+
+func coreRules(in []idp.ClaimMapping) []core.ClaimMapping {
+	out := make([]core.ClaimMapping, len(in))
+	for i, m := range in {
+		out[i] = core.ClaimMapping(m)
+	}
+	return out
 }

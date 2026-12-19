@@ -1,0 +1,141 @@
+{{- if .Values.mcp.enabled }}
+# Optional MCP server for AI agents (docs/mcp.md). A separate Deployment with its
+# own credential, so it can be scaled, restricted and revoked on its own. It
+# starts read-only and holds a Haven agent identity, never the admin client secret.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-mcp
+  labels:
+    {{- include "haven.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: haven-mcp
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: haven-mcp
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/part-of: haven
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mcp
+          image: "{{ .Values.mcp.image.repository }}:{{ .Values.mcp.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          args:
+            - --transport=http
+            - --listen=:{{ .Values.mcp.service.targetPort }}
+            - --secret-dir=/tmp/haven-mcp-secrets
+            {{- if hasPrefix "http://" (default (printf "http://%s-idp.%s.svc:8081" .Values.plane.name .Values.plane.namespace) .Values.identity.url) }}
+            - --insecure-http   # in-cluster Service URL; use https for anything that leaves the cluster
+            {{- end }}
+            {{- if .Values.mcp.readOnly }}
+            - --read-only
+            {{- end }}
+            {{- if .Values.mcp.allowWrite }}
+            - --allow-write
+            {{- end }}
+            {{- if .Values.mcp.allowDestructive }}
+            - --allow-destructive
+            {{- end }}
+            {{- if .Values.mcp.manageAll }}
+            - --manage-all
+            {{- end }}
+            {{- if .Values.mcp.allowTools }}
+            - --allow-tools={{ join "," .Values.mcp.allowTools }}
+            {{- end }}
+            {{- range .Values.mcp.allowOrigins }}
+            - --allow-origin={{ . }}
+            {{- end }}
+            {{- if .Values.mcp.http.issuer }}
+            - --http-issuer={{ .Values.mcp.http.issuer }}
+            - --http-audience={{ required "mcp.http.audience is required with mcp.http.issuer: the MCP server's public resource URL" .Values.mcp.http.audience }}
+            {{- end }}
+            - --max-clients={{ .Values.mcp.maxClients }}
+            - --max-users={{ .Values.mcp.maxUsers }}
+            - --max-agents={{ .Values.mcp.maxAgents }}
+            - --max-grant-minutes={{ .Values.mcp.maxGrantMinutes }}
+            - --rate-limit={{ .Values.mcp.ratePerMinute }}
+          env:
+            - name: HAVEN_URL
+              value: {{ default (printf "http://%s-idp.%s.svc:8081" .Values.plane.name .Values.plane.namespace) .Values.identity.url | quote }}
+            {{- $aud := default (ternary (printf "%s/admin/v1" .Values.idp.baseUrl) "" (ne .Values.idp.baseUrl "")) .Values.mcp.adminAudience }}
+            {{- if $aud }}
+            - name: HAVEN_ADMIN_AUDIENCE
+              value: {{ $aud | quote }}
+            {{- end }}
+            - name: HAVEN_REALM
+              value: {{ .Values.identity.adminRealm | quote }}
+            - name: HAVEN_AGENT_CLIENT_ID
+              value: {{ required "mcp.agent.clientId is required: the clientId (agent-...) of the Haven agent identity the MCP server acts as" .Values.mcp.agent.clientId | quote }}
+            - name: HAVEN_AGENT_CREDENTIAL_FILE
+              value: /var/run/haven-mcp/agent-credential
+            {{- if .Values.mcp.http.tokenSecret.name }}
+            - name: HAVEN_MCP_HTTP_TOKEN_FILE
+              value: /var/run/haven-mcp/http-token
+            {{- end }}
+          ports:
+            - name: mcp
+              containerPort: {{ .Values.mcp.service.targetPort }}
+          readinessProbe:
+            httpGet: {path: /healthz, port: mcp}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: mcp}
+            periodSeconds: 20
+          volumeMounts:
+            - name: creds
+              mountPath: /var/run/haven-mcp
+              readOnly: true
+            - name: secrets
+              mountPath: /tmp/haven-mcp-secrets
+          resources:
+            {{- toYaml .Values.mcp.resources | nindent 12 }}
+      volumes:
+        - name: creds
+          projected:
+            defaultMode: 0400
+            sources:
+              - secret:
+                  name: {{ required "mcp.agent.credentialSecret.name is required: a Secret holding the agent credential (hvag_...)" .Values.mcp.agent.credentialSecret.name }}
+                  items: [{key: {{ .Values.mcp.agent.credentialSecret.key }}, path: agent-credential}]
+              {{- if .Values.mcp.http.tokenSecret.name }}
+              - secret:
+                  name: {{ .Values.mcp.http.tokenSecret.name }}
+                  items: [{key: {{ .Values.mcp.http.tokenSecret.key }}, path: http-token}]
+              {{- end }}
+        # New client secrets are written here; they live only as long as the pod.
+        - name: secrets
+          emptyDir: {medium: Memory, sizeLimit: 8Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-mcp
+  labels:
+    {{- include "haven.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mcp
+spec:
+  type: {{ .Values.mcp.service.type }}
+  selector:
+    app.kubernetes.io/name: haven-mcp
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  ports:
+    - name: mcp
+      port: {{ .Values.mcp.service.port }}
+      targetPort: {{ .Values.mcp.service.targetPort }}
+{{- end }}

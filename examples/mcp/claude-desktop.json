@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "haven": {
+      "command": "/usr/local/bin/haven",
+      "args": ["mcp", "serve"],
+      "env": {
+        "HAVEN_URL": "https://auth.example.com",
+        "HAVEN_REALM": "platform",
+        "HAVEN_AGENT_CLIENT_ID": "agent-REPLACE_ME",
+        "HAVEN_AGENT_CREDENTIAL_FILE": "/Users/you/.config/haven/agent.cred"
+      }
+    }
+  }
+}

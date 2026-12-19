@@ -81,7 +81,7 @@ type consentSubject struct {
 // screen. ok=false: no consent needed. CIMD and dynamically registered clients
 // always need it; others only when the realm policy says so.
 func (p *Provider) consentSubjectOf(ctx context.Context, cs core.ConsentStore, pol core.ConsentPolicy, cl core.Client) (s consentSubject, ok bool, err error) {
-	if cl.ClientID == deviceClientID {
+	if cl.ClientID == deviceClientID || cl.ClientID == accountClientID {
 		return s, false, nil // the device page has its own approval step
 	}
 	s.fp = core.ClientFingerprint(cl.ClientID, cl.Name, cl.RedirectURIs)

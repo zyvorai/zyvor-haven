@@ -92,7 +92,7 @@ var pkScript = template.JS(pkScriptText)
 const pkLoginSnippet = `{{define "passkey"}}{{with .Passkey}}<form id="pkform" method="post" action="{{$.Action}}" data-pk="get" data-conditional="1" data-opts="{{.Opts}}" data-fail="{{$.L.T "The passkey request was cancelled or is not available on this device."}}" hidden>
 <input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="pk_mode" value="login"><input type="hidden" name="pk_token" value="{{.Token}}"><input type="hidden" name="remember_me">
 <input type="hidden" name="pk_cred"><input type="hidden" name="pk_cd"><input type="hidden" name="pk_ad"><input type="hidden" name="pk_sig"><input type="hidden" name="pk_uh">
-<button type="button">{{$.L.T "Sign in with a passkey"}}</button><p class="err pk-err" role="alert" hidden></p></form>
+<button type="button">{{$.L.T "Sign in with a passkey"}}</button><p class="err pk-err" role="alert" hidden></p><p class="or" aria-hidden="true"><span>{{$.L.T "or use a password"}}</span></p></form>
 <script nonce="{{$.Nonce}}">{{.Script}}</script>{{end}}{{end}}`
 
 // Second-factor step body (rendered through stepPage; Data is pkStepData).

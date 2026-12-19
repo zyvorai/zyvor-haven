@@ -174,6 +174,10 @@ func (p *Provider) acctHandle(w http.ResponseWriter, r *http.Request, def acctPa
 	}
 	sess, ok := p.currentSession(r, rl)
 	if !ok {
+		if !post { // a visitor opening a page: sign in, then land on the overview
+			http.Redirect(w, r, p.accountSignInURL(w, rl.Name), http.StatusSeeOther)
+			return
+		}
 		p.simplePage(w, http.StatusUnauthorized, "Your account", acctSignInFirst)
 		return
 	}

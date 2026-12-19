@@ -9,7 +9,6 @@ var catalogHI = map[string]string{ // #nosec G101 -- translated page text; no cr
 	// ---- sign-in, password reset, email verification ----
 	"Sign in":                      "साइन इन करें",
 	"Sign in to %s":                "%s में साइन इन करें",
-	"to continue to %s":            "%s पर आगे बढ़ने के लिए",
 	"Username or email":            "उपयोगकर्ता नाम या ईमेल",
 	"Password":                     "पासवर्ड",
 	"Forgot your password?":        "पासवर्ड भूल गए?",
@@ -353,4 +352,12 @@ var catalogHI = map[string]string{ // #nosec G101 -- translated page text; no cr
 	"This request asks for a stronger sign-in than your account can provide here, so it cannot be approved.": "यह अनुरोध ऐसा मज़बूत साइन इन माँगता है जो आपका खाता यहाँ नहीं दे सकता, इसलिए इसे अनुमति नहीं दी जा सकती।",
 	"read which groups you belong to":                                                                        "यह पढ़ना कि आप किन समूहों में हैं",
 	"See which groups you belong to":                                                                         "देखना कि आप किन समूहों में हैं",
+	// ---- sign-in page redesign ----
+	"Skip to content":     "मुख्य सामग्री पर जाएँ",
+	"Use your %s account": "अपने %s खाते का उपयोग करें",
+	"or use a password":   "या पासवर्ड का उपयोग करें",
+	"Close this page, or go back to the application and try again.":                  "यह पेज बंद करें, या ऐप्लिकेशन पर लौटकर दोबारा प्रयास करें।",
+	"After %d failed attempts, sign-in pauses for %d minutes.":                       "%d असफल प्रयासों के बाद साइन-इन %d मिनट के लिए रोक दिया जाता है।",
+	"Too many sign-in attempts from this network. Wait a few minutes and try again.": "इस नेटवर्क से साइन-इन के बहुत अधिक प्रयास हुए। कुछ मिनट प्रतीक्षा करें और दोबारा प्रयास करें।",
+	"Haven account": "Haven खाता",
 }

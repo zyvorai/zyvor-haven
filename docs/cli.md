@@ -120,3 +120,7 @@ Volume snapshots require a StorageClass with a snapshotter. For object-store bac
 `./scripts/deploy-remote.sh <host> [user] [--quick] [--uninstall]` deploys the console to a remote k3s host over NodePort (`HAVEN_NODE_PORT` default `30742`, `HAVEN_IMAGE_TAG` default `dev`). It predates `haven-idp`: it is not wired to the identity server's Admin API settings and has not been verified against a haven-idp plane. For a plane with the console, use the Helm path in [deploy-native.md](deploy-native.md).
 
 See [lab-host.md](lab-host.md).
+
+## `haven-idp client`
+
+`haven-idp client products` lists the supported products and `haven-idp client create --product NAME --base-url URL` registers one as an OIDC client and prints its settings. The generated secret is written to a 0600 file. See [Zyvor product integrations](integrations/README.md).

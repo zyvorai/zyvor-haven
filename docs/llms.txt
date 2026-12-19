@@ -1,0 +1,33 @@
+# Haven
+
+> Haven is Zyvor's first-party identity provider (Go): OIDC with PKCE, passkeys, federation, SCIM, Guard posture scoring, Time Machine recovery points, Access Review, and first-class support for AI agents (agent identities with RFC 8693 `act` tokens, CIBA, device flow, RFC 8707 resource indicators). `haven mcp serve` is an MCP server for administering it.
+
+## For agents
+
+- [MCP server](https://zyvorai.github.io/zyvor-haven/mcp/): `haven mcp serve`, stdio and Streamable HTTP, protocol 2025-06-18, read-only by default, tools list, safety model
+- [Haven for AI agents](https://zyvorai.github.io/zyvor-haven/agents/): pick a surface, give an agent its own identity, rules for acting
+- [Agent and MCP identities](https://zyvorai.github.io/zyvor-haven/agent-identities/): token exchange, `act` claim, credentials, audit events
+- [MCP resource indicators and discovery](https://zyvorai.github.io/zyvor-haven/mcp-resource-indicators/)
+- [MCP clients and consent](https://zyvorai.github.io/zyvor-haven/mcp-clients-and-consent/)
+- [CIBA: approve an agent out of band](https://zyvorai.github.io/zyvor-haven/ciba/)
+
+## Rules an agent must follow
+
+- Authenticate as an agent identity (`HAVEN_AGENT_CLIENT_ID` + `HAVEN_AGENT_CREDENTIAL_FILE`), not with a shared admin key. Credentials come from the environment or a file, never from a flag, never into chat.
+- Start with `session_info`. Tools that change state exist only when the operator passed `--allow-write`; deletes and restores need `--allow-destructive`.
+- Every write needs a `reason` (10 to 300 characters); it is recorded in Haven's audit log.
+- Destructive tools need `confirm` set to the exact name. Restores go into a new realm only.
+- New client secrets are written to a file on the MCP host and never returned. No tool mints tokens or reads credentials.
+
+## Reference
+
+- [Admin API contract](https://github.com/zyvorai/zyvor-haven/blob/main/internal/idp/admin/SPEC.md)
+- [Security posture (Guard)](https://zyvorai.github.io/zyvor-haven/security-posture/)
+- [Time Machine](https://zyvorai.github.io/zyvor-haven/time-machine-undo/)
+- [Access review](https://zyvorai.github.io/zyvor-haven/access-review/)
+- [Add an app](https://zyvorai.github.io/zyvor-haven/add-an-app/)
+
+## Optional
+
+- [Quick start](https://zyvorai.github.io/zyvor-haven/quick-start/)
+- [Install with Helm](https://zyvorai.github.io/zyvor-haven/install-helm/)

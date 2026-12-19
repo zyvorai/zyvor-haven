@@ -7,14 +7,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	havenv1 "github.com/zyvorai/haven/api/v1alpha1"
 	"github.com/zyvorai/haven/internal/idp"
+	"github.com/zyvorai/haven/internal/idp/core"
 	"github.com/zyvorai/haven/internal/profiles"
 	"github.com/zyvorai/haven/internal/render"
 	corev1 "k8s.io/api/core/v1"
@@ -224,6 +227,9 @@ func validateSpec(oc *havenv1.OIDCClient, res resolved) []string {
 			p = append(p, "backchannelLogoutUrl: "+msg)
 		}
 	}
+	if err := core.ValidateClaimMappings(coreRules(s.ClaimMappings), s.ClaimDefaults); err != nil {
+		p = append(p, err.Error())
+	}
 	if s.DeletionPolicy != "" && s.DeletionPolicy != havenv1.DeletionDelete && s.DeletionPolicy != havenv1.DeletionRetain {
 		p = append(p, "deletionPolicy must be Delete or Retain")
 	}
@@ -354,6 +360,13 @@ func applyManaged(base idp.Client, oc *havenv1.OIDCClient, res resolved) idp.Cli
 	c.StandardFlowEnabled = res.authCode
 	c.ServiceAccountsEnabled = res.svcAccount
 	c.BackchannelLogoutURL = oc.Spec.BackchannelLogoutURL
+	c.ClaimMappings, c.ClaimDefaults = nil, nil
+	for _, m := range oc.Spec.ClaimMappings {
+		c.ClaimMappings = append(c.ClaimMappings, idp.ClaimMapping(m))
+	}
+	if len(oc.Spec.ClaimDefaults) > 0 {
+		c.ClaimDefaults = maps.Clone(oc.Spec.ClaimDefaults)
+	}
 	attrs := map[string]string{}
 	for k, v := range base.Attributes {
 		attrs[k] = v
@@ -376,6 +389,7 @@ func managedEqual(cur, want idp.Client) bool {
 		cur.StandardFlowEnabled == want.StandardFlowEnabled && cur.ServiceAccountsEnabled == want.ServiceAccountsEnabled &&
 		sameStringSet(cur.RedirectURIs, want.RedirectURIs) && sameStringSet(cur.WebOrigins, want.WebOrigins) &&
 		cur.BackchannelLogoutURL == want.BackchannelLogoutURL &&
+		slices.Equal(cur.ClaimMappings, want.ClaimMappings) && maps.Equal(cur.ClaimDefaults, want.ClaimDefaults) &&
 		cur.Attributes[pkceAttribute] == want.Attributes[pkceAttribute]
 }
 
@@ -777,4 +791,12 @@ func (r *OIDCClientReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		For(&havenv1.OIDCClient{}).
 		Owns(&corev1.Secret{}).
 		Complete(r)
+}
+
+func coreRules(in []havenv1.OIDCClaimMapping) []core.ClaimMapping {
+	out := make([]core.ClaimMapping, len(in))
+	for i, m := range in {
+		out[i] = core.ClaimMapping(m)
+	}
+	return out
 }

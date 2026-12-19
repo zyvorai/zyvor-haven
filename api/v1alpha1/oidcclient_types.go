@@ -49,6 +49,23 @@ type OIDCClientSecretRef struct {
 	Keys OIDCClientSecretKeys `json:"keys,omitempty"`
 }
 
+// OIDCClaimMapping is one claim mapping rule. Per claim, the matching rule with
+// the highest priority wins; ties go to the rule listed first.
+type OIDCClaimMapping struct {
+	// Claim is the claim name (lower-case letters, digits, underscore; not a reserved claim such as sub or groups).
+	Claim string `json:"claim"`
+	// From is group or role.
+	From string `json:"from"`
+	// Match is a group path without the leading slash, or a role name. No wildcards.
+	Match string `json:"match"`
+	// Prefix matches names that start with Match instead of equal to it.
+	Prefix bool `json:"prefix,omitempty"`
+	// Value is the claim value (a string).
+	Value string `json:"value"`
+	// Priority is 0 to 10000; higher wins.
+	Priority int `json:"priority,omitempty"`
+}
+
 type OIDCClientSpec struct {
 	PlaneRef PlaneRef `json:"planeRef"`
 	// Realm defaults to the plane's first realm.
@@ -68,6 +85,12 @@ type OIDCClientSpec struct {
 	// when a session this client took part in ends. https only (http on
 	// loopback). Empty clears it.
 	BackchannelLogoutURL string `json:"backchannelLogoutUrl,omitempty"`
+	// ClaimMappings derive custom string claims in the ID token and userinfo from
+	// the user's groups and roles, for example fluxvm_role=admin for group
+	// fluxvm-admins. At most 20 rules; see docs/claim-mapping.md.
+	ClaimMappings []OIDCClaimMapping `json:"claimMappings,omitempty"`
+	// ClaimDefaults is the value of a claim when no rule for it matches.
+	ClaimDefaults map[string]string `json:"claimDefaults,omitempty"`
 	// SecretRef is used for confidential clients only.
 	SecretRef *OIDCClientSecretRef `json:"secretRef,omitempty"`
 	// DeletionPolicy defaults to Delete.

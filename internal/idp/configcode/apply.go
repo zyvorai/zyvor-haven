@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/zyvorai/haven/internal/idmodel"
@@ -212,6 +213,8 @@ func mergeClient(cur idp.Client, c Client) idp.Client {
 	cur.WebOrigins = append([]string(nil), c.Origins...)
 	cur.BackchannelLogoutURL = c.BackchannelLogoutURL
 	cur.DeviceFlowEnabled = c.DeviceFlowEnabled
+	cur.ClaimMappings = append([]idp.ClaimMapping(nil), c.ClaimMappings...)
+	cur.ClaimDefaults = maps.Clone(c.ClaimDefaults)
 	attrs := make(map[string]string, len(cur.Attributes)+1)
 	for k, v := range cur.Attributes {
 		attrs[k] = v

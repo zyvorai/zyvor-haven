@@ -86,6 +86,7 @@ func cu(u core.User) core.User {
 
 func cc(c core.Client) core.Client {
 	c.RedirectURIs, c.Origins = cs(c.RedirectURIs), cs(c.Origins)
+	c.ClaimMappings, c.ClaimDefaults = core.CloneClaimMappings(c.ClaimMappings, c.ClaimDefaults)
 	return c
 }
 

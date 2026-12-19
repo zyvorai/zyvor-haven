@@ -68,6 +68,17 @@ type Client struct {
 	// report them (Guard HAVEN028/029).
 	FullScopeAllowed *bool
 	DefaultScopes    []string
+
+	// ClaimRules and ClaimDefaults are the client's claim mapping rules (Guard
+	// HAVEN031). They are not part of any fingerprint.
+	ClaimRules    []ClaimRule
+	ClaimDefaults map[string]string
+}
+
+// ClaimRule is one claim mapping rule, as far as Guard needs it.
+type ClaimRule struct {
+	Claim, From, Match, Value string
+	Prefix                    bool
 }
 
 // User is an account in a realm.
