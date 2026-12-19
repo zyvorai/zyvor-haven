@@ -40,6 +40,10 @@ Options:
   --realm R           realm to register in (default: the admin realm)
   --secret-file PATH  where to write a new client secret (mode 0600, never overwritten;
                       default ./CLIENT_ID.secret)
+  --user-login        fluxvm only: also let users sign in (authorization code), with the fluxvm_role
+                      claim mapping, so a user can get an ID token for Studio
+  --redirect-uri URI  with --user-login: the redirect URI (default http://localhost:8089/callback)
+  --role-claim=false  veyron only: do not create the veyron_group claim mapping (default: create it)
   --update            for an existing client: add the redirect URIs and flags it is missing
   --rotate-secret     for an existing client: generate a new secret (the old one stops working)
   --format env|json   output of the product settings (default env)
@@ -63,6 +67,9 @@ type productProfile struct {
 	Redirects func(base string) []string
 	// Env renders the product's own settings.
 	Env func(issuer, clientID, secretFile, base string) []envLine
+	// ClaimMappings and ClaimDefaults are registered with the client.
+	ClaimMappings []idp.ClaimMapping
+	ClaimDefaults map[string]string
 	// Notes are printed to stderr after a successful run.
 	Notes []string
 }
@@ -121,14 +128,18 @@ var products = map[string]productProfile{
 				{"VEYRON_OIDC_JWKS_URL", iss + "/protocol/openid-connect/certs", ""},
 				{"VEYRON_OIDC_USERINFO_URL", iss + "/protocol/openid-connect/userinfo", ""},
 				{"VEYRON_OIDC_REDIRECT_URIS", b + "/api/v1/auth/sso/callback", "the callback Veyron registers with the provider; /console is only where the browser lands afterwards"},
-				{"VEYRON_OIDC_ROLE_CLAIM", "groups", "Veyron reads groups from the access token; see the note"},
-				{"VEYRON_OIDC_GROUP_ADMIN", "veyron-admins", ""},
-				{"VEYRON_OIDC_GROUP_WRITE", "veyron-editors", ""},
+				{"VEYRON_OIDC_ROLE_CLAIM", "veyron_group", "emitted by the claim mapping on this client (profile scope)"},
+				{"VEYRON_OIDC_GROUP_ADMIN", "veyron-admins", "value of veyron_group for administrators"},
+				{"VEYRON_OIDC_GROUP_WRITE", "editors", "value of veyron_group for users who may write"},
 			}
+		},
+		ClaimMappings: []idp.ClaimMapping{
+			{Claim: "veyron_group", From: "group", Match: "veyron-admins", Value: "veyron-admins", Priority: 100},
+			{Claim: "veyron_group", From: "group", Match: "editors", Value: "editors", Priority: 50},
 		},
 		Notes: []string{
 			"Veyron needs ES256 support to accept Haven tokens (zyvorai/veyron PR #319); older Veyron releases accept RS256 only and reject them.",
-			"KNOWN GAP: Veyron requests only openid profile email, so Haven emits no groups in the ID token and users get the default read-only role until Veyron can request the groups scope.",
+			"Veyron requests only openid profile email, so Haven sends no groups claim. The client has a claim mapping that emits veyron_group (group veyron-admins -> veyron-admins, group editors -> editors; anyone else gets no value and stays read-only): set VEYRON_OIDC_ROLE_CLAIM=veyron_group as printed. --role-claim=false skips it.",
 		},
 	},
 	"fluxvm": {
@@ -141,8 +152,8 @@ var products = map[string]productProfile{
 			}
 		},
 		Notes: []string{
-			"The client is a service account: callers fetch a token with the client-credentials grant and send it as a Bearer token.",
-			"Haven tokens carry no fluxvm_role or tenant claim, so every Haven caller is read-only in FluxVM. Keep static [[auth.tokens]] for admins.",
+			"The client is a service account: callers fetch a token with the client-credentials grant and send it as a Bearer token. Access tokens carry no fluxvm_role, so such callers are read-only in FluxVM.",
+			"FluxVM only sees fluxvm_role in an ID token. For people, re-run with --user-login (see docs/integrations/fluxvm.md). Keep static [[auth.tokens]] for admins.",
 		},
 	},
 	"generic": {
@@ -201,7 +212,8 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 	fs.SetOutput(io.Discard)
 	var (
 		product, baseURL, clientID, realm, secretFile, format string
-		update, rotate                                        bool
+		update, rotate, userLogin                             bool
+		redirectURI                                           string
 		f                                                     cfgFlags
 	)
 	fs.StringVar(&product, "product", "", "")
@@ -210,6 +222,10 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 	fs.StringVar(&realm, "realm", "", "")
 	fs.StringVar(&secretFile, "secret-file", "", "")
 	fs.StringVar(&format, "format", "env", "")
+	roleClaim := true
+	fs.BoolVar(&userLogin, "user-login", false, "")
+	fs.StringVar(&redirectURI, "redirect-uri", defaultFluxvmRedirect, "")
+	fs.BoolVar(&roleClaim, "role-claim", true, "")
 	fs.BoolVar(&update, "update", false, "")
 	fs.BoolVar(&rotate, "rotate-secret", false, "")
 	fs.BoolVar(&f.dev, "dev", false, "")
@@ -224,6 +240,21 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 	prof, ok := products[product]
 	if !ok {
 		return exitUsage, fmt.Errorf("--product must be one of %s", strings.Join(productNames(), ", "))
+	}
+	if userLogin && product != "fluxvm" {
+		return exitUsage, errors.New("--user-login applies to --product fluxvm only")
+	}
+	if !roleClaim && product != "veyron" {
+		return exitUsage, errors.New("--role-claim=false applies to --product veyron only")
+	}
+	if userLogin {
+		if err := checkRedirectURI(redirectURI); err != nil {
+			return exitUsage, err
+		}
+		prof = fluxvmUserLogin(prof, redirectURI)
+	}
+	if product == "veyron" && !roleClaim {
+		prof.ClaimMappings, prof.ClaimDefaults = nil, nil
 	}
 	if format != "env" && format != "json" {
 		return exitUsage, errors.New("--format must be env or json")
@@ -279,7 +310,8 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 		ClientID: clientID, Name: displayName(prof, clientID), Enabled: true, PublicClient: !prof.Confidential, Protocol: "openid-connect",
 		RedirectURIs: prof.Redirects(base), StandardFlowEnabled: len(prof.Redirects(base)) > 0,
 		ServiceAccountsEnabled: prof.Name == "fluxvm",
-		Attributes:             map[string]string{"pkce.code.challenge.method": "S256"},
+		ClaimMappings:          prof.ClaimMappings, ClaimDefaults: prof.ClaimDefaults,
+		Attributes: map[string]string{"pkce.code.challenge.method": "S256"},
 	}
 	if prof.Name != "fluxvm" {
 		want.WebOrigins = []string{base}
@@ -322,6 +354,22 @@ func runClientCreate(args []string, io_ cfgIO) (int, error) {
 				}
 			}
 			cur.Enabled = true
+			if len(want.RedirectURIs) > 0 {
+				cur.StandardFlowEnabled = true
+			}
+			for _, m := range want.ClaimMappings {
+				if !slices.Contains(cur.ClaimMappings, m) {
+					cur.ClaimMappings = append(cur.ClaimMappings, m)
+				}
+			}
+			for k, v := range want.ClaimDefaults {
+				if _, set := cur.ClaimDefaults[k]; !set {
+					if cur.ClaimDefaults == nil {
+						cur.ClaimDefaults = map[string]string{}
+					}
+					cur.ClaimDefaults[k] = v
+				}
+			}
 			cur.Secret = ""
 			if err := api.UpdateClient(ctx, realm, existing.ID, *cur); err != nil {
 				return exitError, fmt.Errorf("update client: %w", err)
@@ -407,7 +455,7 @@ func writeSecretFile(path, secret string) error {
 		}
 		return err
 	}
-	_, err = fh.WriteString(secret + "\n")
+	_, err = fh.WriteString(secret) // no trailing newline: kubectl create secret --from-file and env readers take it as is
 	if cerr := fh.Close(); err == nil {
 		err = cerr
 	}
@@ -458,4 +506,33 @@ func displayName(p productProfile, clientID string) string {
 		return clientID
 	}
 	return p.Display
+}
+
+const defaultFluxvmRedirect = "http://localhost:8089/callback"
+
+// fluxvmUserLogin turns the service-account preset into one that can also give
+// a user an ID token (authorization code) carrying the fluxvm_role claim.
+func fluxvmUserLogin(p productProfile, redirect string) productProfile {
+	p.Redirects = func(string) []string { return []string{redirect} }
+	p.ClaimMappings = []idp.ClaimMapping{
+		{Claim: "fluxvm_role", From: "group", Match: "fluxvm-admins", Value: "admin", Priority: 100},
+	}
+	p.ClaimDefaults = map[string]string{"fluxvm_role": "viewer"}
+	p.Notes = []string{
+		"User login is on: group fluxvm-admins -> fluxvm_role=admin, everyone else viewer (docs/claim-mapping.md).",
+		"FluxVM only sees fluxvm_role in the ID token, never in an access token. Get an ID token with the authorization code flow (scope \"openid profile\", PKCE S256, redirect URI " + redirect + ") and take id_token from the token response.",
+		"Studio has no OIDC login: open /console/#/token and paste the ID token; Studio sends it as Authorization: Bearer. Details: docs/integrations/fluxvm.md.",
+	}
+	return p
+}
+
+func checkRedirectURI(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil || u.Fragment != "" {
+		return errors.New("--redirect-uri must be an absolute URL without credentials or fragment")
+	}
+	if u.Scheme != "https" && (u.Scheme != "http" || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" && u.Hostname() != "::1")) {
+		return errors.New("--redirect-uri must be https (http only for localhost)")
+	}
+	return nil
 }

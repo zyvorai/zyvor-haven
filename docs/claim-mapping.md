@@ -71,7 +71,9 @@ spec:
 ```
 
 Config as code (`haven-idp config`): the same two keys on a client. See [config-as-code.md](config-as-code.md).
-The `haven-idp` command has no `client create` command, so there is no flag for it.
+`haven-idp client create` sets these for you in two presets: `--product fluxvm --user-login` (`fluxvm_role`, see
+[integrations/fluxvm.md](integrations/fluxvm.md)) and `--product veyron` (`veyron_group`, see
+[integrations/veyron.md](integrations/veyron.md)).
 
 Every change to a client's mappings is written to the admin event log as its own event
 (`client-claim-mappings <clientId> rules=2 defaults=1 [fluxvm_role="admin" when group="fluxvm-admins" prio=100] ...`),

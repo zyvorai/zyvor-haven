@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zyvorai/haven/internal/idp"
 	"github.com/zyvorai/haven/internal/idp/password"
 )
 
@@ -74,6 +75,9 @@ func TestClientCreateAgainstARealServer(t *testing.T) {
 		t.Fatalf("secret file: %v %q", err, b)
 	}
 	secret := strings.TrimSpace(string(b))
+	if string(b) != secret || strings.HasSuffix(string(b), "\n") {
+		t.Errorf("secret file must have no trailing newline: %q", b)
+	}
 	if st, _ := os.Stat(sf); st.Mode().Perm() != 0o600 {
 		t.Errorf("secret file mode %v", st.Mode())
 	}
@@ -115,6 +119,60 @@ func TestClientCreateAgainstARealServer(t *testing.T) {
 			t.Fatalf("%s: %d %s %s", p, code, out, errs)
 		}
 	}
+	api, err := clientConnect(cfgFlags{url: base, adminRealm: "demo"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(id string) *idp.Client {
+		c, err := findClient(context.Background(), api, "demo", id)
+		if err != nil || c == nil {
+			t.Fatalf("find %s: %v", id, err)
+		}
+		full, err := api.GetClient(context.Background(), "demo", c.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return full
+	}
+
+	// Veyron: the role claim mapping and VEYRON_OIDC_ROLE_CLAIM=veyron_group by default.
+	if code, out, _ := run("--product", "veyron", "--base-url", "https://veyron.example.com", "--client-id", "veyron-b", "--secret-file", filepath.Join(dir, "vb.secret")); code != exitOK ||
+		!strings.Contains(out, "VEYRON_OIDC_ROLE_CLAIM=veyron_group") || !strings.Contains(out, "VEYRON_OIDC_GROUP_WRITE=editors") || strings.Contains(out, "ROLE_CLAIM=groups") {
+		t.Fatalf("veyron settings: %d\n%s", code, out)
+	}
+	vc := get("veyron-b")
+	if len(vc.ClaimMappings) != 2 || vc.ClaimMappings[0].Claim != "veyron_group" || vc.ClaimMappings[0].Match != "veyron-admins" || vc.ClaimMappings[1].Match != "editors" {
+		t.Errorf("veyron claim mappings: %+v", vc.ClaimMappings)
+	}
+	// --role-claim=false creates none.
+	if code, _, errs := run("--product", "veyron", "--base-url", "https://veyron.example.com", "--client-id", "veyron-c", "--role-claim=false", "--secret-file", filepath.Join(dir, "vc.secret")); code != exitOK {
+		t.Fatalf("veyron --role-claim=false: %d %s", code, errs)
+	}
+	if n := len(get("veyron-c").ClaimMappings); n != 0 {
+		t.Errorf("veyron-c has %d claim mappings", n)
+	}
+
+	// FluxVM: service account only by default, user login on request.
+	if fc := get("fluxvm"); fc.StandardFlowEnabled || len(fc.ClaimMappings) != 0 || !fc.ServiceAccountsEnabled {
+		t.Errorf("default fluxvm preset changed: %+v", fc)
+	}
+	code, out, errs = run("--product", "fluxvm", "--base-url", "https://fluxvm.example.com", "--client-id", "fluxvm-user", "--user-login", "--secret-file", filepath.Join(dir, "fu.secret"))
+	if code != exitOK || !strings.Contains(errs, "/console/#/token") || !strings.Contains(errs, "http://localhost:8089/callback") || !strings.Contains(errs, "ID token") {
+		t.Fatalf("fluxvm --user-login: %d %s %s", code, out, errs)
+	}
+	fu := get("fluxvm-user")
+	if !fu.StandardFlowEnabled || len(fu.RedirectURIs) != 1 || fu.RedirectURIs[0] != "http://localhost:8089/callback" ||
+		len(fu.ClaimMappings) != 1 || fu.ClaimMappings[0].Claim != "fluxvm_role" || fu.ClaimMappings[0].Match != "fluxvm-admins" || fu.ClaimMappings[0].Value != "admin" ||
+		fu.ClaimDefaults["fluxvm_role"] != "viewer" {
+		t.Errorf("fluxvm user-login client: %+v", fu)
+	}
+	if code, _, errs := run("--product", "fluxvm", "--base-url", "https://fluxvm.example.com", "--client-id", "fluxvm-x", "--user-login", "--redirect-uri", "http://evil.example/cb", "--secret-file", filepath.Join(dir, "fx.secret")); code != exitUsage {
+		t.Errorf("insecure redirect accepted: %d %s", code, errs)
+	}
+	if code, _, _ := run("--product", "kryton", "--base-url", "https://k.example.com", "--user-login"); code != exitUsage {
+		t.Errorf("--user-login on kryton: %d", code)
+	}
+
 	for _, bad := range [][]string{
 		{"--product", "nope", "--base-url", "https://x.example"},
 		{"--product", "kryton", "--base-url", "http://kryton.example.com"},

@@ -16,19 +16,23 @@ Admin API credentials come from `HAVEN_IDP_ADMIN_CLIENT_SECRET` (or `_FILE`). `-
 missing redirect URIs to an existing client, `--rotate-secret` issues a new secret, `--format json`
 prints machine-readable settings.
 
+The secret file has **no trailing newline** (mode 0600, created only, never overwritten), so
+`kubectl create secret generic kairon-ui-oidc --from-file=client-secret=./kairon-ui.secret` and
+`$(cat file)` both give exactly the secret. (A trailing newline made kairon-ui answer `invalid_client`.)
+
 ## Status
 
 | Product | Result against a local `haven-idp dev` |
 |---|---|
 | [Kryton](kryton.md) | **Works.** Sign-in, group to role mapping and RP-initiated logout tested end to end. |
 | [Kairon](kairon.md) | **Works.** Sign-in through the Haven page and a Kairon admin session issued (no cluster behind it). |
-| [Veyron](veyron.md) | **Not run.** Registration only. Veyron accepts RS256 only, Haven signs ES256. |
-| [FluxVM Studio](fluxvm.md) | **Not run.** Registration only; callers would be read-only (no role claim). |
+| [Veyron](veyron.md) | **Works** with Veyron main (includes zyvorai/veyron PR #319, ES256). Not in the published image 0.7.0/`latest` of 2026-12-11: needs the next Veyron release or a build from main. Roles through the `veyron_group` claim mapping. |
+| [FluxVM Studio](fluxvm.md) | **Works.** ES256 tokens accepted. An ID token with `fluxvm_role=admin` gives admin; access tokens stay read-only. Studio has no OIDC login: paste the token. |
 
 ## Facts every integration relies on
 
 - Issuer: `https://HAVEN/realms/REALM`; discovery at `/.well-known/openid-configuration`.
-- Haven signs **ES256 only** (Veyron accepts RS256 only; Kryton, Kairon and FluxVM verified or expected to accept ES256).
+- Haven signs **ES256 only**. Kryton, Kairon, FluxVM and Veyron main verified to accept it (Veyron releases up to 0.7.0 accept RS256 only).
 - The ID token carries `groups` only for clients listed in `HAVEN_IDP_GROUPS_CLAIM_CLIENTS=realm/client[,...]` and when the `groups` scope is requested. Group values have no leading slash.
 - Access tokens carry `realm_access.roles` and the client id as `aud`.
 - Redirect URIs are exact (no wildcards); `post_logout_redirect_uri` must be one of them.
