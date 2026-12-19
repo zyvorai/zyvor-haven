@@ -25,7 +25,7 @@ func ConsoleClientID() string {
 }
 
 // ConsoleRedirectURIs builds the redirect URIs for the console's public bases.
-// Only exact callback URIs are produced: haven-idp rejects any wildcard
+// Only exact URIs are produced (the callback and the post-logout landing page): haven-idp rejects any wildcard
 // redirect URI, and plain-http hosts (localhost, 127.0.0.1 loopback and lab
 // IPs) are accepted by it as exact matches.
 func ConsoleRedirectURIs(consoleBases ...string) []string {
@@ -56,6 +56,7 @@ func ConsoleRedirectURIs(consoleBases ...string) []string {
 			continue
 		}
 		add(b + "/api/v1/auth/oidc/callback")
+		add(b + "/login") // post-logout redirect (RP-initiated logout)
 	}
 	return out
 }

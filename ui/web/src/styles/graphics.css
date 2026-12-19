@@ -248,10 +248,6 @@ label {
   animation: hv-page-in 250ms var(--zy-ease-out) both;
 }
 
-.login-card {
-  animation: hv-page-in 350ms var(--zy-ease-out) both;
-}
-
 /* ---------- Sidebar ---------- */
 .sidebar {
   padding: 14px 0 10px;
@@ -1582,165 +1578,6 @@ label {
   border-color: transparent;
 }
 
-/* ---------- Sign-in ---------- */
-.login-page {
-  background: var(--zy-canvas);
-}
-
-.login-backdrop {
-  overflow: hidden;
-}
-
-.login-grid,
-.login-aurora {
-  display: none;
-}
-
-.login-headline {
-  font-weight: 600;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
-  font-size: clamp(2.6rem, 5.4vw, 4rem);
-}
-
-.login-headline-accent {
-  background: linear-gradient(110deg, var(--zy-grad-1), var(--zy-grad-2) 55%, var(--zy-grad-3));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.login-lede {
-  font-size: 19px;
-  line-height: 1.45;
-  max-width: 460px;
-}
-
-.login-art {
-  margin-top: var(--zy-s6);
-  max-width: 280px;
-}
-
-.login-art .art {
-  animation: hv-float 8s ease-in-out infinite;
-}
-
-.login-dest,
-.login-stat {
-  border-radius: var(--zy-r-lg);
-  background-color: var(--zy-surface);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .login-dest,
-  .login-stat {
-    background-color: var(--glass-bg);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-  }
-}
-
-.login-card,
-[data-theme='dark'] .login-card {
-  border-radius: 28px;
-  padding: 40px 36px 32px;
-  background-color: var(--zy-surface);
-  box-shadow: var(--zy-e3);
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .login-card,
-  [data-theme='dark'] .login-card {
-    background-color: var(--glass-bg);
-    backdrop-filter: saturate(180%) blur(28px);
-    -webkit-backdrop-filter: saturate(180%) blur(28px);
-  }
-}
-
-.login-eyebrow {
-  letter-spacing: 0.04em;
-  font-size: 12px;
-}
-
-.login-card-title {
-  font-size: 2rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
-.login-card-sub {
-  font-size: 15px;
-}
-
-.login-field {
-  font-size: 13px;
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--zy-slate);
-}
-
-.login-field input {
-  height: var(--zy-control-h);
-  border-radius: var(--zy-r-md);
-  background: var(--zy-surface);
-  font-size: 17px;
-}
-
-.login-field input:focus {
-  outline: none;
-  border-color: var(--zy-500);
-  box-shadow: 0 0 0 4px var(--zy-ring);
-}
-
-.login-submit,
-.login-sso-btn {
-  height: var(--zy-control-h);
-  border-radius: var(--zy-r-md);
-  font-size: 17px;
-  font-weight: 500;
-}
-
-.login-sso-btn {
-  background: var(--zy-surface);
-}
-
-.login-secure {
-  background: transparent;
-  border: none;
-  text-align: center;
-  padding: 0;
-  font-size: 12px;
-}
-
-.login-error {
-  padding: 10px 14px;
-  border-radius: var(--zy-r-md);
-  background: var(--zy-err-tint);
-  color: var(--zy-err);
-  font-size: 14px;
-}
-
-.login-demo {
-  color: var(--zy-500);
-  font-size: 13px;
-}
-
-.login-footer {
-  color: var(--zy-slate);
-  font-size: 12px;
-}
-
-.login-footer a,
-.login-sign-in-context a {
-  color: var(--zy-500);
-}
-
-.auth-loading-card {
-  box-shadow: var(--zy-e2);
-}
-
 /* ---------- Landing page (marketing) ---------- */
 .hero {
   background: linear-gradient(180deg, var(--zy-surface) 0%, var(--zy-canvas) 70%, var(--zy-mist-tint) 100%);
@@ -1789,11 +1626,6 @@ label {
     display: none;
   }
 
-  .login-card,
-  [data-theme='dark'] .login-card {
-    padding: 28px 22px 24px;
-    border-radius: 24px;
-  }
 
   .dial-center strong {
     font-size: 48px;
@@ -1822,11 +1654,6 @@ label {
 
   .console-content,
   .guard-page,
-  .login-card,
-  .console-toast,
-  .toast {
-    animation: none !important;
-  }
 
   .gauge-arc,
   .dial-arc,
@@ -1851,10 +1678,6 @@ label {
   .card,
   .ops-panel,
   .status-card,
-  .login-card,
-  .sidebar-link.active {
-    border: 1px solid CanvasText;
-  }
 
   .sidebar-link.active {
     background: Highlight;
@@ -1961,4 +1784,8 @@ label {
   .ops-table td.ops-row-actions .btn {
     margin: 4px 0 0 8px;
   }
+}
+
+.auth-loading-card {
+  box-shadow: var(--zy-e2);
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/zyvorai/haven/internal/auth"
@@ -23,7 +24,11 @@ func (s *Server) AuthProviders(w http.ResponseWriter, r *http.Request) {
 			"client_id": oidcClientID(),
 		}
 	}
+	ssoOnly := oidc["enabled"] == true && envTrue("HAVEN_OIDC_SSO_ONLY")
 	writeJSON(w, http.StatusOK, map[string]any{
+		"ssoOnly":      ssoOnly,
+		"providerName": firstNonEmpty(os.Getenv("HAVEN_OIDC_PROVIDER_NAME"), "Haven"),
+		"notice":       strings.TrimSpace(os.Getenv("HAVEN_LOGIN_NOTICE")),
 		"local": map[string]any{
 			"enabled": true,
 			"default_username": firstNonEmpty(
@@ -57,6 +62,15 @@ func (s *Server) AuthLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ip := clientIP(r)
+	keys := []string{"ip:" + ip, "ip:" + ip + "|u:" + strings.ToLower(user)}
+	if wait, blocked := s.Guard.Blocked(keys...); blocked {
+		secs := int(wait.Seconds()) + 1
+		w.Header().Set("Retry-After", strconv.Itoa(secs))
+		s.audit(r, "login.blocked", user, "password", "")
+		writeJSON(w, http.StatusTooManyRequests, map[string]any{"error": "too many failed sign-in attempts", "retryAfter": secs})
+		return
+	}
 	var method, role string
 	switch {
 	case auth.MatchLabDemo(user, pass):
@@ -66,12 +80,13 @@ func (s *Server) AuthLogin(w http.ResponseWriter, r *http.Request) {
 		method = "local"
 		role = "admin"
 	default:
-		url, _ := s.Backend.Config()
-		if url == "" {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
-			return
+		var url string
+		if s.Backend != nil {
+			url, _ = s.Backend.Config()
 		}
-		if err := s.Backend.Reconfigure(r.Context(), url, user, pass); err != nil {
+		if url == "" || s.Backend.Reconfigure(r.Context(), url, user, pass) != nil {
+			s.Guard.Fail(keys...)
+			s.audit(r, "login.failure", user, "password", "")
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
 			return
 		}
@@ -83,6 +98,8 @@ func (s *Server) AuthLogin(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "auth store unavailable"})
 		return
 	}
+	s.Guard.Succeed(keys[1])
+	s.audit(r, "login.success", user, method, "")
 	sess := s.Auth.Issue(user, role, method)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"token":     sess.Token,
@@ -108,9 +125,26 @@ func (s *Server) AuthSession(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// AuthLogout ends the console session. For an SSO session with
+// HAVEN_OIDC_IDP_LOGOUT on, it answers 200 {"endSessionUrl": ...}: the page
+// then sends the browser to the identity server to end its session too (the
+// id_token_hint never reaches the page's own JavaScript state, only this URL).
 func (s *Server) AuthLogout(w http.ResponseWriter, r *http.Request) {
-	if tok := bearerToken(r); tok != "" && s.Auth != nil {
+	tok := bearerToken(r)
+	var sess auth.Session
+	var had bool
+	if tok != "" && s.Auth != nil {
+		sess, had = s.Auth.Get(tok)
 		s.Auth.Revoke(tok)
+	}
+	if had {
+		s.audit(r, "logout", sess.User, sess.Auth, "")
+		if sess.Auth == "oidc" && sess.IDToken != "" && envTrue("HAVEN_OIDC_IDP_LOGOUT") {
+			if u := s.endSessionURL(r, sess.IDToken); u != "" {
+				writeJSON(w, http.StatusOK, map[string]string{"endSessionUrl": u})
+				return
+			}
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

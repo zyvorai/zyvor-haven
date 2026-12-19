@@ -29,6 +29,7 @@ type oidcDiscovery struct {
 	AuthEndpoint  string `json:"authorization_endpoint"`
 	TokenEndpoint string `json:"token_endpoint"`
 	Userinfo      string `json:"userinfo_endpoint"`
+	EndSession    string `json:"end_session_endpoint"`
 }
 
 // The issuer layout is <url>/realms/<realm>; the OIDC code path needs nothing
@@ -148,7 +149,11 @@ func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 	q := target.Query()
 	q.Set("client_id", oidcClientID())
 	q.Set("response_type", "code")
-	q.Set("scope", "openid profile email")
+	scope := "openid profile email"
+	if len(oidcAdminGroups()) > 0 {
+		scope += " groups" // the ID token then carries the user's groups (the client must be opted in, docs/console.md)
+	}
+	q.Set("scope", scope)
 	q.Set("redirect_uri", s.publicBase(r)+"/api/v1/auth/oidc/callback")
 	q.Set("state", state)
 	q.Set("code_challenge", challenge)
@@ -157,32 +162,49 @@ func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, target.String(), http.StatusFound)
 }
 
+// ssoFail ends an SSO attempt: it drops the PKCE cookies, records the event and
+// sends the browser back to the sign-in page with a short code that the page
+// turns into a sentence (denied, state, unavailable, exchange, token,
+// no_access). The detail goes to the log only, never into the URL.
+func (s *Server) ssoFail(w http.ResponseWriter, r *http.Request, code, user, detail string) {
+	secure := s.requestSecure(r)
+	for _, name := range []string{oidcVerifierCookie, oidcStateCookie} {
+		// #nosec G124 -- expiring the PKCE cookies; Secure follows the request scheme
+		http.SetCookie(w, &http.Cookie{Name: name, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: secure})
+	}
+	s.audit(r, "sso.failure", user, "oidc", code+": "+detail)
+	http.Redirect(w, r, "/login?sso_error="+url.QueryEscape(code), http.StatusFound)
+}
+
 func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 	if errMsg := r.URL.Query().Get("error"); errMsg != "" {
-		http.Error(w, "OIDC error: "+errMsg+" — "+r.URL.Query().Get("error_description"), http.StatusBadRequest)
+		code := "denied"
+		if errMsg == "temporarily_unavailable" || errMsg == "server_error" {
+			code = "unavailable"
+		}
+		s.ssoFail(w, r, code, "", errMsg)
 		return
 	}
 	code := r.URL.Query().Get("code")
 	state := r.URL.Query().Get("state")
-	if code == "" {
-		http.Error(w, "missing authorization code", http.StatusBadRequest)
-		return
-	}
 	wantState, _ := r.Cookie(oidcStateCookie)
-	if wantState == nil || wantState.Value == "" || state == "" || wantState.Value != state {
-		http.Error(w, "invalid OIDC state", http.StatusBadRequest)
-		return
-	}
 	verifierCookie, _ := r.Cookie(oidcVerifierCookie)
-	if verifierCookie == nil || verifierCookie.Value == "" {
-		http.Error(w, "missing PKCE verifier", http.StatusBadRequest)
+	switch {
+	case code == "":
+		s.ssoFail(w, r, "state", "", "missing authorization code")
+		return
+	case wantState == nil || wantState.Value == "" || state == "" || wantState.Value != state:
+		s.ssoFail(w, r, "state", "", "state does not match the cookie")
+		return
+	case verifierCookie == nil || verifierCookie.Value == "":
+		s.ssoFail(w, r, "state", "", "missing PKCE verifier cookie")
 		return
 	}
 
 	issuer := s.oidcIssuer()
 	disc, err := s.fetchOIDCDiscovery(r, issuer)
 	if err != nil {
-		http.Error(w, "OIDC discovery failed: "+err.Error(), http.StatusBadGateway)
+		s.ssoFail(w, r, "unavailable", "", "discovery: "+err.Error())
 		return
 	}
 	form := url.Values{}
@@ -194,19 +216,20 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, disc.TokenEndpoint, strings.NewReader(form.Encode()))
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		s.ssoFail(w, r, "exchange", "", err.Error())
 		return
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		http.Error(w, "token exchange failed: "+err.Error(), http.StatusBadGateway)
+		s.ssoFail(w, r, "unavailable", "", "token exchange: "+err.Error())
 		return
 	}
 	defer func() { _ = res.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
-		http.Error(w, fmt.Sprintf("token exchange HTTP %d: %s", res.StatusCode, string(body)), http.StatusBadGateway)
+		// The body is the identity server's error JSON: logged, never shown.
+		s.ssoFail(w, r, "exchange", "", fmt.Sprintf("token endpoint HTTP %d: %.200s", res.StatusCode, sanitizeLog(string(body))))
 		return
 	}
 	var tok struct {
@@ -214,7 +237,7 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 		IDToken     string `json:"id_token"`
 	}
 	if err := json.Unmarshal(body, &tok); err != nil {
-		http.Error(w, "invalid token response", http.StatusBadGateway)
+		s.ssoFail(w, r, "token", "", "token response is not JSON")
 		return
 	}
 
@@ -222,21 +245,125 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 	if user == "" {
 		user = "oidc-user"
 	}
+	if !oidcAdminAllowed(tok.IDToken, tok.AccessToken) {
+		s.ssoFail(w, r, "no_access", user, "no admin group or role in the token")
+		return
+	}
 	if s.Auth == nil {
-		http.Error(w, "auth store unavailable", http.StatusInternalServerError)
+		s.ssoFail(w, r, "exchange", user, "auth store unavailable")
 		return
 	}
 	sess := s.Auth.Issue(user, "admin", "oidc")
+	s.Auth.SetIDToken(sess.Token, tok.IDToken)
+	s.audit(r, "sso.success", user, "oidc", "")
 
 	secure := s.requestSecure(r)
 	// #nosec G124 -- expiring the PKCE cookies; Secure follows the request scheme
 	http.SetCookie(w, &http.Cookie{Name: oidcVerifierCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: secure})
-	// #nosec G124 -- expiring the PKCE cookies; Secure follows the request scheme
+	// #nosec G124 -- same attributes as the verifier cookie above
 	http.SetCookie(w, &http.Cookie{Name: oidcStateCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: secure})
 
-	// Hand Bearer token to SPA via query (sessionStorage); single-use from UI perspective.
-	redir := "/login?haven_token=" + url.QueryEscape(sess.Token) + "&sso=1"
-	http.Redirect(w, r, redir, http.StatusFound)
+	// The Bearer token travels in the URL fragment: a fragment is never sent to
+	// a server, so it stays out of access logs and Referer headers (a query
+	// string would not).
+	http.Redirect(w, r, "/login#haven_token="+url.QueryEscape(sess.Token)+"&sso=1", http.StatusFound)
+}
+
+// oidcAdminGroups and oidcAdminRoles are the identity-server groups and realm
+// roles whose members may use the console. Both empty (the default) keeps the
+// earlier behaviour: every user of the console's realm is an administrator.
+func oidcAdminGroups() []string { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_GROUPS")) }
+func oidcAdminRoles() []string  { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_ROLES")) }
+
+func splitList(v string) []string {
+	var out []string
+	for _, f := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' }) {
+		if f = strings.TrimSpace(f); f != "" {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// oidcAdminAllowed checks the group claim of the ID token and the realm roles of
+// the access token (both come straight from the token endpoint over the
+// server-to-server call, so they are decoded, not re-verified).
+func oidcAdminAllowed(idToken, accessToken string) bool {
+	groups, roles := oidcAdminGroups(), oidcAdminRoles()
+	if len(groups) == 0 && len(roles) == 0 {
+		return true
+	}
+	have := map[string]bool{}
+	for _, g := range stringList(jwtClaims(idToken)["groups"]) {
+		have["g:"+strings.TrimPrefix(g, "/")] = true
+	}
+	if ra, ok := jwtClaims(accessToken)["realm_access"].(map[string]any); ok {
+		for _, r := range stringList(ra["roles"]) {
+			have["r:"+r] = true
+		}
+	}
+	for _, g := range groups {
+		if have["g:"+strings.TrimPrefix(g, "/")] {
+			return true
+		}
+	}
+	for _, r := range roles {
+		if have["r:"+r] {
+			return true
+		}
+	}
+	return false
+}
+
+func stringList(v any) []string {
+	switch t := v.(type) {
+	case string:
+		return []string{t}
+	case []any:
+		var out []string
+		for _, x := range t {
+			if s, ok := x.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}
+
+func jwtClaims(jwt string) map[string]any {
+	parts := strings.Split(jwt, ".")
+	if len(parts) < 2 {
+		return nil
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return nil
+	}
+	var claims map[string]any
+	if json.Unmarshal(raw, &claims) != nil {
+		return nil
+	}
+	return claims
+}
+
+// endSessionURL is where the browser goes to end its identity-server session
+// (OIDC RP-Initiated Logout), or "" when the server does not offer it.
+func (s *Server) endSessionURL(r *http.Request, idToken string) string {
+	disc, err := s.fetchOIDCDiscovery(r, s.oidcIssuer())
+	if err != nil || disc.EndSession == "" {
+		return ""
+	}
+	u, err := url.Parse(disc.EndSession)
+	if err != nil {
+		return ""
+	}
+	q := u.Query()
+	q.Set("id_token_hint", idToken)
+	q.Set("client_id", oidcClientID())
+	q.Set("post_logout_redirect_uri", s.publicBase(r)+"/login")
+	u.RawQuery = q.Encode()
+	return u.String()
 }
 
 func (s *Server) fetchOIDCDiscovery(r *http.Request, issuer string) (oidcDiscovery, error) {
@@ -278,6 +405,7 @@ func (s *Server) fetchOIDCDiscovery(r *http.Request, issuer string) (oidcDiscove
 		out.AuthEndpoint = rewrite(out.AuthEndpoint)
 		out.TokenEndpoint = rewrite(out.TokenEndpoint)
 		out.Userinfo = rewrite(out.Userinfo)
+		out.EndSession = rewrite(out.EndSession)
 	}
 	return out, nil
 }

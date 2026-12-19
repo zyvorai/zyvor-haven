@@ -365,6 +365,9 @@ export const api = {
       local: { enabled: boolean; default_username?: string };
       lab: { operator_login: boolean; hint?: string };
       oidc?: { enabled: boolean; login_url?: string };
+      ssoOnly?: boolean;
+      providerName?: string;
+      notice?: string;
       saml?: { enabled: boolean };
       hasLocalCreds?: boolean;
     }>('/auth/providers'),
@@ -384,7 +387,7 @@ export const api = {
       '/auth/session',
     ),
   authLogout: () =>
-    request<void>('/auth/logout', { method: 'POST' }),
+    request<{ endSessionUrl?: string } | void>('/auth/logout', { method: 'POST' }),
   changeConsolePassword: (currentPassword: string, newPassword: string) =>
     request<{ ok: boolean; user: string; note?: string }>('/auth/password', {
       method: 'POST',
