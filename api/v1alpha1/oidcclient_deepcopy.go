@@ -45,6 +45,13 @@ func (in *OIDCClientSpec) DeepCopyInto(out *OIDCClientSpec) {
 	out.RedirectURIs = append([]string(nil), in.RedirectURIs...)
 	out.WebOrigins = append([]string(nil), in.WebOrigins...)
 	out.PKCE = copyBoolPtr(in.PKCE)
+	out.ClaimMappings = append([]OIDCClaimMapping(nil), in.ClaimMappings...)
+	if in.ClaimDefaults != nil {
+		out.ClaimDefaults = make(map[string]string, len(in.ClaimDefaults))
+		for k, v := range in.ClaimDefaults {
+			out.ClaimDefaults[k] = v
+		}
+	}
 	if in.Flows != nil {
 		out.Flows = &OIDCClientFlows{
 			AuthorizationCode: copyBoolPtr(in.Flows.AuthorizationCode),

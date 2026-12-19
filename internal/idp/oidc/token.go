@@ -446,6 +446,7 @@ func (p *Provider) issue(r *http.Request, rl core.Realm, cl core.Client, u core.
 	authn := authnOf(ctx)  // authn.go: acr, amr and auth_time of the original login
 	// After the consent screen, claims follow the scopes the user granted.
 	withName := !authn.Limited || slices.Contains(scopes, "profile")
+	allRoles := roles // custom claim rules (claimmap.go) see the real roles, not the consent-trimmed list
 	if authn.Limited && !slices.Contains(scopes, "roles") {
 		roles = []string{}
 	}
@@ -500,6 +501,7 @@ func (p *Provider) issue(r *http.Request, rl core.Realm, cl core.Client, u core.
 			idc["name"] = strings.TrimSpace(u.FirstName + " " + u.LastName)
 		}
 		p.addGroupsClaim(rl.Name, cl, u, scopes, idc) // groupsclaim.go: opted-in clients that were granted "groups"
+		addMappedClaims(cl, u, allRoles, scopes, idc) // claimmap.go: per-client rules, ID token only
 		idt, err := p.cfg.Signer.Sign(ctx, rl.Name, idc)
 		if err != nil {
 			p.cfg.Logger.Error("oidc: sign id token", "err", err)

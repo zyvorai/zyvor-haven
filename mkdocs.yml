@@ -84,6 +84,7 @@ nav:
       - Install with Helm: install-helm.md
       - Deploy haven-idp (native): deploy-native.md
       - OIDCClient CRD: oidcclient-crd.md
+      - Claim mapping (role claim for a product): claim-mapping.md
       - Ingress registration: ingress-registration.md
       - Email and password reset: email-and-password-reset.md
       - Branding, email templates and languages: branding-and-i18n.md

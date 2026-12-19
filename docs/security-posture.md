@@ -139,6 +139,7 @@ go run ./cmd/haven-audit --input realm.json --known known.json --waivers waivers
 | HAVEN028 | low | client has Full Scope Allowed (every user role in its tokens) |
 | HAVEN029 | medium | `offline_access` is a default client scope |
 | HAVEN030 | medium | client access token lifespan override above one hour |
+| HAVEN031 | high | claim mapping gives an administrative value (`admin`, `root`, `owner`, `operator`...) from a prefix match, an everyone-style group or role, or as the default ([claim mapping](claim-mapping.md)) |
 
 HAVEN014-030 read optional realm settings (`eventsExpiration`, `refreshTokenMaxReuse`, `failureFactor`, `offlineSessionMaxLifespanEnabled`, `sslRequired`, `passwordPolicy`, `accessTokenLifespan`, `ssoSessionIdleTimeout`, `ssoSessionMaxLifespan`, `offlineSessionIdleTimeout`, `eventsEnabled`, `adminEventsEnabled`, `revokeRefreshToken`). A realm export or API response that omits a setting produces no finding for it: Guard does not guess. These settings are not part of the fingerprint, so existing baselines stay valid; use `--policy` for enforced settings drift (see [Policy as code](policy-as-code.md)).
 
