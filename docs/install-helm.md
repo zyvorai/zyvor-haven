@@ -8,7 +8,7 @@ Installing the Haven chart, from the OCI registry or from a clone.
 
 ## Helm install
 
-**Releases:** the current release is 0.2.1 (see the [Releases page](https://github.com/zyvorai/zyvor-haven/releases) and the [changelog](CHANGELOG.md)); 0.2.0 was the first release of the current code. There is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4` charts and images predate the removal of the Keycloak engine, so do not use them with these docs.
+**Releases:** the current release is 0.2.1 (see the [Releases page](https://github.com/zyvorai/zyvor-haven/releases) and the [changelog](https://github.com/zyvorai/zyvor-haven/blob/main/CHANGELOG.md)); 0.2.0 was the first release of the current code. There is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4` charts and images predate the removal of the Keycloak engine, so do not use them with these docs.
 
 With the CloudNativePG and cert-manager operators installed:
 
