@@ -36,7 +36,7 @@ PostgreSQL), and the core stack has been deployed and exercised on a k3s
 cluster. Newer features (SCIM, Shared Signals, CIBA, PAR/JAR/RAR, consent,
 agent and workload identities) have been run against the dev binary but not
 against third-party production systems, and FAPI 2.0 is a set of building
-blocks, not a certified profile. The source is versioned `0.2.0`; images, chart and Git tag for it exist only once `v0.2.0` is on the [Releases page](https://github.com/zyvorai/zyvor-haven/releases).
+blocks, not a certified profile. The current release is `0.2.1`; images, chart and Git tag are on the [Releases page](https://github.com/zyvorai/zyvor-haven/releases).
 [`docs/production-overlay.md`](production-overlay.md) describes itself as "a
 shape, not a one-command install" — read it in full before a production
 deployment, don't assume defaults are production-safe. Per-feature status and
