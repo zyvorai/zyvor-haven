@@ -8,18 +8,32 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 )
 
 // clientIP is the address sign-ins are counted and audited against. Behind a
-// proxy every request arrives from the proxy, so the first X-Forwarded-For hop
-// is used only when HAVEN_TRUST_PROXY is set: otherwise anybody could pick the
-// address they are counted under.
+// proxy every request arrives from the proxy, so X-Forwarded-For is used only
+// when HAVEN_TRUST_PROXY is set: otherwise anybody could pick the address they
+// are counted under.
+//
+// A proxy appends the address it saw to the end of the header, and anything
+// before that is whatever the client sent. So the entry to believe is counted
+// from the right: HAVEN_TRUST_PROXY_HOPS proxies you operate (default 1) each
+// appended one, and the address just left of them is the client. Taking the
+// first entry would let a caller choose the address it is throttled and
+// audited under by prepending one. When the header is shorter than the hop
+// count or the chosen entry is not an IP, the connection's own address is used.
 func clientIP(r *http.Request) string {
 	if envTrue("HAVEN_TRUST_PROXY") {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			first, _, _ := strings.Cut(xff, ",")
-			if ip := net.ParseIP(strings.TrimSpace(first)); ip != nil {
+		var parts []string
+		for _, line := range r.Header.Values("X-Forwarded-For") {
+			for _, p := range strings.Split(line, ",") {
+				parts = append(parts, strings.TrimSpace(p))
+			}
+		}
+		if hops := trustedHops(); hops <= len(parts) {
+			if ip := net.ParseIP(parts[len(parts)-hops]); ip != nil {
 				return ip.String()
 			}
 		}
@@ -29,6 +43,16 @@ func clientIP(r *http.Request) string {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// trustedHops is how many proxies append to X-Forwarded-For in front of Haven
+// (HAVEN_TRUST_PROXY_HOPS, default 1, minimum 1).
+func trustedHops() int {
+	n, err := strconv.Atoi(strings.TrimSpace(os.Getenv("HAVEN_TRUST_PROXY_HOPS")))
+	if err != nil || n < 1 {
+		return 1
+	}
+	return n
 }
 
 func envTrue(name string) bool {

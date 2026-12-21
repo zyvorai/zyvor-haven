@@ -172,8 +172,62 @@ func TestProxyHeaderIsIgnoredUnlessTrusted(t *testing.T) {
 		t.Fatalf("untrusted header used: %s", got)
 	}
 	t.Setenv("HAVEN_TRUST_PROXY", "true")
-	if got := clientIP(req); got != "203.0.113.5" {
+	// One trusted proxy appended 10.0.0.1, the address it saw: that is the client.
+	if got := clientIP(req); got != "10.0.0.1" {
 		t.Fatalf("trusted header ignored: %s", got)
+	}
+}
+
+// A caller can prepend anything to X-Forwarded-For; only what the proxies we
+// run appended counts. Rotating the prepended value must not change the
+// address a sign-in is throttled and audited under.
+func TestForwardedForPrependedByClientIsIgnored(t *testing.T) {
+	t.Setenv("HAVEN_TRUST_PROXY", "true")
+	for _, spoof := range []string{"198.51.100.1", "198.51.100.2", "10.0.0.5", "not-an-ip", "::1"} {
+		req := httptest.NewRequest("GET", "/", nil)
+		req.RemoteAddr = "192.0.2.7:1"
+		req.Header.Set("X-Forwarded-For", spoof+", 203.0.113.9")
+		if got := clientIP(req); got != "203.0.113.9" {
+			t.Fatalf("prepended %q changed the client address to %s", spoof, got)
+		}
+	}
+}
+
+func TestForwardedForHopsAndFallbacks(t *testing.T) {
+	t.Setenv("HAVEN_TRUST_PROXY", "true")
+	req := httptest.NewRequest("GET", "/", nil)
+	req.RemoteAddr = "192.0.2.7:1"
+	// CDN (198.51.100.20) then ingress (10.0.0.1) in front of Haven; the client is 203.0.113.9.
+	req.Header.Set("X-Forwarded-For", "6.6.6.6, 203.0.113.9, 198.51.100.20")
+	t.Setenv("HAVEN_TRUST_PROXY_HOPS", "2")
+	if got := clientIP(req); got != "203.0.113.9" {
+		t.Fatalf("two hops: %s", got)
+	}
+	// Several header lines are one list.
+	req.Header.Del("X-Forwarded-For")
+	req.Header.Add("X-Forwarded-For", "6.6.6.6")
+	req.Header.Add("X-Forwarded-For", "203.0.113.9")
+	t.Setenv("HAVEN_TRUST_PROXY_HOPS", "1")
+	if got := clientIP(req); got != "203.0.113.9" {
+		t.Fatalf("split header lines: %s", got)
+	}
+	// Fewer entries than trusted hops, or no header: the connection's address.
+	t.Setenv("HAVEN_TRUST_PROXY_HOPS", "3")
+	if got := clientIP(req); got != "192.0.2.7" {
+		t.Fatalf("short header: %s", got)
+	}
+	req.Header.Del("X-Forwarded-For")
+	t.Setenv("HAVEN_TRUST_PROXY_HOPS", "1")
+	if got := clientIP(req); got != "192.0.2.7" {
+		t.Fatalf("no header: %s", got)
+	}
+	// Nonsense hop counts mean one.
+	req.Header.Set("X-Forwarded-For", "6.6.6.6, 203.0.113.9")
+	for _, v := range []string{"0", "-2", "x", ""} {
+		t.Setenv("HAVEN_TRUST_PROXY_HOPS", v)
+		if got := clientIP(req); got != "203.0.113.9" {
+			t.Fatalf("hops %q: %s", v, got)
+		}
 	}
 }
 
