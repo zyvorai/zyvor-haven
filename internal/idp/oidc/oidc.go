@@ -50,9 +50,15 @@ type Config struct {
 	Clock   func() time.Time
 	Logger  *slog.Logger
 	CodeTTL time.Duration // default 60s
-	// TrustProxy makes the client IP come from X-Forwarded-For (last entry).
-	// Leave false unless a trusted proxy sets the header.
+	// TrustProxy makes the client IP come from X-Forwarded-For, counted from
+	// the right: each of TrustProxyHops proxies appended one entry, so the
+	// client is the entry that many places from the end. Anything further
+	// left is client-supplied. Leave false unless a trusted proxy sets the
+	// header.
 	TrustProxy bool
+	// TrustProxyHops is how many proxies append to X-Forwarded-For in front
+	// of the server (default 1).
+	TrustProxyHops int
 	// CSRFKey keys the login-form CSRF tokens. Random per process if empty;
 	// set it when several replicas serve the same login form.
 	CSRFKey []byte
@@ -256,10 +262,19 @@ func (p *Provider) ensureKey(ctx context.Context, realm string) error {
 
 func (p *Provider) clientIP(r *http.Request) string {
 	if p.cfg.TrustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			parts := strings.Split(xff, ",")
-			if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
-				return ip
+		var parts []string
+		for _, line := range r.Header.Values("X-Forwarded-For") {
+			for _, e := range strings.Split(line, ",") {
+				parts = append(parts, strings.TrimSpace(e))
+			}
+		}
+		hops := p.cfg.TrustProxyHops
+		if hops < 1 {
+			hops = 1
+		}
+		if hops <= len(parts) {
+			if ip := net.ParseIP(parts[len(parts)-hops]); ip != nil {
+				return ip.String()
 			}
 		}
 	}

@@ -805,6 +805,35 @@ func TestBodyLimitAndProxyTrust(t *testing.T) {
 	if ip := e.h.clientIP(r); ip != "6.6.6.6" {
 		t.Fatalf("XFF ignored when trusted: %s", ip)
 	}
+	// A caller can prepend anything; only what our proxy appended counts.
+	for _, spoof := range []string{"198.51.100.1", "10.0.0.5", "not-an-ip"} {
+		r.Header.Set("X-Forwarded-For", spoof+", 203.0.113.9")
+		if ip := e.h.clientIP(r); ip != "203.0.113.9" {
+			t.Fatalf("prepended %q changed the client address to %s", spoof, ip)
+		}
+	}
+	// Two trusted proxies (CDN, ingress): the client is two from the right.
+	r.Header.Set("X-Forwarded-For", "6.6.6.6, 203.0.113.9, 198.51.100.20")
+	e.h.cfg.TrustProxyHops = 2
+	if ip := e.h.clientIP(r); ip != "203.0.113.9" {
+		t.Fatalf("two hops: %s", ip)
+	}
+	// Split header lines are one list; a short header or a non-IP falls back to the peer.
+	r.Header.Del("X-Forwarded-For")
+	r.Header.Add("X-Forwarded-For", "203.0.113.9")
+	r.Header.Add("X-Forwarded-For", "198.51.100.20")
+	if ip := e.h.clientIP(r); ip != "203.0.113.9" {
+		t.Fatalf("split header lines: %s", ip)
+	}
+	e.h.cfg.TrustProxyHops = 3
+	if ip := e.h.clientIP(r); ip != "192.0.2.1" {
+		t.Fatalf("short header: %s", ip)
+	}
+	e.h.cfg.TrustProxyHops = 1
+	r.Header.Set("X-Forwarded-For", "203.0.113.9, junk")
+	if ip := e.h.clientIP(r); ip != "192.0.2.1" {
+		t.Fatalf("non-IP entry: %s", ip)
+	}
 }
 
 // HitRateLimit allows everything: tests that exercise a ceiling wrap the store.

@@ -48,6 +48,8 @@ type Config struct {
 
 	CSRFKey    string
 	TrustProxy bool
+	// TrustProxyHops is how many proxies append to X-Forwarded-For (default 1).
+	TrustProxyHops int
 
 	BootstrapRealm    string
 	BootstrapUser     string
@@ -120,6 +122,7 @@ func configFromEnv() (Config, error) {
 		Memory:            os.Getenv("HAVEN_IDP_DEV") == "1",
 		CSRFKey:           os.Getenv("HAVEN_IDP_CSRF_KEY"),
 		TrustProxy:        os.Getenv("HAVEN_IDP_TRUST_PROXY") == "1",
+		TrustProxyHops:    envPositiveInt("HAVEN_IDP_TRUST_PROXY_HOPS", 1),
 		BootstrapRealm:    os.Getenv("HAVEN_IDP_BOOTSTRAP_REALM"),
 		BootstrapUser:     os.Getenv("HAVEN_IDP_BOOTSTRAP_USER"),
 		ConsoleRedirects:  splitList(os.Getenv("HAVEN_IDP_CONSOLE_REDIRECTS")),
@@ -375,14 +378,15 @@ func serve(ctx context.Context, log *slog.Logger, cfg Config) error {
 		Sessions: sess,
 		Actions:  act,
 		Store:    st, Signer: signer, Hasher: hasher, BaseURL: cfg.BaseURL, Logger: log,
-		TrustProxy: cfg.TrustProxy,
-		CSRFKey:    []byte(cfg.CSRFKey),
-		SecretBox:  box,
-		WebAuthn:   oidc.WebAuthnConfig{RPID: cfg.WebAuthnRPID, Origins: cfg.WebAuthnOrigins},
-		DPoPNonce:  os.Getenv("HAVEN_IDP_DPOP_NONCE") == "1",
-		Resources:  resPolicy,
-		Federation: upstream.NewManager(safehttp.Options{AllowPrivate: cfg.FederationAllowPrivate}, nil),
-		MTLS:       mtls,
+		TrustProxy:     cfg.TrustProxy,
+		TrustProxyHops: cfg.TrustProxyHops,
+		CSRFKey:        []byte(cfg.CSRFKey),
+		SecretBox:      box,
+		WebAuthn:       oidc.WebAuthnConfig{RPID: cfg.WebAuthnRPID, Origins: cfg.WebAuthnOrigins},
+		DPoPNonce:      os.Getenv("HAVEN_IDP_DPOP_NONCE") == "1",
+		Resources:      resPolicy,
+		Federation:     upstream.NewManager(safehttp.Options{AllowPrivate: cfg.FederationAllowPrivate}, nil),
+		MTLS:           mtls,
 	}
 	oidcCfg.GroupsClaim = groupsClaim
 	adminCfg := admin.Config{}
@@ -555,4 +559,14 @@ func splitList(s string) []string {
 		}
 	}
 	return out
+}
+
+// envPositiveInt reads a positive integer from the environment, or def when it
+// is unset, not a number or below 1.
+func envPositiveInt(name string, def int) int {
+	n, err := strconv.Atoi(strings.TrimSpace(os.Getenv(name)))
+	if err != nil || n < 1 {
+		return def
+	}
+	return n
 }
