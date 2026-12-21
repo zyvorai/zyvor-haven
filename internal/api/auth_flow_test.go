@@ -164,6 +164,52 @@ func TestPasswordSignInGuard(t *testing.T) {
 	}
 }
 
+// Guessing one account from many addresses stays under every per-address
+// limit; the per-user guard is what stops it.
+func TestPasswordSignInUserGuardAcrossAddresses(t *testing.T) {
+	t.Setenv("HAVEN_LOGIN_USER_MAX", "3")
+	_, h := newAuthServer(t, "")
+	login := func(ip, user, pass string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(`{"username":"`+user+`","password":"`+pass+`"}`))
+		req.RemoteAddr = ip + ":1"
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	for i, ip := range []string{"198.51.100.1", "198.51.100.2", "198.51.100.3"} {
+		if w := login(ip, "admin", "nope"); w.Code != 401 {
+			t.Fatalf("attempt %d: %d", i, w.Code)
+		}
+	}
+	// A fourth address, never seen before, is refused for the same account,
+	// even with the right password: otherwise the guard would not slow a guesser.
+	w := login("198.51.100.4", "ADMIN", "correct horse battery")
+	if w.Code != 429 || w.Header().Get("Retry-After") == "" {
+		t.Fatalf("fourth address: %d %v", w.Code, w.Header())
+	}
+	// Another account from a fresh address is unaffected.
+	if w := login("198.51.100.5", "someone-else", "nope"); w.Code != 401 {
+		t.Fatalf("other account: %d", w.Code)
+	}
+}
+
+func TestUserGuardCanBeDisabledAndIgnoresNonsense(t *testing.T) {
+	t.Setenv("HAVEN_LOGIN_USER_MAX", "0")
+	if auth.UserGuardFromEnv() != nil {
+		t.Fatal("0 should disable the per-user guard")
+	}
+	t.Setenv("HAVEN_LOGIN_USER_MAX", "-4")
+	if auth.UserGuardFromEnv() == nil {
+		t.Fatal("a nonsense value should fall back to the default")
+	}
+	var g *auth.Guard // disabled guard: no panics, never blocks
+	g.Fail("u:x")
+	g.Succeed("u:x")
+	if _, b := g.Blocked("u:x"); b {
+		t.Fatal("nil guard blocked")
+	}
+}
+
 func TestProxyHeaderIsIgnoredUnlessTrusted(t *testing.T) {
 	req := httptest.NewRequest("GET", "/", nil)
 	req.RemoteAddr = "192.0.2.7:1"

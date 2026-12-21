@@ -4,6 +4,9 @@
 package auth
 
 import (
+	"os"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -39,8 +42,37 @@ func NewGuard(max int, window, lock time.Duration) *Guard {
 // DefaultGuard is five failures in ten minutes, then a ten minute pause.
 func DefaultGuard() *Guard { return NewGuard(5, 10*time.Minute, 10*time.Minute) }
 
+// UserGuardFromEnv is the brake on guessing one account from many addresses.
+// The per-address guard cannot see that: every address stays under its own
+// limit. It counts failures per user name across all addresses, with a much
+// higher ceiling so that a typo or two never matters.
+//
+// HAVEN_LOGIN_USER_MAX is the number of failures in ten minutes after which
+// that user name is paused for five minutes (default 25; 0 turns it off). The
+// price is that someone who knows an administrator's user name can keep that
+// name paused by failing on purpose; the per-address guard and the identity
+// server's own account lock-out have the same property, and the ceiling is set
+// so that doing it takes sustained effort.
+func UserGuardFromEnv() *Guard {
+	max := 25
+	if v := strings.TrimSpace(os.Getenv("HAVEN_LOGIN_USER_MAX")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			n = 25
+		}
+		max = n
+	}
+	if max == 0 {
+		return nil
+	}
+	return NewGuard(max, 10*time.Minute, 5*time.Minute)
+}
+
 // Blocked reports whether any of the keys is paused and for how much longer.
 func (g *Guard) Blocked(keys ...string) (time.Duration, bool) {
+	if g == nil {
+		return 0, false
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	now := g.now()
@@ -57,6 +89,9 @@ func (g *Guard) Blocked(keys ...string) (time.Duration, bool) {
 
 // Fail records a failed attempt for every key.
 func (g *Guard) Fail(keys ...string) {
+	if g == nil {
+		return
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	now := g.now()
@@ -82,6 +117,9 @@ func (g *Guard) Fail(keys ...string) {
 
 // Succeed forgets the keys (a good sign-in clears the count).
 func (g *Guard) Succeed(keys ...string) {
+	if g == nil {
+		return
+	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	for _, k := range keys {

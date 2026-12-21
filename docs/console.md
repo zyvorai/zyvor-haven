@@ -94,6 +94,7 @@ To fix an install: create a group or role in the console's realm (for example `h
 | `HAVEN_LOGIN_NOTICE` | Banner on the sign-in page. |
 | `HAVEN_OIDC_IDP_LOGOUT` | Sign-out also ends the Haven session (RP-initiated logout; `post_logout_redirect_uri` is `<console>/login`, registered automatically). |
 | `HAVEN_TRUST_PROXY` | Read the client address from `X-Forwarded-For` (only behind a trusted proxy). Failed-login throttling and the audit log use it. |
+| `HAVEN_LOGIN_USER_MAX` | Failed password sign-ins for one user name, from any address, within ten minutes before that name is paused for five (default `25`; `0` turns it off). It stops one account being guessed from many addresses, which the per-address limit cannot see. The cost: someone who knows an administrator's name can keep it paused by failing on purpose, so the ceiling is high on purpose. |
 | `HAVEN_TRUST_PROXY_HOPS` | How many proxies you operate append to `X-Forwarded-For` in front of Haven (default `1`). The client is the entry that many places from the right; anything further left is client-supplied and ignored. Set `2` behind a CDN plus an ingress. |
 
 The callback returns the session token in the URL fragment (`/login#haven_token=...`) and errors as `/login?sso_error=` with `denied`, `state`, `unavailable`, `exchange`, `token`, `no_access` or `admin_not_configured`; details are only logged. Password logins pause after 5 failures in 10 minutes (429 with `Retry-After`) and every sign-in event is logged with `audit=true`.

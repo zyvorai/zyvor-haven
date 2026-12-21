@@ -18,7 +18,10 @@ type Server struct {
 	Backend idp.Backend
 	Plane   *plane.Reader
 	Auth    *auth.Store
-	Guard   *auth.Guard // failed password sign-ins (auth_handlers.go)
+	Guard   *auth.Guard // failed password sign-ins per address (auth_handlers.go)
+	// UserGuard counts failed sign-ins per user name across all addresses.
+	// Nil turns it off.
+	UserGuard *auth.Guard
 }
 
 // backendClient is nil-safe for both a nil Backend and an unconnected one.
