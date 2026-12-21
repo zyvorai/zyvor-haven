@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- **Behind a CDN plus an ingress, set `HAVEN_TRUST_PROXY_HOPS=2` (console) and `HAVEN_IDP_TRUST_PROXY_HOPS=2` (identity server).** Haven now takes the client address from `X-Forwarded-For` counted from the right: the entry just left of the proxies you operate. The new settings (default `1`, right for a single ingress) say how many proxies append to the header. Without them, a two-proxy setup sees the CDN's address for every client, so failed-login throttling shares one bucket. Nothing changes for a single ingress.
+
+### Changed (security)
+
+- Console sign-in throttling and the audit log no longer trust the first `X-Forwarded-For` entry, which is client-supplied behind an appending proxy and let a caller rotate the address it was throttled and audited under (#98). The identity server's client address now also has to parse as an IP, joins split header lines and honours the hop count (#99).
+- Failed password sign-ins are also counted per user name across all addresses (`HAVEN_LOGIN_USER_MAX`, default 25 in ten minutes, then a five minute pause; `0` disables). The per-address limit cannot see one account guessed from many addresses. The trade-off is documented in `docs/console.md`.
+
 ## [0.2.0] - 2026-12-20
 
 The first release of the current code (native `haven-idp`; the Keycloak engine is gone). The `0.1.x` images and charts on GHCR predate it.

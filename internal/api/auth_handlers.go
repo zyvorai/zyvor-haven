@@ -64,7 +64,12 @@ func (s *Server) AuthLogin(w http.ResponseWriter, r *http.Request) {
 
 	ip := clientIP(r)
 	keys := []string{"ip:" + ip, "ip:" + ip + "|u:" + strings.ToLower(user)}
-	if wait, blocked := s.Guard.Blocked(keys...); blocked {
+	ukey := userGuardKey(user)
+	wait, blocked := s.Guard.Blocked(keys...)
+	if uw, ub := s.UserGuard.Blocked(ukey); ub && uw > wait {
+		wait, blocked = uw, true
+	}
+	if blocked {
 		secs := int(wait.Seconds()) + 1
 		w.Header().Set("Retry-After", strconv.Itoa(secs))
 		s.audit(r, "login.blocked", user, "password", "")
@@ -86,6 +91,7 @@ func (s *Server) AuthLogin(w http.ResponseWriter, r *http.Request) {
 		}
 		if url == "" || s.Backend.Reconfigure(r.Context(), url, user, pass) != nil {
 			s.Guard.Fail(keys...)
+			s.UserGuard.Fail(ukey)
 			s.audit(r, "login.failure", user, "password", "")
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
 			return
@@ -99,6 +105,7 @@ func (s *Server) AuthLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Guard.Succeed(keys[1])
+	s.UserGuard.Succeed(ukey)
 	s.audit(r, "login.success", user, method, "")
 	sess := s.Auth.Issue(user, role, method)
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -236,4 +243,14 @@ func firstNonEmpty(vals ...string) string {
 		}
 	}
 	return ""
+}
+
+// userGuardKey is the per-user-name throttle key. The name is caller-chosen, so
+// it is lower-cased and cut short to keep the table bounded.
+func userGuardKey(user string) string {
+	u := strings.ToLower(user)
+	if len(u) > 128 {
+		u = u[:128]
+	}
+	return "u:" + u
 }
