@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-21
+
+A security and upgrade-notes release on top of 0.2.0. No database migration, no API change.
+
 ### Upgrade notes
 
 - **Behind a CDN plus an ingress, set `HAVEN_TRUST_PROXY_HOPS=2` (console) and `HAVEN_IDP_TRUST_PROXY_HOPS=2` (identity server).** Haven now takes the client address from `X-Forwarded-For` counted from the right: the entry just left of the proxies you operate. The new settings (default `1`, right for a single ingress) say how many proxies append to the header. Without them, a two-proxy setup sees the CDN's address for every client, so failed-login throttling shares one bucket. Nothing changes for a single ingress.
@@ -186,5 +190,6 @@ Images (`haven-console`, `haven-controller`) and the Helm chart were published t
 
 The `0.1.0` images and chart are no longer on GHCR, and there is no `v0.1.0` tag or GitHub release.
 
-[Unreleased]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.0...main
+[Unreleased]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.1...main
+[0.2.1]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/zyvorai/zyvor-haven/releases/tag/v0.2.0
