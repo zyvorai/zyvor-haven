@@ -93,8 +93,14 @@ spec:
                 secretKeyRef:
                   name: {{ $idp }}
                   key: secret-key
+            {{- if .Values.idp.trustProxy }}
             - name: HAVEN_IDP_TRUST_PROXY
               value: "1"
+            {{- end }}
+            {{- with .Values.idp.trustProxyHops }}
+            - name: HAVEN_IDP_TRUST_PROXY_HOPS
+              value: {{ . | quote }}
+            {{- end }}
             - name: HAVEN_IDP_BOOTSTRAP_REALM
               value: {{ .Values.idp.bootstrapRealm | quote }}
             - name: HAVEN_IDP_BOOTSTRAP_USER

@@ -37,6 +37,14 @@ console:
     # no group or role is set. The console ignores it (and logs an ERROR) unless the
     # identity server URL is a loopback host, so it has no effect in a cluster.
     allowAnyUser: false
+  # Client address behind a proxy (failed-login throttling, audit log). Off by default: the
+  # client is the connection's own address. Turn trustProxy on only when every request reaches
+  # the console through a proxy you operate, and set trustProxyHops to how many such proxies
+  # append to X-Forwarded-For (1 = one ingress, 2 = CDN plus ingress). Empty hops = the console
+  # assumes 1 and logs a startup WARN, so set it explicitly. The console and the identity
+  # server (idp.trustProxy*) are NOT derived from each other. See docs/console.md.
+  trustProxy: false          # HAVEN_TRUST_PROXY=1 when true
+  trustProxyHops: ""         # HAVEN_TRUST_PROXY_HOPS; positive integer, rendered only when set
 
 # The identity server (haven-idp) the console talks to. See internal/render/IDP_CONTRACT.md.
 identity:
@@ -58,6 +66,11 @@ idp:
   baseUrl: ""                # public https URL, e.g. https://auth.example.com (required when enabled)
   consoleRedirects: ""       # e.g. https://haven.example.com/api/v1/auth/oidc/callback
   bootstrapRealm: platform
+  # Client address behind a proxy. Trust is on by default (as before). Empty hops = the identity
+  # server assumes exactly 1 proxy and logs a startup WARN; set trustProxyHops to 1 (one ingress)
+  # or 2 (CDN plus ingress) to state it. Independent of console.trustProxy*. See docs/console.md.
+  trustProxy: true           # HAVEN_IDP_TRUST_PROXY=1 when true, not rendered when false
+  trustProxyHops: ""         # HAVEN_IDP_TRUST_PROXY_HOPS; positive integer, rendered only when set
   image:
     repository: ghcr.io/zyvorai/haven-idp
     tag: ""

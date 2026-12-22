@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Helm values `console.trustProxy`, `console.trustProxyHops`, `idp.trustProxy` and `idp.trustProxyHops` (env `HAVEN_TRUST_PROXY`, `HAVEN_TRUST_PROXY_HOPS`, `HAVEN_IDP_TRUST_PROXY`, `HAVEN_IDP_TRUST_PROXY_HOPS`) so chart installs can state the proxy hop count and avoid the "hops unset" startup warning. Defaults keep the previous rendering.
 - A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.
 
 ### Fixed

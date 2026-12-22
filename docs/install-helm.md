@@ -41,6 +41,26 @@ Single sign-on to the console is refused until you say who may sign in. Set a gr
 
 `console.sso.allowAnyUser=true` lets every realm user in and is for local development only and is **ignored** unless the identity server URL is a loopback host, which an in-cluster install never is (the console logs an `ERROR` and SSO sign-in stays refused). See [console.md](console.md#who-may-sign-in).
 
+### Client address behind a proxy
+
+Failed-login throttling and the audit log count a client by its address, which behind a proxy comes from `X-Forwarded-For`. The console and the identity server each have their own switch and hop count, and they are not derived from each other:
+
+| Value | Default | Sets |
+|---|---|---|
+| `console.trustProxy` | `false` | `HAVEN_TRUST_PROXY=1` |
+| `console.trustProxyHops` | `""` (not set) | `HAVEN_TRUST_PROXY_HOPS` |
+| `idp.trustProxy` | `true` | `HAVEN_IDP_TRUST_PROXY=1` |
+| `idp.trustProxyHops` | `""` (not set) | `HAVEN_IDP_TRUST_PROXY_HOPS` |
+
+The defaults are the previous behaviour, so the identity server still logs its "hops unset" startup warning until you state the count. Behind one ingress:
+
+```bash
+  --set console.trustProxy=true --set console.trustProxyHops=1 \
+  --set idp.trustProxyHops=1
+```
+
+Behind a CDN plus an ingress use `2` for the hops. A too-large value is safe, a too-small one is not; see [console.md](console.md#client-address-behind-proxies).
+
 ### The console needs the admin client secret
 
 The console reads Secret `platform-idp` (key `admin-client-secret`) from the release namespace, but the controller writes it to the plane's namespace. Until it is copied, the console pod does not start. After applying a plane named `platform` in namespace `identity` ([deploy-native.md](deploy-native.md)):

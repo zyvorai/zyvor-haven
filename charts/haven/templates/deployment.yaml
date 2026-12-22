@@ -105,6 +105,14 @@ spec:
             - name: HAVEN_OIDC_ADMIN_ROLES
               value: {{ . | quote }}
             {{- end }}
+            {{- if .Values.console.trustProxy }}
+            - name: HAVEN_TRUST_PROXY
+              value: "1"
+            {{- end }}
+            {{- with .Values.console.trustProxyHops }}
+            - name: HAVEN_TRUST_PROXY_HOPS
+              value: {{ . | quote }}
+            {{- end }}
             {{- if .Values.console.sso.allowAnyUser }}
             - name: HAVEN_CONSOLE_ALLOW_ANY_USER
               value: "true"
