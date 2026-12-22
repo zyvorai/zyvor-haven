@@ -153,6 +153,15 @@ When the CloudNativePG CRDs are absent, the controller reports `phase: Provision
 
 ---
 
+### Health probes on the Deck
+
+With an external identity server the console cannot read Postgres or the certificate from a controller, so those two cards used to say "Not checked". Two bounded probes now fill them in where Haven can do so honestly:
+
+- **Postgres**: set `HAVEN_CONSOLE_DB_ADDR` to `host:port` (or a `postgres://` URL; only the host and port are used, the credentials, database name and query are discarded and never logged or shown). The console opens a TCP connection and closes it. "reachable" means the server accepts connections; it does not mean queries work. Unset, the card stays "Not checked".
+- **Certificate**: when `HAVEN_IDP_URL` is `https://`, the console reads the expiry of the certificate the server presents and shows the days remaining. Under 14 days, or expired, the card needs attention. The chain is not verified by this probe (it reports expiry only). A plain `http://` URL stays "Not checked".
+
+Each probe has a 3 second timeout, runs in the background and is cached for 10 seconds, so the Deck request never waits on it. The first request after start shows "Not checked" until the first probe finishes.
+
 ## Related docs
 
 - [Tutorials](tutorials.md) — realm, client, password recipes
