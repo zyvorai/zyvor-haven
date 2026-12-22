@@ -82,7 +82,6 @@ it is covered too):
 |---|---|---|---|
 | Account lock | 5 failed passwords for one user name (realm setting `bruteForceProtection`, on by default) | `200` and the usual "Invalid username or password" page, for 15 minutes, **even with the right password** | `account_locked` on the fifth failure, then `user_temporarily_disabled` for each attempt while locked |
 | Per-address ceiling | 40 attempts from one client address per realm in 10 minutes | `429`, a `Retry-After` header and "Too many sign-in attempts from this network" | `rate_limited` |
-| Console (separate) | `HAVEN_LOGIN_USER_MAX`, see [console](console.md) | n/a to `haven-idp` | n/a |
 
 A locked account deliberately returns the same `200` page as a wrong password or
 an unknown user, so the response cannot be used to find out which accounts exist
