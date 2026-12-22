@@ -495,6 +495,11 @@ func (c *Client) ListAdminEvents(ctx context.Context, realm string) ([]idp.Admin
 	return list[idp.AdminEvent](ctx, c, realmPath(realm)+"/events?max=50")
 }
 
+// ListLoginEvents returns the newest sign-in outcomes of a realm.
+func (c *Client) ListLoginEvents(ctx context.Context, realm string, max int) ([]idp.LoginEvent, error) {
+	return list[idp.LoginEvent](ctx, c, realmPath(realm)+"/login-events?max="+strconv.Itoa(max))
+}
+
 func (c *Client) ListKeys(ctx context.Context, realm string) ([]idp.Key, error) {
 	return list[idp.Key](ctx, c, realmPath(realm)+"/keys")
 }
@@ -517,6 +522,7 @@ const (
 )
 
 var _ idp.UserImporter = (*Client)(nil)
+var _ idp.LoginEventLister = (*Client)(nil)
 
 var _ idp.UserMailer = (*Client)(nil)
 
