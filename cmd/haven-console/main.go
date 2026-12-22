@@ -64,7 +64,8 @@ func main() {
 		cancel()
 	}
 
-	if w := api.AdminGateWarning(); w != "" {
+	idpURL, _ := be.Config()
+	if w := api.AdminGateWarning(idpURL); w != "" {
 		log.Print(w)
 	}
 

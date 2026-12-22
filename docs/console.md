@@ -77,7 +77,9 @@ Single sign-on is allowed only for members of a group or holders of a realm role
 |---|---|
 | `HAVEN_OIDC_ADMIN_GROUPS` | Groups (ID token `groups` claim) whose members may sign in. |
 | `HAVEN_OIDC_ADMIN_ROLES` | Realm roles (access token `realm_access.roles`) whose holders may sign in. |
-| `HAVEN_CONSOLE_ALLOW_ANY_USER=true` | **Local development only.** Lets every user of the realm in when neither of the above is set. It does not widen a configured group or role. The console logs a `WARN` line at startup while it is on. `haven-idp dev` prints it in its console command. |
+| `HAVEN_CONSOLE_ALLOW_ANY_USER=true` | **Local development only.** Lets every user of the realm in when neither of the above is set. It does not widen a configured group or role. It is honored **only when the identity server is a loopback host** (see below). The console logs a `WARN` line at startup while it is on. `haven-idp dev` prints it in its console command. |
+
+**Loopback only.** The console ignores `HAVEN_CONSOLE_ALLOW_ANY_USER` unless the identity server URL (`HAVEN_IDP_URL`) and the OIDC issuer (`HAVEN_OIDC_ISSUER` if set, else `HAVEN_IDP_URL` plus `/realms/<realm>`) both have a loopback host: `localhost`, an address in `127.0.0.0/8`, or `::1`. Names are not resolved, so a DNS name that points at 127.0.0.1 does not count, and neither does a cluster service name such as `platform-idp.identity.svc`. Otherwise the console logs an `ERROR` line at startup saying the opt-in is ignored and why, and single sign-on sign-in stays refused (`admin_not_configured`) until you set `HAVEN_OIDC_ADMIN_GROUPS` or `HAVEN_OIDC_ADMIN_ROLES`. Behaviour against a loopback identity server (`haven-idp dev`) is unchanged.
 
 With none of the three, "Sign in with Haven" returns to the sign-in page with: "Single sign-on is not set up for this console yet: no admin group or role is configured ...". The console logs a `WARN` at startup that says the same, and the audit log records `sso.failure` with `admin_not_configured`. The identity server is not contacted. Password sign-in (`HAVEN_CONSOLE_USER`) is not affected.
 

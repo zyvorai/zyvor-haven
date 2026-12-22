@@ -27,9 +27,14 @@ restart).
 
 Rows that expired while the process was down are dropped when the snapshot is loaded.
 
-The dev credentials (test user password, admin client secret) still live in your user config directory as before,
-so `haven-idp plan --dev` and friends keep working. If they no longer match the persisted test user (for example
-after `--reset-creds`) the test user's password is updated at start. No other user is touched.
+The dev admin client secret and CSRF key still live in your user config directory as before, so
+`haven-idp plan --dev` and friends keep working.
+
+The test user's password is **not** stored there: `haven-idp dev` picks a fresh random one on every start and
+prints it in the banner. With `--persist` the persisted test user's password is therefore updated to the printed
+one at every start (so the banner is always correct; a password you changed in the UI for that user is
+overwritten). To keep one password across restarts, pin it with `--password VALUE` or `HAVEN_IDP_DEV_PASSWORD`
+(the flag wins). No other user is touched.
 
 ## How it is written
 

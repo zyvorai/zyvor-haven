@@ -39,7 +39,7 @@ Single sign-on to the console is refused until you say who may sign in. Set a gr
   --set console.sso.adminGroups=haven-admins      # or console.sso.adminRoles=...
 ```
 
-`console.sso.allowAnyUser=true` lets every realm user in and is for local development only (the console logs a `WARN`). See [console.md](console.md#who-may-sign-in).
+`console.sso.allowAnyUser=true` lets every realm user in and is for local development only and is **ignored** unless the identity server URL is a loopback host, which an in-cluster install never is (the console logs an `ERROR` and SSO sign-in stays refused). See [console.md](console.md#who-may-sign-in).
 
 ### The console needs the admin client secret
 
