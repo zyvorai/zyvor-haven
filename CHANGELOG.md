@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.
+
+### Fixed
+
+- Federation Hub no longer requests connections for a hard-coded `platform` realm (a 404 in the browser console) before the realm list has loaded.
+
+
+### Added
+
 - A first-run checklist on the Command Deck: whether an admin group or role is set for console sign-in, a first Time Machine recovery point exists, backups are configured and the identity server uses TLS. Each row says done, to do or unknown, with a link; dismiss it once and it stays hidden. It reads a new read-only `GET /api/v1/console/access` (counts of admin groups and roles, never their names).
 
 ### Changed
