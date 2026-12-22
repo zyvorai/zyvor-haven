@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-
+- Console smoke test (Playwright, throwaway `haven-idp dev` only) now also checks the dev login notes, signs out and back in, fails on any console error or 5xx on every nav page, and creates then deletes a realm; CI also runs the UI unit tests (vitest).
 - Optional console session persistence: set `HAVEN_CONSOLE_SESSION_FILE` and `HAVEN_CONSOLE_SESSION_KEY` and sessions survive a restart (AES-256-GCM file, mode 0600, atomic write, tokens stored only as hashes, expired or unreadable data dropped). Default stays in-memory.
 
 - The Deck's external Postgres and https certificate cards are now probed: a TCP connect to `HAVEN_CONSOLE_DB_ADDR` and the expiry of the identity server's TLS certificate (warn under 14 days). Probes are timeout-bounded, cached and run off the request path; unconfigured or plain-HTTP cases stay "Not checked".
@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A test (`FirstRunChecklist.links.test.ts`) that fails when a documentation link in the first-run checklist points at a docs page or heading that does not exist. Both current links (`console/#who-may-sign-in`, `backups/`) were checked and resolve.
+
+- Console admin gate setting. With `HAVEN_CONSOLE_ACCESS_FILE` set, an administrator can see the gate state (closed, allow-any-user, role-based) and add or remove the admin groups and roles from Settings ("Who may sign in"). The groups and roles in the 0600 JSON file are added to those of `HAVEN_OIDC_ADMIN_GROUPS` / `HAVEN_OIDC_ADMIN_ROLES`. New `GET`/`PUT /api/v1/console/access/settings`; `GET /api/v1/console/access` gains `gate`. The setting cannot enable allow-any-user (still env-only and loopback-only), refuses removing the last admin group or role (409), and every change is logged as `access.update`. Without the variable the card is read-only and says why.
 
 - Sign-in activity on the Access Review page: the newest sign-in outcomes of the selected realm (time, user, outcome, source), failures highlighted. Backed by a read-only `GET /api/v1/console/signins?realm=&limit=` console route and a new read-only `GET /admin/v1/realms/{realm}/login-events` identity-server admin route (same auth as its siblings). It returns what the audit already stores (no passwords or tokens).
 - A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.

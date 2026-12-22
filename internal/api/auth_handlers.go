@@ -265,5 +265,6 @@ func (s *Server) ConsoleAccess(w http.ResponseWriter, _ *http.Request) {
 		"adminRoles":   len(oidcAdminRoles()),
 		"allowAnyUser": s.allowAnyUser(),
 		"ssoEnabled":   s.oidcEnabled(),
+		"gate":         s.gateState(), // closed | allow-any-user | role-based
 	})
 }
