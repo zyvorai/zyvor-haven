@@ -295,8 +295,18 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 // with both empty nobody may sign in through SSO unless the operator opted in
 // to "any user of the realm" with HAVEN_CONSOLE_ALLOW_ANY_USER=true (local
 // development only, see docs/console.md).
-func oidcAdminGroups() []string { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_GROUPS")) }
-func oidcAdminRoles() []string  { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_ROLES")) }
+//
+// The effective lists are the environment's plus the ones saved in
+// HAVEN_CONSOLE_ACCESS_FILE (accessfile.go).
+func oidcAdminGroups() []string {
+	st, _ := fileSettings()
+	return union(envGroups(), st.AdminGroups)
+}
+
+func oidcAdminRoles() []string {
+	st, _ := fileSettings()
+	return union(envRoles(), st.AdminRoles)
+}
 
 // oidcAnyUserRequested reports whether HAVEN_CONSOLE_ALLOW_ANY_USER is set.
 // It is only a request: it is honored only for a loopback identity server
@@ -330,7 +340,7 @@ func isLoopbackURL(rawURL string) bool {
 // HAVEN_CONSOLE_ALLOW_ANY_USER=true from making every user of a real
 // identity server a console administrator.
 func anyUserHonored(idpURL string) bool {
-	if !oidcAnyUserRequested() {
+	if !oidcAnyUserRequested() || accessFileBroken() {
 		return false
 	}
 	if strings.TrimSpace(idpURL) != "" && !isLoopbackURL(idpURL) {
