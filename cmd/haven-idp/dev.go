@@ -157,6 +157,7 @@ func cmdDev(args []string, out io.Writer) error {
 		PersistDir:              persistDir,
 		SecretKey:               secretKey, // empty without --persist: serve picks a per-process key
 		MetricsOnMain:           true,
+		LoginNote:               fmt.Sprintf("Development server: sign in as %s. The password is printed in the terminal where haven-idp dev was started; pin it with --password.", *user),
 		CSRFKey:                 creds.CSRFKey,
 		BootstrapRealm:          *realm,
 		BootstrapUser:           *user,

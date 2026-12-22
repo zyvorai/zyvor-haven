@@ -252,6 +252,11 @@ export function LoginPage() {
                 {pending ? 'Signing in…' : 'Sign in'}
               </button>
               <p className="lg-hint">Sessions are kept in this tab and expire automatically.</p>
+              <p className="lg-hint" data-testid="lg-credentials-hint">
+                No password? Use “Sign in with Haven” with an identity-server account. This form is the local console
+                account, set by <code>HAVEN_CONSOLE_USER</code> and <code>HAVEN_CONSOLE_PASSWORD</code>. Against{' '}
+                <code>haven-idp dev</code>, the test user and its password are printed in that terminal.
+              </p>
             </>
           )}
         </form>

@@ -63,6 +63,15 @@ describe('sign-in page', () => {
     expect(document.querySelector('.lg-error')).toBeNull();
   });
 
+  it('says where the password comes from', async () => {
+    mockFetch(providers());
+    page();
+    const hint = await screen.findByTestId('lg-credentials-hint');
+    expect(hint.textContent).toContain('HAVEN_CONSOLE_USER');
+    expect(hint.textContent).toContain('HAVEN_CONSOLE_PASSWORD');
+    expect(hint.textContent).toContain('haven-idp dev');
+  });
+
   it('shows the single sign-on button first and keeps the password form', async () => {
     mockFetch(providers({ oidc: { enabled: true, login_url: '/api/v1/auth/oidc/login' }, providerName: 'Zyvor' }));
     page();

@@ -49,7 +49,10 @@ type Config struct {
 	BaseURL string // public base URL; issuer = BaseURL/realms/{realm}
 	Clock   func() time.Time
 	Logger  *slog.Logger
-	CodeTTL time.Duration // default 60s
+	// LoginNote is an optional plain-text line under the sign-in form. `haven-idp dev` uses it
+	// to say where the test password is printed; production servers leave it empty.
+	LoginNote string
+	CodeTTL   time.Duration // default 60s
 	// TrustProxy makes the client IP come from X-Forwarded-For, counted from
 	// the right: each of TrustProxyHops proxies appended one entry, so the
 	// client is the entry that many places from the end. Anything further
