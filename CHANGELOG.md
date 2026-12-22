@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CI also runs on `merge_group` (`checks_requested`) so a merge queue can run the required checks, and `docs/contributing.md` documents the recommended branch-protection settings (macOS is not required).
+
 - Console admin gate setting. With `HAVEN_CONSOLE_ACCESS_FILE` set, an administrator can see the gate state (closed, allow-any-user, role-based) and add or remove the admin groups and roles from Settings ("Who may sign in"). The groups and roles in the 0600 JSON file are added to those of `HAVEN_OIDC_ADMIN_GROUPS` / `HAVEN_OIDC_ADMIN_ROLES`. New `GET`/`PUT /api/v1/console/access/settings`; `GET /api/v1/console/access` gains `gate`. The setting cannot enable allow-any-user (still env-only and loopback-only), refuses removing the last admin group or role (409), and every change is logged as `access.update`. Without the variable the card is read-only and says why.
 
 - Sign-in activity on the Access Review page: the newest sign-in outcomes of the selected realm (time, user, outcome, source), failures highlighted. Backed by a read-only `GET /api/v1/console/signins?realm=&limit=` console route and a new read-only `GET /admin/v1/realms/{realm}/login-events` identity-server admin route (same auth as its siblings). It returns what the audit already stores (no passwords or tokens).
