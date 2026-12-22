@@ -263,7 +263,7 @@ func (s *Server) ConsoleAccess(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"adminGroups":  len(oidcAdminGroups()),
 		"adminRoles":   len(oidcAdminRoles()),
-		"allowAnyUser": oidcAllowAnyUser(),
+		"allowAnyUser": s.allowAnyUser(),
 		"ssoEnabled":   s.oidcEnabled(),
 	})
 }
