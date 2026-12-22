@@ -130,7 +130,7 @@ func probeCert(rawURL string, timeout time.Duration, now time.Time) Card {
 	defer cancel()
 	d := tls.Dialer{Config: &tls.Config{
 		ServerName:         u.Hostname(),
-		InsecureSkipVerify: true, //nolint:gosec // expiry probe only; trust is not asserted
+		InsecureSkipVerify: true, // #nosec G402 -- expiry probe only; trust is not asserted, the card says "chain not verified"
 		MinVersion:         tls.VersionTLS12,
 	}}
 	conn, err := d.DialContext(ctx, "tcp", net.JoinHostPort(u.Hostname(), port))

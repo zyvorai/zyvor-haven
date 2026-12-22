@@ -79,12 +79,12 @@ func (s *Store) enablePersistence(path, secret string) {
 		}
 	case errors.Is(err, os.ErrNotExist):
 	default:
-		log.Printf("WARN: console session file %s ignored, starting with no sessions: %v", path, err)
+		log.Printf("WARN: console session file %q ignored, starting with no sessions: %v", path, err) // #nosec G706 -- operator-set path, quoted
 	}
 }
 
 func loadSessions(path string, gcm cipher.AEAD, now time.Time) (map[string]Session, error) {
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(path) // #nosec G304 G703 -- operator-chosen HAVEN_CONSOLE_SESSION_FILE
 	if err != nil {
 		return nil, err
 	}
