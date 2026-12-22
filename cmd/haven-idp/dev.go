@@ -46,7 +46,7 @@ type devCreds struct {
 }
 
 // devPasswordEnv pins the test user's password (the --password flag wins).
-const devPasswordEnv = "HAVEN_IDP_DEV_PASSWORD"
+const devPasswordEnv = "HAVEN_IDP_DEV_PASSWORD" // #nosec G101 -- the name of an environment variable, not a credential
 
 // devPassword returns the test user's password for this start: the --password
 // flag, else HAVEN_IDP_DEV_PASSWORD, else a fresh random one (24 characters

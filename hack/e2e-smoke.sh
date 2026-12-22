@@ -74,7 +74,8 @@ done
 grep -q "Ctrl-C to stop" "$WORK/idp.log" || { echo "haven-idp did not print its banner" >&2; exit 1; }
 
 E2E_USER="$(sed -n 's/^  Test user  *\([^ ]*\) \/ .*/\1/p' "$WORK/idp.log" | head -n 1)"
-E2E_PASSWORD="$(sed -n 's/^  Test user  *[^ ]* \/ \(.*\)$/\1/p' "$WORK/idp.log" | head -n 1)"
+# First token only: the banner adds "(new on every start; pin it with ...)" after the password.
+E2E_PASSWORD="$(sed -n 's/^  Test user  *[^ ]* \/ \([^ ]*\).*$/\1/p' "$WORK/idp.log" | head -n 1)"
 ADMIN_SECRET="$(sed -n 's/.*HAVEN_IDP_ADMIN_CLIENT_SECRET=\([^ \\]*\).*/\1/p' "$WORK/idp.log" | head -n 1)"
 [ -n "$E2E_USER" ] && [ -n "$E2E_PASSWORD" ] && [ -n "$ADMIN_SECRET" ] || { echo "could not read the dev banner" >&2; exit 1; }
 
