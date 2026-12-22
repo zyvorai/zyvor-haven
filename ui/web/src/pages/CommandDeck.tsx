@@ -19,6 +19,7 @@ import {
 import { RingGauge, Sparkline, type Tone } from '../components/graphics/Charts';
 import { useHealthHistory } from '../components/graphics/useHealthHistory';
 import { Art, SkeletonBlock } from '../components/graphics/Art';
+import { FirstRunChecklist } from '../components/FirstRunChecklist';
 
 const quickActions: {
   path: string;
@@ -219,6 +220,8 @@ export function CommandDeck() {
               <SkeletonBlock label="Checking identity server connection" rows={1} />
             </div>
           )}
+
+          <FirstRunChecklist />
 
           <div className="deck-quick-actions">
             {quickActions.map((a) => {

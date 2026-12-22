@@ -254,3 +254,16 @@ func userGuardKey(user string) string {
 	}
 	return "u:" + u
 }
+
+// ConsoleAccess reports, read-only, how single sign-on access to this console is
+// gated: how many admin groups and roles are configured (names are not
+// returned) and whether the local-development opt-in is on. The first-run
+// checklist on the Command Deck reads it.
+func (s *Server) ConsoleAccess(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"adminGroups":  len(oidcAdminGroups()),
+		"adminRoles":   len(oidcAdminRoles()),
+		"allowAnyUser": oidcAllowAnyUser(),
+		"ssoEnabled":   s.oidcEnabled(),
+	})
+}

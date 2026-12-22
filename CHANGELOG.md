@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A first-run checklist on the Command Deck: whether an admin group or role is set for console sign-in, a first Time Machine recovery point exists, backups are configured and the identity server uses TLS. Each row says done, to do or unknown, with a link; dismiss it once and it stays hidden. It reads a new read-only `GET /api/v1/console/access` (counts of admin groups and roles, never their names).
+
 ## [0.2.1] - 2026-12-21
 
 A security and upgrade-notes release on top of 0.2.0. No database migration, no API change.
