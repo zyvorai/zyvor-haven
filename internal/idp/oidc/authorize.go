@@ -366,6 +366,7 @@ var pageTmpl = template.Must(template.New("page").Parse(withTheme(`<!doctype htm
 {{end}}<button type="submit">{{.L.T "Sign in"}}</button></form>
 {{if .LoginJS}}<script nonce="{{.Nonce}}">{{.LoginJS}}</script>{{end}}
 {{if .Note}}<p class="sub">{{.Note}}</p>{{end}}
+{{if .DevNote}}<p class="sub hint">{{.DevNote}}</p>{{end}}
 {{if .ForgotURL}}<p class="sub"><a href="{{.ForgotURL}}">{{.L.T "Forgot your password?"}}</a></p>{{end}}
 {{range .Providers}}<a class="fed" href="{{.URL}}">{{$.L.T "Continue with %s" .Name}}</a>
 {{end}}
@@ -396,6 +397,7 @@ type pageData struct {
 	Providers                                                           []fedButton   // federation.go
 	RememberMe, Remembered                                              bool          // sessioncontrols.go
 	Note                                                                string        // passkeyonly.go
+	DevNote                                                             string        // login page: Config.LoginNote
 	Hint, Initial, Hue, Heading                                         string        // login page: lock-out hint, client tile, title
 	Status                                                              int           // error pages: HTTP status
 	Art                                                                 string        // error and notice pages: the illustration (pageArt)
@@ -441,7 +443,7 @@ func (p *Provider) loginPageStatus(w http.ResponseWriter, r *http.Request, ar *a
 	pd := pageData{Title: l.T("Sign in"), Heading: heading, Nonce: nonce, Login: true, Realm: disp, Client: cn,
 		Initial: clientInitial(cn), Hue: clientHue(ar.client.ClientID),
 		Error: l.T(errMsg), Username: username, CSRF: csrf, ForgotURL: keepUILocales(w, p.forgotURL(ar.realm.Name)),
-		Action: r.URL.Path + "?" + r.URL.RawQuery, Providers: p.loginProviders(r, ar.realm), L: l}
+		Action: r.URL.Path + "?" + r.URL.RawQuery, Providers: p.loginProviders(r, ar.realm), L: l, DevNote: p.cfg.LoginNote}
 	if loginPageHook != nil {
 		loginPageHook(p, w, ar, nonce, &pd) // passkeys: adds the button and its nonce'd script
 	}

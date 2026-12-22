@@ -108,6 +108,9 @@ type Config struct {
 	// providers (loopback/private issuers, http to localhost). Dev only.
 	FederationAllowPrivate bool
 
+	// LoginNote is shown under the sign-in form (the dev server says where its password is).
+	LoginNote string
+
 	OnMetricsReady func(addr string) // called once the metrics listener is bound
 
 	TLS TLSSettings // HTTPS and client certificates (mtls.go)
@@ -378,9 +381,10 @@ func serve(ctx context.Context, log *slog.Logger, cfg Config) error {
 		return err
 	}
 	oidcCfg := oidc.Config{
-		Sessions: sess,
-		Actions:  act,
-		Store:    st, Signer: signer, Hasher: hasher, BaseURL: cfg.BaseURL, Logger: log,
+		LoginNote: cfg.LoginNote,
+		Sessions:  sess,
+		Actions:   act,
+		Store:     st, Signer: signer, Hasher: hasher, BaseURL: cfg.BaseURL, Logger: log,
 		TrustProxy:     cfg.TrustProxy,
 		TrustProxyHops: cfg.TrustProxyHops,
 		CSRFKey:        []byte(cfg.CSRFKey),

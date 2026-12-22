@@ -373,3 +373,18 @@ func TestKeepUILocalesBounded(t *testing.T) {
 		t.Errorf("unwrapped writer: %s", got)
 	}
 }
+
+func TestLoginNoteShowsOnlyWhenConfigured(t *testing.T) {
+	e := newAEnv(t, true)
+	body := must200(t, e.page(uiAuthPath(""), ""))
+	if strings.Contains(body, "Development server") {
+		t.Fatalf("a production provider must not show a dev note: %s", afterStyle(body))
+	}
+
+	e.h.cfg.LoginNote = `Development server: sign in as demo. The password is printed where haven-idp dev started. <b>x</b>`
+	body = must200(t, e.page(uiAuthPath(""), ""))
+	wantAll(t, body, "Development server: sign in as demo.", "printed where haven-idp dev started.")
+	if strings.Contains(body, "<b>x</b>") {
+		t.Errorf("the note must be escaped, not rendered as HTML: %s", afterStyle(body))
+	}
+}
