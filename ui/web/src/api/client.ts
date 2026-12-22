@@ -296,6 +296,18 @@ export interface RestoreResult {
   warnings?: string[];
 }
 
+export type GateState = 'closed' | 'allow-any-user' | 'role-based';
+
+export interface AccessSettings {
+  gate: GateState;
+  configurable: boolean;
+  reason?: string;
+  envGroups: string[];
+  envRoles: string[];
+  adminGroups: string[];
+  adminRoles: string[];
+}
+
 export interface SigninEvent {
   time: number;
   user?: string;
@@ -484,7 +496,10 @@ export const api = {
   consoleSignins: (realm: string, limit = 25) =>
     request<{ realm: string; events: SigninEvent[] }>(`/console/signins?realm=${encodeURIComponent(realm)}&limit=${limit}`),
   consoleAccess: () =>
-    request<{ adminGroups: number; adminRoles: number; allowAnyUser: boolean; ssoEnabled: boolean }>('/console/access'),
+    request<{ adminGroups: number; adminRoles: number; allowAnyUser: boolean; ssoEnabled: boolean; gate?: GateState }>('/console/access'),
+  accessSettings: () => request<AccessSettings>('/console/access/settings'),
+  saveAccessSettings: (body: { adminGroups: string[]; adminRoles: string[] }) =>
+    request<AccessSettings>('/console/access/settings', { method: 'PUT', body: JSON.stringify(body) }),
   identityServerConfig: () =>
     request<{ identityServerUrl: string; adminUser: string }>('/identity-server/config'),
   connectIdentityServer: (body: {
