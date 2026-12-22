@@ -207,6 +207,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg Config) error {
 				"baseURL", cfg.BaseURL, "problems", strings.Join(probs, "; "))
 		}
 	}
+	for _, msg := range proxyWarnings(os.Getenv) {
+		log.Warn(msg)
+	}
 	mtls, tlsConf, err := cfg.TLS.build()
 	if err != nil {
 		return err

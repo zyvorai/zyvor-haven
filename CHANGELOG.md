@@ -7,9 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+
 ### Added
 
 - A first-run checklist on the Command Deck: whether an admin group or role is set for console sign-in, a first Time Machine recovery point exists, backups are configured and the identity server uses TLS. Each row says done, to do or unknown, with a link; dismiss it once and it stays hidden. It reads a new read-only `GET /api/v1/console/access` (counts of admin groups and roles, never their names).
+
+### Changed
+
+- `haven-idp` audit: the failed password that locks an account is now recorded with detail `account_locked` (it was `invalid_credentials`), so the audit stream shows when a lock starts. The login page response is unchanged on purpose (`200` generic error while locked, `429` from the per-address ceiling), so it cannot be used to find locked accounts. An earlier report of "no lockout after 40 attempts" was a misreading of this: the account locks at 5 failures; 40 is the per-address ceiling. Behaviour is documented in `docs/faq.md`.
+- Proxy settings are harder to get wrong: `haven-idp` and `haven-console` now log a `WARN` at start-up when trust-proxy is on but the hop count is unset (default `1`, meaning one proxy), when hops is set without trust-proxy (ignored), when hops is not a positive integer, when `HAVEN_IDP_TRUST_PROXY=true` is used (only `1` enables it), or when only the other service's variable is present. The hop counts are not derived from each other (the two services can sit behind different chains). `docs/console.md` has one table for both. Behaviour is otherwise unchanged.
+
+### Changed (security)
+
+- **`HAVEN_CONSOLE_ALLOW_ANY_USER=true` is honored only for a loopback identity server.** The console now ignores the dev opt-in unless both the identity server URL (`HAVEN_IDP_URL`) and the OIDC issuer have a loopback host (`localhost`, `127.0.0.0/8`, `::1`; names are not resolved). Otherwise it logs an `ERROR` at startup saying the opt-in is ignored and why, and SSO sign-in stays refused (`admin_not_configured`). Loopback behaviour (`haven-idp dev`) is unchanged. **Upgrade note:** the lab manifest `deploy/k8s/ui/deployment.yaml` and Helm `console.sso.allowAnyUser` pointed at an in-cluster identity server, so they no longer open the gate; set `HAVEN_OIDC_ADMIN_GROUPS` or `HAVEN_OIDC_ADMIN_ROLES` (the manifest no longer sets the variable). `api.AdminGateWarning` now takes the identity server URL.
+- **`haven-idp dev` prints a fresh random test-user password on every start** (24 characters from `crypto/rand`) instead of the same one forever. Pin it with `--password VALUE` or `HAVEN_IDP_DEV_PASSWORD` (the flag wins). The password is no longer written to `dev.json` (an old one is removed on the next start). With `--persist` the persisted test user's password is updated to the printed one at start. The admin client secret and CSRF key are unchanged: random once, kept in the 0600 `dev.json`, renewed by `--reset-creds`.
+
 
 ## [0.2.1] - 2026-12-21
 

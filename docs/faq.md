@@ -71,3 +71,22 @@ components.
 **What's the security posture?** See [`docs/security-posture.md`](security-posture.md)
 for Haven Guard's scoring/drift detection, and [`SECURITY.md`](https://github.com/zyvorai/zyvor-haven/blob/main/SECURITY.md)
 for the reporting process and supported-version policy.
+
+**An account has failed 40 sign-ins and the login page still answers `200`. Is
+there no lockout?** There is, and it is on. The page is meant to look the same.
+Three layers apply to the password form of `haven-idp` (the bootstrap
+administrator is a normal account of a realm with brute-force protection on, so
+it is covered too):
+
+| Layer | Trigger | What the visitor sees | Audit (`LOGIN_ERROR` `detail`) |
+|---|---|---|---|
+| Account lock | 5 failed passwords for one user name (realm setting `bruteForceProtection`, on by default) | `200` and the usual "Invalid username or password" page, for 15 minutes, **even with the right password** | `account_locked` on the fifth failure, then `user_temporarily_disabled` for each attempt while locked |
+| Per-address ceiling | 40 attempts from one client address per realm in 10 minutes | `429`, a `Retry-After` header and "Too many sign-in attempts from this network" | `rate_limited` |
+
+A locked account deliberately returns the same `200` page as a wrong password or
+an unknown user, so the response cannot be used to find out which accounts exist
+or are locked. The lock shows up in the audit stream (`HAVEN_IDP_AUDIT`), in the
+realm's events and in the lockout metric. So 40 attempts from one address
+produce `200` for attempts 1 to 40 and `429` from the 41st, and the account has
+been locked since attempt 5. The client address is only the real one behind a
+proxy if you set the trust-proxy variables, see [console](console.md).

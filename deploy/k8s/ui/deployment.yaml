@@ -28,10 +28,10 @@ data:
   HAVEN_IDP_ADMIN_REALM: "platform"
   HAVEN_BOOTSTRAP_REALM: "platform"
   HAVEN_LAB_LOGIN: "1"
-  # Lab manifest only (it also enables the demo login): the SSO admin gate is
-  # closed by default, this is the explicit dev opt-in. For anything else set
-  # HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES (docs/console.md).
-  HAVEN_CONSOLE_ALLOW_ANY_USER: "true"
+  # The SSO admin gate is closed by default. HAVEN_CONSOLE_ALLOW_ANY_USER is
+  # honored only for a loopback identity server, never for the in-cluster URL
+  # above, so set HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES to enable
+  # "Sign in with Haven" here (docs/console.md).
 ---
 apiVersion: apps/v1
 kind: Deployment

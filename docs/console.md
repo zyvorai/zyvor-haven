@@ -77,7 +77,9 @@ Single sign-on is allowed only for members of a group or holders of a realm role
 |---|---|
 | `HAVEN_OIDC_ADMIN_GROUPS` | Groups (ID token `groups` claim) whose members may sign in. |
 | `HAVEN_OIDC_ADMIN_ROLES` | Realm roles (access token `realm_access.roles`) whose holders may sign in. |
-| `HAVEN_CONSOLE_ALLOW_ANY_USER=true` | **Local development only.** Lets every user of the realm in when neither of the above is set. It does not widen a configured group or role. The console logs a `WARN` line at startup while it is on. `haven-idp dev` prints it in its console command. |
+| `HAVEN_CONSOLE_ALLOW_ANY_USER=true` | **Local development only.** Lets every user of the realm in when neither of the above is set. It does not widen a configured group or role. It is honored **only when the identity server is a loopback host** (see below). The console logs a `WARN` line at startup while it is on. `haven-idp dev` prints it in its console command. |
+
+**Loopback only.** The console ignores `HAVEN_CONSOLE_ALLOW_ANY_USER` unless the identity server URL (`HAVEN_IDP_URL`) and the OIDC issuer (`HAVEN_OIDC_ISSUER` if set, else `HAVEN_IDP_URL` plus `/realms/<realm>`) both have a loopback host: `localhost`, an address in `127.0.0.0/8`, or `::1`. Names are not resolved, so a DNS name that points at 127.0.0.1 does not count, and neither does a cluster service name such as `platform-idp.identity.svc`. Otherwise the console logs an `ERROR` line at startup saying the opt-in is ignored and why, and single sign-on sign-in stays refused (`admin_not_configured`) until you set `HAVEN_OIDC_ADMIN_GROUPS` or `HAVEN_OIDC_ADMIN_ROLES`. Behaviour against a loopback identity server (`haven-idp dev`) is unchanged.
 
 With none of the three, "Sign in with Haven" returns to the sign-in page with: "Single sign-on is not set up for this console yet: no admin group or role is configured ...". The console logs a `WARN` at startup that says the same, and the audit log records `sso.failure` with `admin_not_configured`. The identity server is not contacted. Password sign-in (`HAVEN_CONSOLE_USER`) is not affected.
 
@@ -98,6 +100,23 @@ To fix an install: create a group or role in the console's realm (for example `h
 | `HAVEN_TRUST_PROXY_HOPS` | How many proxies you operate append to `X-Forwarded-For` in front of Haven (default `1`). The client is the entry that many places from the right; anything further left is client-supplied and ignored. Set `2` behind a CDN plus an ingress. |
 
 The callback returns the session token in the URL fragment (`/login#haven_token=...`) and errors as `/login?sso_error=` with `denied`, `state`, `unavailable`, `exchange`, `token`, `no_access` or `admin_not_configured`; details are only logged. Password logins pause after 5 failures in 10 minutes (429 with `Retry-After`) and every sign-in event is logged with `audit=true`.
+
+### Client address behind proxies
+
+Failed-login throttling and the audit log count a client by its address. Behind a proxy that address comes from `X-Forwarded-For`, counted from the right. The console and the identity server each have their own pair of settings, and **they are not derived from each other**: the two can sit behind different chains, so a guess in either direction would be wrong for someone. Set both pairs.
+
+| Proxies in front of the service | Console (`haven-console`) | Identity server (`haven-idp`) |
+|---|---|---|
+| None (direct connection) | leave both unset | leave both unset |
+| One (a single ingress or gateway) | `HAVEN_TRUST_PROXY=1`, `HAVEN_TRUST_PROXY_HOPS=1` | `HAVEN_IDP_TRUST_PROXY=1`, `HAVEN_IDP_TRUST_PROXY_HOPS=1` |
+| Two (CDN plus ingress) | `HAVEN_TRUST_PROXY=1`, `HAVEN_TRUST_PROXY_HOPS=2` | `HAVEN_IDP_TRUST_PROXY=1`, `HAVEN_IDP_TRUST_PROXY_HOPS=2` |
+
+Notes:
+
+- Hops default to `1`. That is right for one proxy; with two, every client appears to come from the CDN and shares one throttling bucket. A too-large value is safe (the connection address is used when the header is shorter), a too-small one is not.
+- The console accepts `1`, `true`, `yes` or `on` for the trust switch; the identity server accepts only `1`.
+- The Helm chart and the controller turn `HAVEN_IDP_TRUST_PROXY=1` on for the identity server; the hop count is yours to set.
+- Both services log a `WARN` at start-up when trust is on and hops is unset (stating the default of 1), when hops is set but trust is off (ignored), when hops is not a positive integer, or when only the other service's variable is present in the environment. Setting hops to `1` explicitly silences the first warning. A longer `X-Forwarded-For` chain cannot be used to detect a wrong value, because everything left of your proxies is client-supplied.
 
 ### Change passwords (UI)
 

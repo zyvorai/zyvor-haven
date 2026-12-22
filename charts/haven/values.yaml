@@ -34,7 +34,8 @@ console:
     adminGroups: ""
     adminRoles: ""
     # Local development only: lets every user of the realm sign in as admin when
-    # no group or role is set. The console logs a WARN at startup. Never in production.
+    # no group or role is set. The console ignores it (and logs an ERROR) unless the
+    # identity server URL is a loopback host, so it has no effect in a cluster.
     allowAnyUser: false
 
 # The identity server (haven-idp) the console talks to. See internal/render/IDP_CONTRACT.md.
