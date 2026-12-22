@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+
+- Optional console session persistence: set `HAVEN_CONSOLE_SESSION_FILE` and `HAVEN_CONSOLE_SESSION_KEY` and sessions survive a restart (AES-256-GCM file, mode 0600, atomic write, tokens stored only as hashes, expired or unreadable data dropped). Default stays in-memory.
+
 - The Deck's external Postgres and https certificate cards are now probed: a TCP connect to `HAVEN_CONSOLE_DB_ADDR` and the expiry of the identity server's TLS certificate (warn under 14 days). Probes are timeout-bounded, cached and run off the request path; unconfigured or plain-HTTP cases stay "Not checked".
+
 
 ### Changed
 
