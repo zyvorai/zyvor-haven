@@ -4,10 +4,12 @@
 package auth
 
 import (
+	"crypto/cipher"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
+	"log"
 	"os"
 	"strings"
 	"sync"
@@ -33,13 +35,25 @@ type Store struct {
 	localUser string
 	localPass string
 	hasLocal  bool
+
+	// Optional encrypted persistence (see persist.go); empty path means in-memory only.
+	persistPath string
+	gcm         cipher.AEAD
 }
 
 func NewStoreFromEnv() *Store {
-	return &Store{
+	s := &Store{
 		ttl:    12 * time.Hour,
 		active: map[string]Session{},
 	}
+	if path := strings.TrimSpace(os.Getenv(sessionFileEnv)); path != "" {
+		if secret := os.Getenv(sessionKeyEnv); secret == "" {
+			log.Printf("WARN: %s is set but %s is not: sessions stay in memory only", sessionFileEnv, sessionKeyEnv)
+		} else {
+			s.enablePersistence(path, secret)
+		}
+	}
+	return s
 }
 
 // SetLocalCreds overrides env-based console credentials until process restart.
@@ -98,7 +112,8 @@ func (s *Store) Issue(user, role, method string) Session {
 			delete(s.active, k)
 		}
 	}
-	s.active[token] = sess
+	s.active[tokenKey(token)] = sess
+	s.persistLocked()
 	s.mu.Unlock()
 	return sess
 }
@@ -107,15 +122,16 @@ func (s *Store) Issue(user, role, method string) Session {
 func (s *Store) SetIDToken(token, idToken string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if sess, ok := s.active[token]; ok {
+	if sess, ok := s.active[tokenKey(token)]; ok {
 		sess.IDToken = idToken
-		s.active[token] = sess
+		s.active[tokenKey(token)] = sess
+		s.persistLocked()
 	}
 }
 
 func (s *Store) Get(token string) (Session, bool) {
 	s.mu.RLock()
-	sess, ok := s.active[token]
+	sess, ok := s.active[tokenKey(token)]
 	s.mu.RUnlock()
 	if !ok {
 		return Session{}, false
@@ -123,18 +139,20 @@ func (s *Store) Get(token string) (Session, bool) {
 	if time.Now().After(sess.ExpiresAt) {
 		// Drop expired sessions so the map does not grow without bound.
 		s.mu.Lock()
-		if cur, ok := s.active[token]; ok && time.Now().After(cur.ExpiresAt) {
-			delete(s.active, token)
+		if cur, ok := s.active[tokenKey(token)]; ok && time.Now().After(cur.ExpiresAt) {
+			delete(s.active, tokenKey(token))
 		}
 		s.mu.Unlock()
 		return Session{}, false
 	}
+	sess.Token = token
 	return sess, true
 }
 
 func (s *Store) Revoke(token string) {
 	s.mu.Lock()
-	delete(s.active, token)
+	delete(s.active, tokenKey(token))
+	s.persistLocked()
 	s.mu.Unlock()
 }
 

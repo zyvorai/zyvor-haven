@@ -118,6 +118,17 @@ Notes:
 - The Helm chart and the controller turn `HAVEN_IDP_TRUST_PROXY=1` on for the identity server; the hop count is yours to set.
 - Both services log a `WARN` at start-up when trust is on and hops is unset (stating the default of 1), when hops is set but trust is off (ignored), when hops is not a positive integer, or when only the other service's variable is present in the environment. Setting hops to `1` explicitly silences the first warning. A longer `X-Forwarded-For` chain cannot be used to detect a wrong value, because everything left of your proxies is client-supplied.
 
+### Keeping sessions across restarts
+
+By default console sessions live in memory (12 hours), so restarting `haven-console` signs everyone out. To keep them:
+
+| Variable | Meaning |
+|---|---|
+| `HAVEN_CONSOLE_SESSION_FILE` | Path of the session file. Unset (the default) keeps sessions in memory only. |
+| `HAVEN_CONSOLE_SESSION_KEY` | Secret the file is encrypted with (AES-256-GCM, key derived from it). Required: with the file set and no key the console logs a `WARN` and stays in memory. Use a long random value; it is separate from the console password so changing the password does not sign people out. |
+
+The file is written with mode `0600` by temp file and rename, on every sign-in, sign-out and SSO token update. Sessions are indexed by a hash of their token, so bearer tokens are never on disk, and the SSO ID token kept for sign-out is only inside the encrypted file. Expired sessions are dropped on load. A file that is missing, unreadable, tampered with or encrypted with another key is ignored: the console starts with no sessions and logs a `WARN` naming the file and the reason, never its content. Changing the key therefore signs everyone out. The directory must be writable and persistent (a mounted volume, not a container's scratch space), and a single console process should own the file.
+
 ### Change passwords (UI)
 
 | Target | Where |
@@ -152,6 +163,15 @@ API is under `/api/v1`. The Vite proxy (when configured) forwards to the local G
 When the CloudNativePG CRDs are absent, the controller reports `phase: ProvisioningDatabase` with a `DatabaseReady=False` / `CNPGMissing` condition for a plane: the identity server needs CNPG. The console can still be pointed at any reachable `haven-idp` through `HAVEN_IDP_URL`.
 
 ---
+
+### Health probes on the Deck
+
+With an external identity server the console cannot read Postgres or the certificate from a controller, so those two cards used to say "Not checked". Two bounded probes now fill them in where Haven can do so honestly:
+
+- **Postgres**: set `HAVEN_CONSOLE_DB_ADDR` to `host:port` (or a `postgres://` URL; only the host and port are used, the credentials, database name and query are discarded and never logged or shown). The console opens a TCP connection and closes it. "reachable" means the server accepts connections; it does not mean queries work. Unset, the card stays "Not checked".
+- **Certificate**: when `HAVEN_IDP_URL` is `https://`, the console reads the expiry of the certificate the server presents and shows the days remaining. Under 14 days, or expired, the card needs attention. The chain is not verified by this probe (it reports expiry only). A plain `http://` URL stays "Not checked".
+
+Each probe has a 3 second timeout, runs in the background and is cached for 10 seconds, so the Deck request never waits on it. The first request after start shows "Not checked" until the first probe finishes.
 
 ## Related docs
 

@@ -68,6 +68,12 @@ type Provider interface {
 	PartialImport(ctx context.Context, realm string, payload json.RawMessage) error
 }
 
+// LoginEventLister is implemented by providers that expose sign-in outcomes
+// (the native IdP). It is optional and read-only; newest first.
+type LoginEventLister interface {
+	ListLoginEvents(ctx context.Context, realm string, max int) ([]LoginEvent, error)
+}
+
 // SecretCreator is implemented by providers that return a generated client
 // secret exactly once, at creation (the native IdP stores only a hash, so the
 // secret cannot be read back later). Callers fall back to CreateClient and
