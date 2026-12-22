@@ -17,6 +17,7 @@ func (a *api) miscRoutes(m *http.ServeMux) {
 	m.HandleFunc("GET "+p+"/client-scopes", a.clientScopes)
 	// identity-providers: federation.go
 	m.HandleFunc("GET "+p+"/events", a.events)
+	m.HandleFunc("GET "+p+"/login-events", a.loginEvents)
 	m.HandleFunc("GET "+p+"/keys", a.keys)
 	m.HandleFunc("GET "+p+"/export", a.export)
 	m.HandleFunc("POST "+p+"/import", a.op("import", "action", a.importRealm))
@@ -59,6 +60,49 @@ func (a *api) events(w http.ResponseWriter, r *http.Request) {
 			Time: e.Time.UnixMilli(), RealmID: rl.Name,
 			OperationType: strings.TrimPrefix(e.Type, "ADMIN_"),
 			ResourceType:  strings.ToUpper(res), ResourcePath: path,
+		})
+		if len(out) >= max {
+			break
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// loginEvents lists the newest sign-in outcomes (LOGIN, LOGIN_ERROR) of the
+// realm, read-only. The audit never holds credentials; the user id is resolved
+// to a username so the console can show who it was (empty when the account
+// is gone or the attempt named no known account).
+func (a *api) loginEvents(w http.ResponseWriter, r *http.Request) {
+	rl, ok := a.realmOf(w, r)
+	if !ok {
+		return
+	}
+	max, err := intParam(r, "max", 50, 1, 200)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	evs, err := a.cfg.Store.ListEvents(r.Context(), rl.Name, 1000)
+	if err != nil {
+		a.fail(w, r, err)
+		return
+	}
+	names := map[string]string{}
+	out := []idp.LoginEvent{}
+	for _, e := range evs {
+		if e.Type != "LOGIN" && e.Type != "LOGIN_ERROR" {
+			continue
+		}
+		name, seen := names[e.UserID]
+		if !seen && e.UserID != "" {
+			if u, err := a.cfg.Store.GetUser(r.Context(), rl.Name, e.UserID); err == nil {
+				name = u.Username
+			}
+			names[e.UserID] = name
+		}
+		out = append(out, idp.LoginEvent{
+			Time: e.Time.UnixMilli(), Type: e.Type, User: name,
+			ClientID: e.ClientID, IP: e.IP, Detail: e.Detail,
 		})
 		if len(out) >= max {
 			break
