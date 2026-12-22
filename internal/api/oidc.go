@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -118,8 +119,8 @@ func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 
 	// Default closed: do not send anyone through the identity server to be
 	// refused afterwards. The callback checks again (oidcAdminAllowed).
-	if oidcGateClosed() {
-		s.ssoFail(w, r, "admin_not_configured", "", "no admin group or role configured (HAVEN_OIDC_ADMIN_GROUPS / HAVEN_OIDC_ADMIN_ROLES) and HAVEN_CONSOLE_ALLOW_ANY_USER is not set")
+	if s.oidcGateClosed() {
+		s.ssoFail(w, r, "admin_not_configured", "", "no admin group or role configured (HAVEN_OIDC_ADMIN_GROUPS / HAVEN_OIDC_ADMIN_ROLES) and HAVEN_CONSOLE_ALLOW_ANY_USER is not set or not honored (identity server is not loopback)")
 		return
 	}
 
@@ -261,9 +262,9 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 	if user == "" {
 		user = "oidc-user"
 	}
-	if !oidcAdminAllowed(tok.IDToken, tok.AccessToken) {
-		if oidcGateClosed() {
-			s.ssoFail(w, r, "admin_not_configured", user, "no admin group or role configured and HAVEN_CONSOLE_ALLOW_ANY_USER is not set")
+	if !s.oidcAdminAllowed(tok.IDToken, tok.AccessToken) {
+		if s.oidcGateClosed() {
+			s.ssoFail(w, r, "admin_not_configured", user, "no admin group or role configured and HAVEN_CONSOLE_ALLOW_ANY_USER is not set or not honored (identity server is not loopback)")
 			return
 		}
 		s.ssoFail(w, r, "no_access", user, "no admin group or role in the token")
@@ -297,9 +298,10 @@ func (s *Server) OIDCCallback(w http.ResponseWriter, r *http.Request) {
 func oidcAdminGroups() []string { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_GROUPS")) }
 func oidcAdminRoles() []string  { return splitList(os.Getenv("HAVEN_OIDC_ADMIN_ROLES")) }
 
-// oidcAllowAnyUser reports the explicit dev opt-in that lets every user of the
-// console's realm sign in when no admin group or role is configured.
-func oidcAllowAnyUser() bool {
+// oidcAnyUserRequested reports whether HAVEN_CONSOLE_ALLOW_ANY_USER is set.
+// It is only a request: it is honored only for a loopback identity server
+// (allowAnyUser).
+func oidcAnyUserRequested() bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("HAVEN_CONSOLE_ALLOW_ANY_USER"))) {
 	case "1", "true", "yes", "on":
 		return true
@@ -307,23 +309,62 @@ func oidcAllowAnyUser() bool {
 	return false
 }
 
+// isLoopbackURL reports whether the host of rawURL is localhost or a loopback
+// IP literal (127.0.0.0/8, ::1). Names are not resolved: a DNS name that merely
+// points at 127.0.0.1 is not trusted. An empty or unparsable URL is not loopback.
+func isLoopbackURL(rawURL string) bool {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || u.Hostname() == "" {
+		return false
+	}
+	h := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if h == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(h)
+	return ip != nil && ip.IsLoopback()
+}
+
+// anyUserHonored reports whether the dev opt-in may take effect: the identity
+// server URL and the OIDC issuer must both be loopback. It stops a stray
+// HAVEN_CONSOLE_ALLOW_ANY_USER=true from making every user of a real
+// identity server a console administrator.
+func anyUserHonored(idpURL string) bool {
+	if !oidcAnyUserRequested() {
+		return false
+	}
+	if strings.TrimSpace(idpURL) != "" && !isLoopbackURL(idpURL) {
+		return false
+	}
+	return isLoopbackURL(oidcIssuerFrom(idpURL))
+}
+
+// allowAnyUser is the dev opt-in as seen by this server's live identity URL.
+func (s *Server) allowAnyUser() bool { return anyUserHonored(s.liveIdentityServerURL()) }
+
 // oidcGateClosed is true when no admin group or role is configured and the
-// dev opt-in is not set: SSO sign-in is refused with "admin_not_configured".
-func oidcGateClosed() bool {
-	return len(oidcAdminGroups()) == 0 && len(oidcAdminRoles()) == 0 && !oidcAllowAnyUser()
+// dev opt-in is absent or not honored: SSO sign-in is refused with
+// "admin_not_configured".
+func (s *Server) oidcGateClosed() bool {
+	return len(oidcAdminGroups()) == 0 && len(oidcAdminRoles()) == 0 && !s.allowAnyUser()
 }
 
 // AdminGateWarning is the line haven-console logs at startup when the SSO admin
 // gate is closed (nobody can sign in) or wide open (HAVEN_CONSOLE_ALLOW_ANY_USER
-// without a group or role). It is empty when a group or role is configured.
-func AdminGateWarning() string {
+// without a group or role on a loopback identity server). idpURL is the
+// identity server URL (HAVEN_IDP_URL). It is empty when a group or role is
+// configured.
+func AdminGateWarning(idpURL string) string {
 	if len(oidcAdminGroups()) > 0 || len(oidcAdminRoles()) > 0 {
 		return ""
 	}
-	if oidcAllowAnyUser() {
-		return "WARN: HAVEN_CONSOLE_ALLOW_ANY_USER is set and no admin group or role is configured: EVERY user of the identity server's realm can sign in to this console as an administrator. Use this for local development only. Set HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES instead (docs/console.md, \"Who may sign in\")."
+	if oidcAnyUserRequested() {
+		if anyUserHonored(idpURL) {
+			return "WARN: HAVEN_CONSOLE_ALLOW_ANY_USER is set and no admin group or role is configured: EVERY user of the identity server's realm can sign in to this console as an administrator. Use this for local development only. Set HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES instead (docs/console.md, \"Who may sign in\")."
+		}
+		return "ERROR: HAVEN_CONSOLE_ALLOW_ANY_USER is set but IGNORED: the identity server (" + oidcIssuerFrom(idpURL) + ") is not a loopback host (127.0.0.0/8, ::1, localhost), and this opt-in is honored for local development only. Single sign-on sign-in stays refused. Set HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES (docs/console.md, \"Who may sign in\")."
 	}
-	return "WARN: no console admin is configured (HAVEN_OIDC_ADMIN_GROUPS and HAVEN_OIDC_ADMIN_ROLES are empty), so single sign-on sign-in is refused. Set one of them (docs/console.md, \"Who may sign in\"); for local development only, HAVEN_CONSOLE_ALLOW_ANY_USER=true lets any realm user in."
+	return "WARN: no console admin is configured (HAVEN_OIDC_ADMIN_GROUPS and HAVEN_OIDC_ADMIN_ROLES are empty), so single sign-on sign-in is refused. Set one of them (docs/console.md, \"Who may sign in\"); for local development only, HAVEN_CONSOLE_ALLOW_ANY_USER=true lets any realm user in (loopback identity server only)."
 }
 
 func splitList(v string) []string {
@@ -339,10 +380,10 @@ func splitList(v string) []string {
 // oidcAdminAllowed checks the group claim of the ID token and the realm roles of
 // the access token (both come straight from the token endpoint over the
 // server-to-server call, so they are decoded, not re-verified).
-func oidcAdminAllowed(idToken, accessToken string) bool {
+func (s *Server) oidcAdminAllowed(idToken, accessToken string) bool {
 	groups, roles := oidcAdminGroups(), oidcAdminRoles()
 	if len(groups) == 0 && len(roles) == 0 {
-		return oidcAllowAnyUser()
+		return s.allowAnyUser()
 	}
 	have := map[string]bool{}
 	for _, g := range stringList(jwtClaims(idToken)["groups"]) {

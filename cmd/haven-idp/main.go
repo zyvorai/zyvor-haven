@@ -67,7 +67,7 @@ import (
 const usage = `haven-idp: Haven's own identity server
 
 Usage:
-  haven-idp dev     [--port 8081] [--realm demo] [--redirect URL]... [--open] [--persist DIR]
+  haven-idp dev     [--port 8081] [--realm demo] [--redirect URL]... [--open] [--persist DIR] [--password VALUE] [--reset-creds]
   haven-idp init    [--dir .] [--base-url URL] [--realm platform] [--user admin] [--memory] [--force] [--print]
   haven-idp serve   [--env-file haven-idp.env]
   haven-idp validate -f FILE [--fail-on high]
@@ -85,6 +85,8 @@ Usage:
   haven-idp version
 
 New here? Run "haven-idp dev".
+  dev prints a fresh random test-user password on every start; pin it with --password VALUE or
+  HAVEN_IDP_DEV_PASSWORD (the flag wins). --reset-creds renews the admin client secret and CSRF key.
 `
 
 func main() {
