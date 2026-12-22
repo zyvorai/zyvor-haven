@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A test (`FirstRunChecklist.links.test.ts`) that fails when a documentation link in the first-run checklist points at a docs page or heading that does not exist. Both current links (`console/#who-may-sign-in`, `backups/`) were checked and resolve.
 - A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.
 
 ### Fixed
