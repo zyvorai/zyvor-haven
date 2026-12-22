@@ -68,6 +68,10 @@ func main() {
 		log.Print(w)
 	}
 
+	for _, w := range api.TrustProxyWarnings(os.Getenv) {
+		log.Print("WARN: ", w)
+	}
+
 	apiHandler := api.NewRouter(be, pr, auth.NewStoreFromEnv())
 
 	dist, err := fs.Sub(uiFS, "dist")

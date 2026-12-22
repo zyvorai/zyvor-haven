@@ -99,6 +99,23 @@ To fix an install: create a group or role in the console's realm (for example `h
 
 The callback returns the session token in the URL fragment (`/login#haven_token=...`) and errors as `/login?sso_error=` with `denied`, `state`, `unavailable`, `exchange`, `token`, `no_access` or `admin_not_configured`; details are only logged. Password logins pause after 5 failures in 10 minutes (429 with `Retry-After`) and every sign-in event is logged with `audit=true`.
 
+### Client address behind proxies
+
+Failed-login throttling and the audit log count a client by its address. Behind a proxy that address comes from `X-Forwarded-For`, counted from the right. The console and the identity server each have their own pair of settings, and **they are not derived from each other**: the two can sit behind different chains, so a guess in either direction would be wrong for someone. Set both pairs.
+
+| Proxies in front of the service | Console (`haven-console`) | Identity server (`haven-idp`) |
+|---|---|---|
+| None (direct connection) | leave both unset | leave both unset |
+| One (a single ingress or gateway) | `HAVEN_TRUST_PROXY=1`, `HAVEN_TRUST_PROXY_HOPS=1` | `HAVEN_IDP_TRUST_PROXY=1`, `HAVEN_IDP_TRUST_PROXY_HOPS=1` |
+| Two (CDN plus ingress) | `HAVEN_TRUST_PROXY=1`, `HAVEN_TRUST_PROXY_HOPS=2` | `HAVEN_IDP_TRUST_PROXY=1`, `HAVEN_IDP_TRUST_PROXY_HOPS=2` |
+
+Notes:
+
+- Hops default to `1`. That is right for one proxy; with two, every client appears to come from the CDN and shares one throttling bucket. A too-large value is safe (the connection address is used when the header is shorter), a too-small one is not.
+- The console accepts `1`, `true`, `yes` or `on` for the trust switch; the identity server accepts only `1`.
+- The Helm chart and the controller turn `HAVEN_IDP_TRUST_PROXY=1` on for the identity server; the hop count is yours to set.
+- Both services log a `WARN` at start-up when trust is on and hops is unset (stating the default of 1), when hops is set but trust is off (ignored), when hops is not a positive integer, or when only the other service's variable is present in the environment. Setting hops to `1` explicitly silences the first warning. A longer `X-Forwarded-For` chain cannot be used to detect a wrong value, because everything left of your proxies is client-supplied.
+
 ### Change passwords (UI)
 
 | Target | Where |

@@ -18,7 +18,7 @@
 //	HAVEN_IDP_DEV=1              allow the in-memory store (data lost on restart)
 //	HAVEN_IDP_CSRF_KEY           shared secret for login-form CSRF (random if unset; set it for replicas)
 //	HAVEN_IDP_TRUST_PROXY=1      take client IP from X-Forwarded-For
-//	HAVEN_IDP_TRUST_PROXY_HOPS=1 proxies appending to X-Forwarded-For (client is that many from the right)
+//	HAVEN_IDP_TRUST_PROXY_HOPS=1 proxies appending to X-Forwarded-For (client is that many from the right); warned at start when unset
 //	HAVEN_IDP_TLS_CERT_FILE, HAVEN_IDP_TLS_KEY_FILE  serve HTTPS with this certificate (default: plain HTTP)
 //	HAVEN_IDP_MTLS=direct        ask TLS clients for a certificate (mutual TLS); see docs/client-authentication.md
 //	HAVEN_IDP_MTLS_PROXY_HEADER  header in which a TLS-terminating proxy forwards the client certificate; the
