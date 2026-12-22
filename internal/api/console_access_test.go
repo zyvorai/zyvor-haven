@@ -41,9 +41,17 @@ func TestConsoleAccess(t *testing.T) {
 	t.Setenv("HAVEN_OIDC_ADMIN_GROUPS", "haven-admins, ops")
 	t.Setenv("HAVEN_OIDC_ADMIN_ROLES", "console-admin")
 	t.Setenv("HAVEN_CONSOLE_ALLOW_ANY_USER", "true")
+	// The dev opt-in only counts against a loopback identity server (anyUserHonored).
+	t.Setenv("HAVEN_OIDC_ISSUER", "http://127.0.0.1:8081/realms/demo")
 	got := get()
 	if got["adminGroups"] != float64(2) || got["adminRoles"] != float64(1) || got["allowAnyUser"] != true {
 		t.Fatalf("configured gate: %v", got)
+	}
+
+	// Against a non-loopback issuer the opt-in is requested but not honored, so it is not reported.
+	t.Setenv("HAVEN_OIDC_ISSUER", "https://idp.example.com/realms/demo")
+	if got := get(); got["allowAnyUser"] != false {
+		t.Fatalf("opt-in must not count against a non-loopback issuer: %v", got)
 	}
 
 	rec := do(t, h, http.MethodGet, "/api/v1/console/access", tok, "")
