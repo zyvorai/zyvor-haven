@@ -107,6 +107,23 @@ Published site (after merge to `main`): **https://zyvorai.github.io/zyvor-haven/
 
 ---
 
+## Merge queue / branch protection
+
+CI (`.github/workflows/ci.yml`) runs on pushes to `main`, on pull requests and on `merge_group` events
+(`checks_requested`), so the required checks also run on the merge queue's temporary commit. None of the jobs
+has an `if:` condition or a path filter, so every job runs on every event.
+
+Recommended settings for `main` (a maintainer sets these in the repository settings; they are not
+configured from the repository):
+
+- Require status checks to pass before merging: **Go**, **UI**, **Release consistency**,
+  **Console smoke (Playwright)**.
+- Require branches to be up to date before merging (or use the merge queue), so two pull requests that
+  pass separately cannot break `main` together.
+- Enable the merge queue. It needs the `merge_group` trigger above.
+- Do **not** require **macOS**. It is flaky: on `main` a run was cancelled after 15 minutes with no steps
+  executed, which is a runner-queue problem, not a test failure. Look at it, but do not let it block merges.
+
 ## Pull requests
 
 1. Fork and branch from `main`.
