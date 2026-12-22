@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `haven-idp` audit: the failed password that locks an account is now recorded with detail `account_locked` (it was `invalid_credentials`), so the audit stream shows when a lock starts. The login page response is unchanged on purpose (`200` generic error while locked, `429` from the per-address ceiling), so it cannot be used to find locked accounts. An earlier report of "no lockout after 40 attempts" was a misreading of this: the account locks at 5 failures; 40 is the per-address ceiling. Behaviour is documented in `docs/faq.md`.
+- Proxy settings are harder to get wrong: `haven-idp` and `haven-console` now log a `WARN` at start-up when trust-proxy is on but the hop count is unset (default `1`, meaning one proxy), when hops is set without trust-proxy (ignored), when hops is not a positive integer, when `HAVEN_IDP_TRUST_PROXY=true` is used (only `1` enables it), or when only the other service's variable is present. The hop counts are not derived from each other (the two services can sit behind different chains). `docs/console.md` has one table for both. Behaviour is otherwise unchanged.
 
 ## [0.2.1] - 2026-12-21
 

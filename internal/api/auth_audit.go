@@ -91,3 +91,42 @@ func sanitizeLog(v string) string {
 	}
 	return v
 }
+
+// TrustProxyWarnings checks HAVEN_TRUST_PROXY and HAVEN_TRUST_PROXY_HOPS at
+// start-up. The number of proxies cannot be learned from a request, so a
+// wrong value is only caught by saying what is in effect. getenv is
+// os.Getenv in production. The identity server has its own pair
+// (HAVEN_IDP_TRUST_PROXY, HAVEN_IDP_TRUST_PROXY_HOPS); neither is derived from
+// the other because the two can sit behind different chains.
+func TrustProxyWarnings(getenv func(string) string) []string {
+	var w []string
+	trustRaw := strings.TrimSpace(getenv("HAVEN_TRUST_PROXY"))
+	hopsRaw := strings.TrimSpace(getenv("HAVEN_TRUST_PROXY_HOPS"))
+	trust := false
+	switch strings.ToLower(trustRaw) {
+	case "1", "true", "yes", "on":
+		trust = true
+	}
+	badHops := false
+	if hopsRaw != "" {
+		if n, err := strconv.Atoi(hopsRaw); err != nil || n < 1 {
+			badHops = true
+			w = append(w, "HAVEN_TRUST_PROXY_HOPS="+hopsRaw+" is not a positive integer; using 1")
+		}
+	}
+	switch {
+	case trust && hopsRaw == "":
+		w = append(w, "HAVEN_TRUST_PROXY is on and HAVEN_TRUST_PROXY_HOPS is unset: assuming exactly 1 proxy appends to X-Forwarded-For, so the client is the last entry. "+
+			"Behind a CDN plus an ingress set HAVEN_TRUST_PROXY_HOPS=2 (and HAVEN_IDP_TRUST_PROXY_HOPS=2 on the identity server), or every client shares the CDN's address for login throttling. "+
+			"Set it to 1 explicitly to silence this")
+	case !trust && hopsRaw != "" && !badHops:
+		w = append(w, "HAVEN_TRUST_PROXY_HOPS is set but HAVEN_TRUST_PROXY is not on: the hop count is ignored and X-Forwarded-For is not trusted")
+	}
+	if getenv("HAVEN_IDP_TRUST_PROXY_HOPS") != "" && hopsRaw == "" {
+		w = append(w, "HAVEN_IDP_TRUST_PROXY_HOPS (the identity server's setting) is set in this process but the console reads HAVEN_TRUST_PROXY_HOPS: set that one too")
+	}
+	if getenv("HAVEN_IDP_TRUST_PROXY") != "" && trustRaw == "" {
+		w = append(w, "HAVEN_IDP_TRUST_PROXY (the identity server's setting) is set in this process but the console reads HAVEN_TRUST_PROXY: set that one too")
+	}
+	return w
+}
