@@ -138,7 +138,7 @@ func probeCert(rawURL string, timeout time.Duration, now time.Time) Card {
 		card.Value, card.Meta = "unreachable", "TLS handshake failed"
 		return card
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	certs := conn.(*tls.Conn).ConnectionState().PeerCertificates
 	if len(certs) == 0 {
 		card.Value, card.Meta = "unknown", "server presented no certificate"
