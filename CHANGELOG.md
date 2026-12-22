@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Sign-in activity on the Access Review page: the newest sign-in outcomes of the selected realm (time, user, outcome, source), failures highlighted. Backed by a read-only `GET /api/v1/console/signins?realm=&limit=` console route and a new read-only `GET /admin/v1/realms/{realm}/login-events` identity-server admin route (same auth as its siblings). It returns what the audit already stores (no passwords or tokens).
 - A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.
 
 ### Fixed
