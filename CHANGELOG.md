@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Optional console session persistence: set `HAVEN_CONSOLE_SESSION_FILE` and `HAVEN_CONSOLE_SESSION_KEY` and sessions survive a restart (AES-256-GCM file, mode 0600, atomic write, tokens stored only as hashes, expired or unreadable data dropped). Default stays in-memory.
+
 ### Changed
 
 - The sign-in screens say where the password comes from. The console form explains that "Sign in with Haven" uses an identity-server account and that the local account is set by `HAVEN_CONSOLE_USER` and `HAVEN_CONSOLE_PASSWORD`. The `haven-idp dev` sign-in page says which user to use and that the password is printed in the terminal where the dev server was started (new `oidc.Config.LoginNote`; empty on production servers).

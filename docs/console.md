@@ -118,6 +118,17 @@ Notes:
 - The Helm chart and the controller turn `HAVEN_IDP_TRUST_PROXY=1` on for the identity server; the hop count is yours to set.
 - Both services log a `WARN` at start-up when trust is on and hops is unset (stating the default of 1), when hops is set but trust is off (ignored), when hops is not a positive integer, or when only the other service's variable is present in the environment. Setting hops to `1` explicitly silences the first warning. A longer `X-Forwarded-For` chain cannot be used to detect a wrong value, because everything left of your proxies is client-supplied.
 
+### Keeping sessions across restarts
+
+By default console sessions live in memory (12 hours), so restarting `haven-console` signs everyone out. To keep them:
+
+| Variable | Meaning |
+|---|---|
+| `HAVEN_CONSOLE_SESSION_FILE` | Path of the session file. Unset (the default) keeps sessions in memory only. |
+| `HAVEN_CONSOLE_SESSION_KEY` | Secret the file is encrypted with (AES-256-GCM, key derived from it). Required: with the file set and no key the console logs a `WARN` and stays in memory. Use a long random value; it is separate from the console password so changing the password does not sign people out. |
+
+The file is written with mode `0600` by temp file and rename, on every sign-in, sign-out and SSO token update. Sessions are indexed by a hash of their token, so bearer tokens are never on disk, and the SSO ID token kept for sign-out is only inside the encrypted file. Expired sessions are dropped on load. A file that is missing, unreadable, tampered with or encrypted with another key is ignored: the console starts with no sessions and logs a `WARN` naming the file and the reason, never its content. Changing the key therefore signs everyone out. The directory must be writable and persistent (a mounted volume, not a container's scratch space), and a single console process should own the file.
+
 ### Change passwords (UI)
 
 | Target | Where |
