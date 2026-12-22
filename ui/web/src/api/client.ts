@@ -308,6 +308,15 @@ export interface AccessSettings {
   adminRoles: string[];
 }
 
+export interface SigninEvent {
+  time: number;
+  user?: string;
+  outcome: 'success' | 'failure';
+  reason?: string;
+  clientId?: string;
+  source?: string;
+}
+
 export interface AccessReviewItem {
   username: string;
   enabled: boolean;
@@ -484,6 +493,8 @@ export const api = {
     request<IdentityProvider>('/federation/connections', { method: 'POST', body: JSON.stringify(body) }),
   deleteFederationConnection: (realm: string, alias: string) =>
     request<void>(`/federation/connections/${encodeURIComponent(realm)}/${encodeURIComponent(alias)}`, { method: 'DELETE' }),
+  consoleSignins: (realm: string, limit = 25) =>
+    request<{ realm: string; events: SigninEvent[] }>(`/console/signins?realm=${encodeURIComponent(realm)}&limit=${limit}`),
   consoleAccess: () =>
     request<{ adminGroups: number; adminRoles: number; allowAnyUser: boolean; ssoEnabled: boolean; gate?: GateState }>('/console/access'),
   accessSettings: () => request<AccessSettings>('/console/access/settings'),

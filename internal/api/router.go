@@ -33,6 +33,8 @@ func NewRouter(be idp.Backend, pr *plane.Reader, sessions *auth.Store) http.Hand
 	mux.HandleFunc("GET /api/v1/console/access", requireAuth(s, s.ConsoleAccess))
 	mux.HandleFunc("GET /api/v1/console/access/settings", requireAuth(s, s.ConsoleAccessSettings))
 	mux.HandleFunc("PUT /api/v1/console/access/settings", requireAuth(s, s.UpdateConsoleAccessSettings))
+
+	mux.HandleFunc("GET /api/v1/console/signins", requireAuth(s, s.ConsoleSignins))
 	mux.HandleFunc("GET /api/v1/identity-server/status", requireAuth(s, s.IdentityServerStatus))
 	mux.HandleFunc("GET /api/v1/identity-server/config", requireAuth(s, s.IdentityServerConfig))
 	mux.HandleFunc("POST /api/v1/identity-server/connect", requireAuth(s, s.ConnectIdentityServer))

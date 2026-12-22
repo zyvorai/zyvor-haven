@@ -7,6 +7,7 @@ import { ConsolePageHeader } from '../components/ConsolePageHeader';
 import { EmptyState } from '../components/graphics/Art';
 import { Donut, StackBar } from '../components/graphics/Charts';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { SigninActivity } from '../components/SigninActivity';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { useToast } from '../context/ToastContext';
 import { errorMessage } from '../lib/format';
@@ -62,6 +63,8 @@ export function AccessReviewPage() {
               <button className="btn btn-primary" disabled={!realm || !!busy} onClick={() => void start()}>{busy === 'start' ? 'Starting…' : 'Start campaign'}</button>
             </div></div>
         </section>
+
+        {realm && <SigninActivity realm={realm} />}
 
         {loadErr && <ErrorNotice message={loadErr} onRetry={loadRealms} />}
         {message && <div className="ops-message" role="alert">{message}</div>}
