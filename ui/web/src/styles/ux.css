@@ -187,3 +187,52 @@ th[aria-sort='descending'] .th-sort-ind { opacity: 1; color: var(--zy-500); }
   user-select: all;
 }
 .ops-fingerprint { grid-template-columns: auto 1fr auto; align-items: center; }
+
+/* First-run checklist on the Command Deck */
+.firstrun {
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+.firstrun-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.firstrun-title {
+  margin: 0;
+  font-size: 16px;
+  color: var(--zy-ink);
+}
+.firstrun-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--zy-muted);
+}
+.firstrun-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.firstrun-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+}
+.firstrun-state {
+  min-width: 64px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--zy-muted);
+}
+.firstrun-row.is-done .firstrun-state { color: var(--zy-ok); }
+.firstrun-row.is-todo .firstrun-state { color: var(--zy-warn); }
+.firstrun-name { color: var(--zy-ink); font-weight: 500; }
+.firstrun-why { display: block; color: var(--zy-muted); font-size: 13px; font-weight: 400; }
