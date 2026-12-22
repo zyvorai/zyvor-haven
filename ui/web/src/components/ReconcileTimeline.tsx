@@ -53,13 +53,14 @@ export function ReconcileTimeline({ conditions, phase }: Props) {
         {defaultSteps.map((step, i) => {
           const c = map.get(step.type);
           const ok = c?.status === 'True';
-          const pending = !c;
+          const unknown = c?.status === 'Unknown';
+          const pending = !c || unknown;
           return (
             <div key={step.id} style={{ display: 'contents' }}>
               <div className={`timeline-step ${pending ? 'timeline-step--pending' : ''}`}>
                 <div className={`timeline-step-icon ${ok ? 'ok' : pending ? 'pending' : 'warn'}`}>
                   <StepGlyph kind={ok ? 'ok' : pending ? 'pending' : 'warn'} />
-                  <span className="sr-only">{ok ? 'Ready' : pending ? 'Pending' : 'Needs attention'}</span>
+                  <span className="sr-only">{ok ? 'Ready' : unknown ? 'Not checked' : pending ? 'Pending' : 'Needs attention'}</span>
                 </div>
                 <div className="timeline-step-label">
                   <strong>{step.label}</strong>

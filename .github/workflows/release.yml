@@ -147,6 +147,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: ${{ needs.prepare.outputs.publish == 'true' }}
           tags: ${{ steps.tags.outputs.list }}
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.version }}
           labels: |
             org.opencontainers.image.title=${{ matrix.name }}
             org.opencontainers.image.description=${{ matrix.description }}

@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
 import { StatusCard } from '../components/StatusCard';
 import { ReconcileTimeline } from '../components/ReconcileTimeline';
+import { versionLabel } from '../lib/version';
 import { api, type IdentityServerStatus, type PlaneStatus } from '../api/client';
 import {
   type NavIconId,
@@ -101,6 +102,7 @@ export function CommandDeck() {
           value: plane.postgres.value,
           meta: plane.postgres.meta,
           ok: plane.postgres.ok,
+          unchecked: plane.postgres.unchecked,
           variant: plane.postgres.live ? ('live' as const) : ('mock' as const),
         },
         {
@@ -115,6 +117,7 @@ export function CommandDeck() {
           value: plane.certificate.value,
           meta: plane.certificate.meta,
           ok: plane.certificate.ok,
+          unchecked: plane.certificate.unchecked,
           variant: plane.certificate.live ? ('live' as const) : ('mock' as const),
         },
       ]
@@ -122,8 +125,11 @@ export function CommandDeck() {
 
   const cards = [serverCard, ...liveCards];
   const checked = server || serverErr ? cards : [];
-  const healthy = checked.filter((c) => c.ok).length;
-  const ringTone: Tone = checked.length === 0 ? 'muted' : healthy === checked.length ? 'ok' : healthy >= checked.length - 1 ? 'warn' : 'err';
+  // A check Haven cannot observe (external database, plain-HTTP dev server) is shown as
+  // "Not checked" and is left out of the count, so the ring never claims more than was tested.
+  const counted = checked.filter((c) => !('unchecked' in c && c.unchecked));
+  const healthy = counted.filter((c) => c.ok).length;
+  const ringTone: Tone = counted.length === 0 ? 'muted' : healthy === counted.length ? 'ok' : healthy >= counted.length - 1 ? 'warn' : 'err';
   const history = useHealthHistory(checked, tick);
   const phaseLabel = plane?.phase ?? plane?.phaseCard?.value ?? (server ? (server.connected ? 'Connected' : 'Offline') : '…');
 
@@ -145,24 +151,27 @@ export function CommandDeck() {
                 value={healthy}
                 max={Math.max(checked.length, 1)}
                 tone={ringTone}
-                pulse={checked.length > 0 && healthy === checked.length}
+                pulse={counted.length > 0 && healthy === counted.length}
                 center={phaseLabel}
-                caption={checked.length ? `${healthy} of ${checked.length} healthy` : 'checking'}
+                caption={counted.length ? `${healthy} of ${counted.length} healthy` : 'checking'}
                 label={
                   checked.length
-                    ? `Plane health: ${healthy} of ${checked.length} checks healthy, phase ${phaseLabel}`
+                    ? `Plane health: ${healthy} of ${counted.length} checks healthy, phase ${phaseLabel}`
                     : 'Plane health: checking'
                 }
               />
               <ul className="deck-checks" aria-label="Health checks">
                 {checked.length === 0 && <li className="deck-check deck-check--idle">Waiting for status…</li>}
-                {checked.map((c) => (
-                  <li key={c.label} className={`deck-check ${c.ok ? 'is-ok' : 'is-warn'}`}>
-                    <span className="deck-check-dot" aria-hidden />
-                    <span className="deck-check-name">{c.label}</span>
-                    <span className="deck-check-val">{c.ok ? 'Healthy' : 'Attention'}</span>
-                  </li>
-                ))}
+                {checked.map((c) => {
+                  const unchecked = 'unchecked' in c && !!c.unchecked;
+                  return (
+                    <li key={c.label} className={`deck-check ${unchecked ? 'is-idle' : c.ok ? 'is-ok' : 'is-warn'}`}>
+                      <span className="deck-check-dot" aria-hidden />
+                      <span className="deck-check-name">{c.label}</span>
+                      <span className="deck-check-val">{unchecked ? 'Not checked' : c.ok ? 'Healthy' : 'Attention'}</span>
+                    </li>
+                  );
+                })}
               </ul>
               {history.healthy.length > 1 && (
                 <div className="deck-trend">
@@ -187,7 +196,7 @@ export function CommandDeck() {
                 </div>
                 <code className="identity-url-chip">{server.identityServerUrl}</code>
                 <div className="identity-meta">
-                  {server.realmCount} realm{server.realmCount === 1 ? '' : 's'} · v{server.version}
+                  {server.realmCount} realm{server.realmCount === 1 ? '' : 's'} · {versionLabel(server.version)}
                   {plane?.phase ? ` · plane ${plane.phase}` : ''}
                 </div>
               </div>

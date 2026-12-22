@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { versionLabel } from '../lib/version';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
@@ -90,7 +91,7 @@ export function AtlasPage() {
                 <div className="atlas-node-title">Identity server</div>
                 <div className="atlas-node-meta">
                   {server?.connected
-                    ? `v${server.version} · ${server.realmCount} realms`
+                    ? `${versionLabel(server.version)} · ${server.realmCount} realms`
                     : 'Offline — connect in Settings'}
                 </div>
               </div>

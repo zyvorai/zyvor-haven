@@ -151,7 +151,14 @@ func helpRequested(args []string) bool {
 	return false
 }
 
+// buildVersion is set at link time (-ldflags "-X main.buildVersion=0.2.1"); release images are
+// built without VCS build info, so without it they would report "dev".
+var buildVersion string
+
 func version() string {
+	if buildVersion != "" {
+		return buildVersion
+	}
 	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
 		return bi.Main.Version
 	}

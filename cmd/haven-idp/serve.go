@@ -405,6 +405,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg Config) error {
 		adminCfg = admin.Config{
 			Store: st, Signer: signer, Hasher: hasher, BaseURL: cfg.BaseURL,
 			AdminRealm: adminRealm, Logger: log, Actions: act, SecretBox: box, Sessions: sess,
+			Version:               strings.TrimPrefix(version(), "v"),
 			Guard:                 guardConfigFromEnv(),
 			AllowPrivateUpstreams: cfg.FederationAllowPrivate,
 		}

@@ -155,6 +155,8 @@ export interface PlaneCard {
   ok: boolean;
   live: boolean;
   configured?: boolean;
+  /** State Haven cannot observe (external database, plain-HTTP dev server). */
+  unchecked?: boolean;
 }
 
 export interface PlaneCondition {

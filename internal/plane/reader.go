@@ -28,6 +28,10 @@ type Card struct {
 	OK     bool   `json:"ok"`
 	Live   bool   `json:"live"`
 	Config bool   `json:"configured,omitempty"`
+	// Unchecked marks a card whose state Haven cannot observe (an external database, a
+	// plain-HTTP dev server). It is neither healthy nor a fault, so the console shows it as
+	// "Not checked" and leaves it out of the healthy count.
+	Unchecked bool `json:"unchecked,omitempty"`
 }
 
 type ConditionView struct {
@@ -178,16 +182,17 @@ func (r *Reader) Status(ctx context.Context, hint *IdentityServerHint) StatusRes
 				Live:  true,
 			}
 			out.Postgres = Card{
-				Label: "Postgres primary",
-				Value: "external",
-				Meta:  "Managed with the identity server host · operators not installed",
-				OK:    true,
-				Live:  true,
+				Label:     "Postgres primary",
+				Value:     "external",
+				Meta:      "Managed with the identity server host · operators not installed",
+				OK:        true,
+				Live:      true,
+				Unchecked: true,
 			}
 			out.Conditions = []ConditionView{
 				{Type: "IdentityProviderReady", Status: "True", Reason: "AdminAPI", Message: hint.URL},
-				{Type: "DatabaseReady", Status: "True", Reason: "ExternalDatabase", Message: "DB owned by the identity server host"},
-				{Type: "CertificateReady", Status: "True", Reason: "HTTPMode", Message: "TLS not configured (dev)"},
+				{Type: "DatabaseReady", Status: "Unknown", Reason: "ExternalDatabase", Message: "DB owned by the identity server host"},
+				{Type: "CertificateReady", Status: "Unknown", Reason: "HTTPMode", Message: "TLS not configured (dev)"},
 				{Type: "BackupConfigured", Status: "False", Reason: "NotConfigured", Message: "no backups yet"},
 				{Type: "OperatorsInstalled", Status: "False", Reason: "OperatorsMissing", Message: "CNPG CRDs not present"},
 			}
@@ -210,17 +215,20 @@ func externalFromIdentityServer(out StatusResponse, hint IdentityServerHint) Sta
 		Live:  true,
 	}
 	out.Postgres = Card{
-		Label: "Postgres primary",
-		Value: "external",
-		Meta:  "Managed with the identity server host",
-		OK:    true,
-		Live:  true,
+		Label:     "Postgres primary",
+		Value:     "external",
+		Meta:      "Managed with the identity server host",
+		OK:        true,
+		Live:      true,
+		Unchecked: true,
 	}
 	out.Backup = Card{Label: "Last Backup", Value: "none", Meta: "Backups not configured", OK: false, Live: true}
-	out.Cert = Card{Label: "Certificate", Value: "HTTP", Meta: "TLS not configured (dev)", OK: true, Live: true, Config: false}
+	out.Cert = Card{Label: "Certificate", Value: "HTTP", Meta: "TLS not configured (dev)", OK: true, Live: true, Config: false, Unchecked: true}
 	out.Conditions = []ConditionView{
 		{Type: "IdentityProviderReady", Status: "True", Reason: "AdminAPI", Message: hint.URL},
-		{Type: "DatabaseReady", Status: "True", Reason: "ExternalDatabase", Message: "DB owned by the identity server host"},
+		{Type: "DatabaseReady", Status: "Unknown", Reason: "ExternalDatabase", Message: "DB owned by the identity server host"},
+		{Type: "CertificateReady", Status: "Unknown", Reason: "HTTPMode", Message: "TLS not configured (dev)"},
+		{Type: "BackupConfigured", Status: "False", Reason: "NotConfigured", Message: "no backups yet"},
 		{Type: "OperatorsInstalled", Status: "False", Reason: "OperatorsMissing", Message: "CNPG CRDs not present"},
 	}
 	return out
@@ -259,7 +267,7 @@ func (r *Reader) fallbackCNPG(ctx context.Context, out StatusResponse) StatusRes
 			Live:  true,
 		}
 		out.Backup = Card{Label: "Last Backup", Value: "none", Meta: "No controller status", OK: false, Live: false}
-		out.Cert = Card{Label: "Certificate", Value: "HTTP", Meta: "TLS not configured (dev)", OK: true, Live: false}
+		out.Cert = Card{Label: "Certificate", Value: "HTTP", Meta: "TLS not configured (dev)", OK: true, Live: false, Unchecked: true}
 		return out
 	}
 	out.PhaseCard = offlineCard("Phase", "Unknown", out.Message)
