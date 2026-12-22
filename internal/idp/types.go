@@ -166,6 +166,20 @@ type AdminEvent struct {
 	Error          string `json:"error,omitempty"`
 }
 
+// LoginEvent is one sign-in outcome from the identity server's audit trail:
+// type LOGIN (success) or LOGIN_ERROR (failure). Detail is the audited reason
+// (invalid_credentials, account_locked, user_temporarily_disabled,
+// rate_limited, ...), never a credential. User is the username when the account
+// still exists, empty for an unknown account.
+type LoginEvent struct {
+	Time     int64  `json:"time"`
+	Type     string `json:"type"`
+	User     string `json:"user,omitempty"`
+	ClientID string `json:"clientId,omitempty"`
+	IP       string `json:"ip,omitempty"`
+	Detail   string `json:"detail,omitempty"`
+}
+
 type Key struct {
 	ProviderID       string `json:"providerId,omitempty"`
 	ProviderPriority int    `json:"providerPriority,omitempty"`
