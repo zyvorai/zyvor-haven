@@ -91,6 +91,7 @@ nav:
           - Kairon: integrations/kairon.md
           - Veyron: integrations/veyron.md
           - FluxVM Studio: integrations/fluxvm.md
+          - Haven as SSO for Zyvor products: sso-for-zyvor-products.md
       - Claim mapping (role claim for a product): claim-mapping.md
       - Ingress registration: ingress-registration.md
       - Email and password reset: email-and-password-reset.md
@@ -124,6 +125,7 @@ nav:
       - Time Machine undo (native): time-machine-undo.md
       - Add an app (wizard and Test login): add-an-app.md
       - Backups: backups.md
+      - Proof levels (what is tested): proof-levels.md
       - haven CLI (device login, kubectl): haven-cli.md
       - Kubernetes login (API server trusts haven-idp): kubernetes-login.md
       - macOS (launchd service, Keychain, packaging): macos.md

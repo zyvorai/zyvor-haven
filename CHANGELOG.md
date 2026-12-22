@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/proof-levels.md` (what each feature claim is backed by: CI, unit tests, a manual run, or nothing) and `docs/sso-for-zyvor-products.md` (using Haven as the OIDC SSO for Veyron, Kairon and FluxVM, with the settings each product actually reads and where it has no OIDC login).
 - A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.
 
 ### Fixed
