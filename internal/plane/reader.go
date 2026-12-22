@@ -67,6 +67,10 @@ type Reader struct {
 	client client.Client
 	name   string
 	ns     string
+
+	// dbAddr is the external database address (HAVEN_CONSOLE_DB_ADDR); empty means unknown.
+	dbAddr string
+	probes probeSet
 }
 
 func NewReaderFromEnv() (*Reader, error) {
@@ -79,9 +83,10 @@ func NewReaderFromEnv() (*Reader, error) {
 		ns = "identity"
 	}
 
+	dbAddr := os.Getenv("HAVEN_CONSOLE_DB_ADDR")
 	cfg, err := rest.InClusterConfig()
 	if err != nil {
-		return &Reader{name: name, ns: ns}, nil
+		return &Reader{name: name, ns: ns, dbAddr: dbAddr}, nil
 	}
 
 	scheme := runtime.NewScheme()
@@ -93,7 +98,7 @@ func NewReaderFromEnv() (*Reader, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Reader{client: c, name: name, ns: ns}, nil
+	return &Reader{client: c, name: name, ns: ns, dbAddr: dbAddr}, nil
 }
 
 func (r *Reader) Status(ctx context.Context, hint *IdentityServerHint) StatusResponse {
@@ -104,7 +109,9 @@ func (r *Reader) Status(ctx context.Context, hint *IdentityServerHint) StatusRes
 	}
 	if r.client == nil {
 		if hint != nil && hint.Connected {
-			return externalFromIdentityServer(out, *hint)
+			out = externalFromIdentityServer(out, *hint)
+			r.applyProbes(&out, hint)
+			return out
 		}
 		out.Message = "not running in cluster"
 		out.PhaseCard = offlineCard("Phase", "—", out.Message)
@@ -118,7 +125,9 @@ func (r *Reader) Status(ctx context.Context, hint *IdentityServerHint) StatusRes
 	err := r.client.Get(ctx, client.ObjectKey{Name: r.name, Namespace: r.ns}, &plane)
 	if err != nil {
 		if hint != nil && hint.Connected {
-			return externalFromIdentityServer(out, *hint)
+			out = externalFromIdentityServer(out, *hint)
+			r.applyProbes(&out, hint)
+			return out
 		}
 		out.Message = "IdentityPlane not found — deploy haven-controller and apply identityplane sample"
 		return r.fallbackCNPG(ctx, out)
@@ -196,6 +205,7 @@ func (r *Reader) Status(ctx context.Context, hint *IdentityServerHint) StatusRes
 				{Type: "BackupConfigured", Status: "False", Reason: "NotConfigured", Message: "no backups yet"},
 				{Type: "OperatorsInstalled", Status: "False", Reason: "OperatorsMissing", Message: "CNPG CRDs not present"},
 			}
+			r.applyProbes(&out, hint)
 		} else if out.Phase == "Ready" && out.PhaseCard.Meta == "" {
 			out.PhaseCard.Meta = fmt.Sprintf("Identity server v%s · %d realms", hint.Version, hint.RealmCount)
 		}

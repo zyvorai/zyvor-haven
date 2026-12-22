@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Deck's external Postgres and https certificate cards are now probed: a TCP connect to `HAVEN_CONSOLE_DB_ADDR` and the expiry of the identity server's TLS certificate (warn under 14 days). Probes are timeout-bounded, cached and run off the request path; unconfigured or plain-HTTP cases stay "Not checked".
+
 ### Changed
 
 - The sign-in screens say where the password comes from. The console form explains that "Sign in with Haven" uses an identity-server account and that the local account is set by `HAVEN_CONSOLE_USER` and `HAVEN_CONSOLE_PASSWORD`. The `haven-idp dev` sign-in page says which user to use and that the password is printed in the terminal where the dev server was started (new `oidc.Config.LoginNote`; empty on production servers).
