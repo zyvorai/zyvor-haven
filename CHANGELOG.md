@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+
+- Optional console session persistence: set `HAVEN_CONSOLE_SESSION_FILE` and `HAVEN_CONSOLE_SESSION_KEY` and sessions survive a restart (AES-256-GCM file, mode 0600, atomic write, tokens stored only as hashes, expired or unreadable data dropped). Default stays in-memory.
+
+- The Deck's external Postgres and https certificate cards are now probed: a TCP connect to `HAVEN_CONSOLE_DB_ADDR` and the expiry of the identity server's TLS certificate (warn under 14 days). Probes are timeout-bounded, cached and run off the request path; unconfigured or plain-HTTP cases stay "Not checked".
+
+
 ### Changed
 
 - The sign-in screens say where the password comes from. The console form explains that "Sign in with Haven" uses an identity-server account and that the local account is set by `HAVEN_CONSOLE_USER` and `HAVEN_CONSOLE_PASSWORD`. The `haven-idp dev` sign-in page says which user to use and that the password is printed in the terminal where the dev server was started (new `oidc.Config.LoginNote`; empty on production servers).
@@ -15,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A test (`FirstRunChecklist.links.test.ts`) that fails when a documentation link in the first-run checklist points at a docs page or heading that does not exist. Both current links (`console/#who-may-sign-in`, `backups/`) were checked and resolve.
+
+- Sign-in activity on the Access Review page: the newest sign-in outcomes of the selected realm (time, user, outcome, source), failures highlighted. Backed by a read-only `GET /api/v1/console/signins?realm=&limit=` console route and a new read-only `GET /admin/v1/realms/{realm}/login-events` identity-server admin route (same auth as its siblings). It returns what the audit already stores (no passwords or tokens).
 - A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.
 
 ### Fixed
