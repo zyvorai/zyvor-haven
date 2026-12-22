@@ -55,7 +55,7 @@ func readAccessFile() (accessSettings, error) {
 	if path == "" {
 		return accessSettings{}, nil
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(path) // #nosec G304 -- operator-chosen HAVEN_CONSOLE_ACCESS_FILE
 	if errors.Is(err, fs.ErrNotExist) {
 		return accessSettings{}, nil
 	}
