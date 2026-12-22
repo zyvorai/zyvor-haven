@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
+import { versionLabel } from '../lib/version';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
@@ -179,7 +180,7 @@ export function SettingsPage() {
 
             {status?.connected && (
               <div className="settings-online-hint" role="status">
-                Connected to {status.identityServerUrl} · v{status.version} · {status.realmCount} realms
+                Connected to {status.identityServerUrl} · {versionLabel(status.version)} · {status.realmCount} realms
               </div>
             )}
 

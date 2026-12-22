@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `haven-idp` audit: the failed password that locks an account is now recorded with detail `account_locked` (it was `invalid_credentials`), so the audit stream shows when a lock starts. The login page response is unchanged on purpose (`200` generic error while locked, `429` from the per-address ceiling), so it cannot be used to find locked accounts. An earlier report of "no lockout after 40 attempts" was a misreading of this: the account locks at 5 failures; 40 is the per-address ceiling. Behaviour is documented in `docs/faq.md`.
 
+### Fixed
+
+- The Command Deck health card no longer overlaps. After a few polls the "Healthy checks since you opened the Deck" trend appeared as a third column beside the ring and squeezed the check names to one letter, with the caption drawn over the list. The trend now has its own row under the ring and the list.
+- The Command Deck no longer shows the identity server as "vhaven-idp". The admin API reported the placeholder name `haven-idp` as its version and the console put a `v` in front. `haven-idp` now reports its real version (release images are built with `-X main.buildVersion`, so they no longer say `dev`), and the console shows `v0.2.1`, or a build label such as `dev` as it is.
+- The health ring no longer counts what Haven cannot observe. With an external database or a plain-HTTP dev server, "Postgres primary" and "Certificate" show **Not checked** and are left out of the "n of m healthy" count instead of showing a green **Healthy**.
+- The Reconcile Timeline agrees with the health ring. For an external plane it now lists Certificates and Backups from the same data (Certificates "Not checked", Backups "Needs attention") instead of "Pending".
+
 ## [0.2.1] - 2026-12-21
 
 A security and upgrade-notes release on top of 0.2.0. No database migration, no API change.

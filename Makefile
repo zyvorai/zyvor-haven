@@ -110,7 +110,7 @@ image-mcp:
 images: image-console image-controller image-idp image-mcp
 
 idp-build:
-	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/haven-idp ./cmd/haven-idp
+	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.buildVersion=$(VERSION)" -o bin/haven-idp ./cmd/haven-idp
 
 build-haven:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o bin/haven ./cmd/haven
