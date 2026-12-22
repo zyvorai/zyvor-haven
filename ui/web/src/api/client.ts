@@ -296,6 +296,18 @@ export interface RestoreResult {
   warnings?: string[];
 }
 
+export type GateState = 'closed' | 'allow-any-user' | 'role-based';
+
+export interface AccessSettings {
+  gate: GateState;
+  configurable: boolean;
+  reason?: string;
+  envGroups: string[];
+  envRoles: string[];
+  adminGroups: string[];
+  adminRoles: string[];
+}
+
 export interface AccessReviewItem {
   username: string;
   enabled: boolean;
@@ -473,7 +485,10 @@ export const api = {
   deleteFederationConnection: (realm: string, alias: string) =>
     request<void>(`/federation/connections/${encodeURIComponent(realm)}/${encodeURIComponent(alias)}`, { method: 'DELETE' }),
   consoleAccess: () =>
-    request<{ adminGroups: number; adminRoles: number; allowAnyUser: boolean; ssoEnabled: boolean }>('/console/access'),
+    request<{ adminGroups: number; adminRoles: number; allowAnyUser: boolean; ssoEnabled: boolean; gate?: GateState }>('/console/access'),
+  accessSettings: () => request<AccessSettings>('/console/access/settings'),
+  saveAccessSettings: (body: { adminGroups: string[]; adminRoles: string[] }) =>
+    request<AccessSettings>('/console/access/settings', { method: 'PUT', body: JSON.stringify(body) }),
   identityServerConfig: () =>
     request<{ identityServerUrl: string; adminUser: string }>('/identity-server/config'),
   connectIdentityServer: (body: {

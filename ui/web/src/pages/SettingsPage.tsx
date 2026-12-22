@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ConsoleLayout } from '../components/ConsoleLayout';
 import { ConsolePageHeader } from '../components/ConsolePageHeader';
+import { AdminAccessCard } from '../components/AdminAccessCard';
 import { PasswordDialog } from '../components/PasswordDialog';
 import { useTheme, type ThemeMode } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -237,6 +238,8 @@ export function SettingsPage() {
             {err && <p className="settings-err" role="alert">{err}</p>}
             {msg && <p className="settings-ok" role="status">{msg}</p>}
           </section>
+
+          <AdminAccessCard />
 
           <section className="card settings-card">
             <h2>Advanced</h2>
