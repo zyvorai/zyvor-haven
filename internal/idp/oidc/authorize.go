@@ -563,6 +563,11 @@ func (p *Provider) login(w http.ResponseWriter, r *http.Request, ar *authzReq) {
 			}
 			if u.FailedLogins >= lockThreshold {
 				p.cfg.Obs.Lockout(rl.Name)
+				// The visitor still sees the generic page (it must not reveal
+				// which accounts exist or are paused), but the audit trail
+				// records the moment the account was locked.
+				fail(u, "account_locked", "bad_credentials")
+				return
 			}
 		}
 		fail(u, "invalid_credentials", "bad_credentials")

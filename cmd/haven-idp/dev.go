@@ -35,13 +35,30 @@ const (
 // set by dev_playground.go; dev works without it.
 var playgroundHandler func(issuer, clientID string) http.Handler
 
-// devCreds survive restarts so the test user, secrets and CSRF key do not
-// change under the developer's feet. They only protect a loopback-only,
-// in-memory server; the file is still written 0600.
+// devCreds: AdminSecret and CSRFKey survive restarts (the plan/apply --dev
+// commands and the playground read the admin secret from the file). Password
+// is NOT stored: it is chosen per start (devPassword) and only printed in the
+// banner. They protect a loopback-only server; the file is still written 0600.
 type devCreds struct {
-	Password    string `json:"password"`
+	Password    string `json:"-"`
 	AdminSecret string `json:"adminSecret"`
 	CSRFKey     string `json:"csrfKey"`
+}
+
+// devPasswordEnv pins the test user's password (the --password flag wins).
+const devPasswordEnv = "HAVEN_IDP_DEV_PASSWORD"
+
+// devPassword returns the test user's password for this start: the --password
+// flag, else HAVEN_IDP_DEV_PASSWORD, else a fresh random one (24 characters
+// from 18 crypto/rand bytes, so it differs on every start).
+func devPassword(flagVal string, getenv func(string) string) string {
+	if flagVal != "" {
+		return flagVal
+	}
+	if v := getenv(devPasswordEnv); v != "" {
+		return v
+	}
+	return secret(18)
 }
 
 func devCredsPath() (string, error) {
@@ -52,18 +69,28 @@ func devCredsPath() (string, error) {
 	return filepath.Join(dir, "haven-idp", "dev.json"), nil
 }
 
-// loadDevCreds returns the stored credentials, creating them on first use.
-// A corrupt or incomplete file is replaced rather than trusted.
+// loadDevCreds returns the stored secrets, creating them on first use. A
+// corrupt or incomplete file is replaced rather than trusted. A password left
+// in the file by an older version is removed.
 func loadDevCreds(path string, reset bool) (devCreds, error) {
 	var c devCreds
 	if !reset {
 		if b, err := os.ReadFile(path); err == nil { // #nosec G304 -- fixed per-user path
-			if json.Unmarshal(b, &c) == nil && c.Password != "" && c.AdminSecret != "" && c.CSRFKey != "" {
+			var legacy struct {
+				Password string `json:"password"`
+			}
+			if json.Unmarshal(b, &c) == nil && c.AdminSecret != "" && c.CSRFKey != "" {
+				if json.Unmarshal(b, &legacy) == nil && legacy.Password != "" {
+					nb, _ := json.Marshal(c)
+					if err := os.WriteFile(path, nb, 0o600); err != nil {
+						return c, err
+					}
+				}
 				return c, nil
 			}
 		}
 	}
-	c = devCreds{Password: secret(18), AdminSecret: secret(32), CSRFKey: secret(32)}
+	c = devCreds{AdminSecret: secret(32), CSRFKey: secret(32)}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return c, err
 	}
@@ -83,7 +110,8 @@ func cmdDev(args []string, out io.Writer) error {
 	realm := fs.String("realm", "demo", "realm to create")
 	user := fs.String("user", "demo", "test user name")
 	open := fs.Bool("open", false, "open the playground in your browser")
-	reset := fs.Bool("reset-creds", false, "generate a new test password and secrets")
+	reset := fs.Bool("reset-creds", false, "generate a new admin client secret and CSRF key")
+	pw := fs.String("password", "", "pin the test user's password (default: a fresh random one on every start; env "+devPasswordEnv+")")
 	persist := fs.String("persist", "", "keep users, clients and keys in this directory so they survive restarts (dev only; mode 0600/0700)")
 	var redirects multiFlag
 	fs.Var(&redirects, "redirect", "redirect URI for the "+devAppClient+" client (repeatable; default http://localhost:3000/callback)")
@@ -108,6 +136,8 @@ func cmdDev(args []string, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("dev credentials: %w", err)
 	}
+
+	creds.Password = devPassword(*pw, os.Getenv)
 
 	persistDir, secretKey := "", ""
 	if *persist != "" {
@@ -192,7 +222,7 @@ func printDevBanner(w io.Writer, base, issuer, realm, user string, c devCreds, r
 		p("  Playground   %s/dev/   sign in and inspect, verify and refresh tokens\n", base)
 	}
 	p("  Dev mailbox  %s/dev/mail   password-reset and verification emails land here\n", base)
-	p("  Test user    %s / %s\n", user, c.Password)
+	p("  Test user    %s / %s   (new on every start; pin it with --password or %s)\n", user, c.Password, devPasswordEnv)
 	p("  Test client  %s (public, PKCE S256)  redirect: %s\n", devAppClient, strings.Join(redirects, ", "))
 	p("  CLI client   %s (public, device flow)   haven login --issuer %s --client-id %s\n", devCLIClient, issuer, devCLIClient)
 	p("  Admin API    %s/admin/v1   (client haven-admin)\n", base)

@@ -470,6 +470,8 @@ export const api = {
     request<IdentityProvider>('/federation/connections', { method: 'POST', body: JSON.stringify(body) }),
   deleteFederationConnection: (realm: string, alias: string) =>
     request<void>(`/federation/connections/${encodeURIComponent(realm)}/${encodeURIComponent(alias)}`, { method: 'DELETE' }),
+  consoleAccess: () =>
+    request<{ adminGroups: number; adminRoles: number; allowAnyUser: boolean; ssoEnabled: boolean }>('/console/access'),
   identityServerConfig: () =>
     request<{ identityServerUrl: string; adminUser: string }>('/identity-server/config'),
   connectIdentityServer: (body: {

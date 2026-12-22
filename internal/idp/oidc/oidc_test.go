@@ -603,7 +603,7 @@ func TestLoginFailuresAndLockout(t *testing.T) {
 		if ev.Type == "LOGIN_ERROR" {
 			sawErr = true
 		}
-		if strings.Contains(ev.Detail, "wrong") || strings.Contains(ev.Detail, "pw") && ev.Detail != "invalid_credentials" && ev.Detail != "user_not_found" && ev.Detail != "user_temporarily_disabled" {
+		if strings.Contains(ev.Detail, "wrong") || strings.Contains(ev.Detail, "pw") && ev.Detail != "invalid_credentials" && ev.Detail != "user_not_found" && ev.Detail != "user_temporarily_disabled" && ev.Detail != "account_locked" {
 			t.Fatalf("event leaks: %+v", ev)
 		}
 	}

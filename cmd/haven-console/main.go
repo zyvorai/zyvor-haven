@@ -64,8 +64,13 @@ func main() {
 		cancel()
 	}
 
-	if w := api.AdminGateWarning(); w != "" {
+	idpURL, _ := be.Config()
+	if w := api.AdminGateWarning(idpURL); w != "" {
 		log.Print(w)
+	}
+
+	for _, w := range api.TrustProxyWarnings(os.Getenv) {
+		log.Print("WARN: ", w)
 	}
 
 	apiHandler := api.NewRouter(be, pr, auth.NewStoreFromEnv())
