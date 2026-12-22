@@ -130,7 +130,8 @@ export function CommandDeck() {
   const counted = checked.filter((c) => !('unchecked' in c && c.unchecked));
   const healthy = counted.filter((c) => c.ok).length;
   const ringTone: Tone = counted.length === 0 ? 'muted' : healthy === counted.length ? 'ok' : healthy >= counted.length - 1 ? 'warn' : 'err';
-  const history = useHealthHistory(checked, tick);
+  // Only what was actually checked is recorded, so the trend and its caption never count "Not checked" rows as healthy.
+  const history = useHealthHistory(counted, tick);
   const phaseLabel = plane?.phase ?? plane?.phaseCard?.value ?? (server ? (server.connected ? 'Connected' : 'Offline') : '…');
 
   return (
@@ -180,7 +181,7 @@ export function CommandDeck() {
                     values={history.healthy}
                     height={36}
                     tone={ringTone === 'err' ? 'err' : ringTone === 'warn' ? 'warn' : 'ok'}
-                    label={`Healthy checks over the last ${history.healthy.length} polls, now ${healthy} of ${checked.length}`}
+                    label={`Healthy checks over the last ${history.healthy.length} polls, now ${healthy} of ${counted.length}`}
                   />
                 </div>
               )}

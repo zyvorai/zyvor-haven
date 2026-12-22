@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The Deck's trend and its screen-reader label counted "Not checked" rows (external Postgres, plain-HTTP certificate) as healthy ("6 of the last 6 checks healthy"); they now count only what was checked.
 - Federation Hub no longer requests connections for a hard-coded `platform` realm (a 404 in the browser console) before the realm list has loaded.
 
 
