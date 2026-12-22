@@ -249,6 +249,7 @@ Controller and console default to `enabled: false`; the chart installs RBAC by d
 | Doc | When to read |
 |---|---|
 | [zyvorai.github.io/zyvor-haven](https://zyvorai.github.io/zyvor-haven/) | Product docs |
+| [docs/proof-levels.md](docs/proof-levels.md) | Per feature: CI-tested, unit-tested, run live by hand, or documented only |
 | [docs/own-idp-roadmap.md](docs/own-idp-roadmap.md) | Every identity-server feature, how far it is tested, and what is not done |
 | [docs/faq.md](docs/faq.md) | Deciding whether to adopt |
 | [docs/getting-started.md](docs/getting-started.md) | First deploy |
