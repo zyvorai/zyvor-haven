@@ -41,7 +41,7 @@ export function FederationHubPage() {
       const active = filtered.some((r) => r.realm === realm) ? realm : (filtered[0]?.realm ?? realm); setRealm(active); void loadConnections(active);
     }).catch((e) => setLoadErr(errorMessage(e, 'Failed to load federation'))).finally(() => setLoaded(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { void loadConnections(realm); }, [realm, loadConnections]);
+  useEffect(() => { if (realms.length) void loadConnections(realm); }, [realm, realms.length, loadConnections]);
 
   const connectedAliases = useMemo(() => new Set(connections.map((c) => c.alias)), [connections]);
 

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A browser smoke test in CI (`hack/e2e-smoke.sh`, Playwright in `ui/web/e2e`): it starts `haven-idp dev` and the console, signs in with the dev test user, opens every top-level page expecting its heading and no console errors, then signs out. Read-only; run it locally with `hack/e2e-smoke.sh`.
+
+### Fixed
+
+- Federation Hub no longer requests connections for a hard-coded `platform` realm (a 404 in the browser console) before the realm list has loaded.
+
 ## [0.2.1] - 2026-12-21
 
 A security and upgrade-notes release on top of 0.2.0. No database migration, no API change.
