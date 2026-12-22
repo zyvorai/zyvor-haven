@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `docs/proof-levels.md` (what each feature claim is backed by: CI, unit tests, a manual run, or nothing) and `docs/sso-for-zyvor-products.md` (using Haven as the OIDC SSO for Veyron, Kairon and FluxVM, with the settings each product actually reads and where it has no OIDC login).
+- Helm values `console.trustProxy`, `console.trustProxyHops`, `idp.trustProxy` and `idp.trustProxyHops` (env `HAVEN_TRUST_PROXY`, `HAVEN_TRUST_PROXY_HOPS`, `HAVEN_IDP_TRUST_PROXY`, `HAVEN_IDP_TRUST_PROXY_HOPS`) so chart installs can state the proxy hop count and avoid the "hops unset" startup warning. Defaults keep the previous rendering.
+- A test (`FirstRunChecklist.links.test.ts`) that fails when a documentation link in the first-run checklist points at a docs page or heading that does not exist.
 - Console smoke test (Playwright, throwaway `haven-idp dev` only) now also checks the dev login notes, signs out and back in, fails on any console error or 5xx on every nav page, and creates then deletes a realm; CI also runs the UI unit tests (vitest).
 - Optional console session persistence: set `HAVEN_CONSOLE_SESSION_FILE` and `HAVEN_CONSOLE_SESSION_KEY` and sessions survive a restart (AES-256-GCM file, mode 0600, atomic write, tokens stored only as hashes, expired or unreadable data dropped). Default stays in-memory.
 
