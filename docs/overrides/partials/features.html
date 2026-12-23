@@ -1,0 +1,38 @@
+{% macro features(f) %}
+<section class="hv-section">
+  <h2 class="hv-title">{{ f.title }}</h2>
+  {% if f.lead %}<p class="hv-lead">{{ f.lead }}</p>{% endif %}
+  <ul class="hv-grid">
+    {% for i in f['items'] %}
+    <li class="hv-tile{% if i.wide %} hv-tile--wide{% endif %}{% if i.dark %} hv-tile--dark{% endif %}">
+      <p class="hv-tile__kicker">{{ i.kicker }}</p>
+      <h3 class="hv-tile__title">{{ i.title }}</h3>
+      <p class="hv-tile__text">{{ i.text }}</p>
+      <a class="hv-link" href="{{ i.href }}">{{ i.link | default('Learn more') }} <span aria-hidden="true">›</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if f.note %}<p class="hv-note">{{ f.note }} <a href="{{ f.note_href }}">{{ f.note_link }}</a></p>{% endif %}
+</section>
+{% endmacro %}
+
+{% macro steps(s) %}
+<section class="hv-section">
+  <h2 class="hv-title">{{ s.title }}</h2>
+  <ol class="hv-steps">
+    {% for i in s['items'] %}
+    <li class="hv-step"><span class="hv-step__n">{{ loop.index }}</span><h3 class="hv-tile__title">{{ i.title }}</h3><p class="hv-tile__text">{{ i.text }}</p></li>
+    {% endfor %}
+  </ol>
+</section>
+{% endmacro %}
+
+{% macro cta(c) %}
+<section class="hv-cta">
+  <h2 class="hv-title">{{ c.title }}</h2>
+  <p class="hv-lead">{{ c.lead }}</p>
+  <div class="hero-actions">
+    {% for a in c.actions %}<a class="btn-{{ a.variant | default('primary') }}" href="{{ a.href }}">{{ a.label }}</a>{% endfor %}
+  </div>
+</section>
+{% endmacro %}

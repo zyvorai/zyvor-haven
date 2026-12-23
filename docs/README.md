@@ -1,10 +1,15 @@
 ---
+title: Haven
+hide: [navigation, toc]
 hero:
   eyebrow: IDENTITY PLANE
-  title: Haven
+  title: Identity, on your own cloud.
   lead: >-
-    Your own OpenID Connect identity server with HA PostgreSQL, run as one
-    product on Kubernetes: one intent object, one console, secure defaults.
+    Haven is your own OpenID Connect identity server with HA PostgreSQL, run
+    as one product on Kubernetes. One intent object. One console.
+  actions:
+    - {label: "Get started", href: "getting-started/"}
+    - {label: "View on GitHub", href: "https://github.com/zyvorai/zyvor-haven", variant: secondary}
   swatches:
     - {label: "haven-idp (Go OIDC server)"}
     - {label: "CloudNativePG 1.30.2"}
@@ -12,14 +17,36 @@ hero:
   highlights:
     - {value: "0.2.2", label: "Source version. Features are tested but young", footnote: "1"}
     - {value: "2", label: "Active custom resources: IdentityPlane and OIDCClient", footnote: "2"}
-    - {value: "30", label: "Deterministic security rules Haven Guard checks (HAVEN001–030)", footnote: "3"}
+    - {value: "31", label: "Deterministic security rules Haven Guard checks (HAVEN001–031)", footnote: "3"}
     - {value: "6", label: "cli/haven commands: deploy, status, open, doctor, admin, backup", footnote: "4"}
-  hub_bands:
-    - {icon: "❓", title: "FAQ", description: "Decide whether Haven fits my use case.", href: "faq.md"}
-    - {icon: "🚀", title: "Getting started", description: "Run haven-idp with no cluster, or deploy a plane with Postgres on Kubernetes.", href: "getting-started.md"}
-    - {icon: "📘", title: "Runbook", description: "Install operators, deployment paths, day-2 ops, failure cheatsheet.", href: "runbook.md"}
-    - {icon: "🖥️", title: "Console", description: "Sign in, change passwords, wire OIDC.", href: "console.md"}
-    - {icon: "🧩", title: "Architecture", description: "CRDs, reconcile order, profiles, trust model.", href: "architecture.md"}
+features:
+  title: "Everything sign-in needs."
+  lead: "One identity server for people, apps, command lines and agents."
+  items:
+    - {kicker: "Sign-in", title: "Passkeys and MFA.", text: "Passkeys, TOTP with recovery codes, risk-based step-up, email verification and self-service password reset.", href: "passkeys/", wide: true, dark: true}
+    - {kicker: "Standards", title: "OpenID Connect.", text: "Code with PKCE, refresh rotation with reuse detection, rotating signing keys, device flow and DPoP.", href: "own-idp-roadmap/", link: "See every standard"}
+    - {kicker: "Kubernetes", title: "Declare it once.", text: "One IdentityPlane resource becomes the server, a CloudNativePG database, certificates and ingress.", href: "architecture/"}
+    - {kicker: "Apps", title: "Clients from a manifest.", text: "An OIDCClient resource or an Ingress annotation gives an app its client and Secret.", href: "oidcclient-crd/"}
+    - {kicker: "Haven Guard", title: "Catch risky settings.", text: "31 deterministic rules, drift detection and SARIF output for CI.", href: "security-posture/"}
+    - {kicker: "Agents and CLIs", title: "Built for automation.", text: "Device flow, delegated agent tokens, workload identity and an MCP server that is read-only by default.", href: "agents/", wide: true}
+    - {kicker: "Time Machine", title: "Undo a bad change.", text: "Recovery points per realm, a drift diff and a previewable undo.", href: "time-machine-undo/"}
+    - {kicker: "Federation", title: "Bring your directory.", text: "Upstream OpenID providers, SCIM 2.0 provisioning and a Keycloak import.", href: "federation/"}
+    - {kicker: "Operations", title: "One console.", text: "Realms, users, clients, sign-in activity, access review, Prometheus metrics and an audit stream.", href: "console/", wide: true}
+  note: "Haven is young. Some features are covered by unit tests only, not against third-party products."
+  note_href: "proof-levels/"
+  note_link: "See what backs each one."
+steps:
+  title: "Three steps."
+  items:
+    - {title: "Declare", text: "Write one IdentityPlane: hostname, database, replicas and the first realm."}
+    - {title: "Reconcile", text: "The controller builds PostgreSQL, the identity server, certificates and ingress."}
+    - {title: "Sign in", text: "Point apps at your issuer and run it day to day from the console."}
+cta:
+  title: "Try it without a cluster."
+  lead: "haven-idp dev runs on your machine with a test user and no database."
+  actions:
+    - {label: "Quick start", href: "quick-start/"}
+    - {label: "Read the FAQ", href: "faq/", variant: secondary}
 footnotes:
   - {marker: "1", text: "Published images and charts exist only for versions listed on the GitHub Releases page; otherwise build from source. Per-feature status and the honest not-yet lists are in the identity-server status table.", href: "own-idp-roadmap.md", href_label: "See the status table."}
   - {marker: "2", text: "IdentityPlane and OIDCClient are the two custom resources the controller reconciles; the controller builds the database, identity server, certificates and ingress from one IdentityPlane.", href: "architecture.md", href_label: "See Architecture."}

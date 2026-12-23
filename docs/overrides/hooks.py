@@ -69,6 +69,14 @@ def on_page_markdown(markdown, page, config, files):
         highlights_html=highlights_html,
     )
 
+    # Landing-page sections (features grid, numbered steps, closing call to action).
+    landing = _env.get_template("features.html").module
+    for key in ("features", "steps", "cta"):
+        data = page.meta.get(key)
+        if data:
+            highlights_end = getattr(landing, key)(data)
+            hero_html += f"\n{highlights_end}"
+
     hub_html = ""
     bands = hero_data.get("hub_bands")
     if bands:
