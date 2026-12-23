@@ -52,6 +52,10 @@ Sessions live in memory (~12h). Sign out revokes the token.
 
 At startup the console creates or updates the public `haven-console` client (PKCE S256, no direct access grants) in the bootstrap realm. Its redirect URIs are exact, never wildcards, because `haven-idp` rejects wildcards: `<console URL>/api/v1/auth/oidc/callback` for each public console base, plus `http://localhost:30742`, `http://localhost:8080`, `http://127.0.0.1:30742` and `http://127.0.0.1:8080` with the same path. Wildcard URIs left by older versions are dropped, and web origins are the matching exact origins.
 
+**Set `HAVEN_CONSOLE_PUBLIC_URL`** (chart value `console.publicUrl`) to the address users open the console at. It is registered at start-up and used for every redirect. Signing in never registers an address taken from the request, because `Host` and `X-Forwarded-Host` are chosen by the caller. Without the setting, an address other than the localhost ones above must already be registered: an operator plane seeds its callback through `HAVEN_IDP_CONSOLE_REDIRECTS`, or a signed-in admin reconnects the identity server in Settings.
+
+Earlier versions registered the request's host at sign-in. Check the `haven-console` client's redirect URIs and web origins and remove any you do not recognise: they are not removed automatically.
+
 The console reaches the identity server with `HAVEN_IDP_BACKEND=native`, `HAVEN_IDP_URL`, `HAVEN_IDP_ADMIN_REALM`, `HAVEN_IDP_ADMIN_CLIENT_ID` (default `haven-admin`) and `HAVEN_IDP_ADMIN_CLIENT_SECRET` (or `HAVEN_IDP_ADMIN_CLIENT_SECRET_FILE`). The Helm chart wires these from the plane's `platform-idp` secret ([deploy-native.md](deploy-native.md#2-controller-and-console)).
 
 The `haven-console` client is created with the Haven shield mark as its logo, so Haven's sign-in page shows it instead of an initial tile. A logo you set on the client yourself is never replaced.
@@ -96,6 +100,7 @@ To fix an install: create a group or role in the console's realm (for example `h
 | `HAVEN_OIDC_PROVIDER_NAME` | Button label, default `Haven`. |
 | `HAVEN_LOGIN_NOTICE` | Banner on the sign-in page. |
 | `HAVEN_OIDC_IDP_LOGOUT` | Sign-out also ends the Haven session (RP-initiated logout; `post_logout_redirect_uri` is `<console>/login`, registered automatically). |
+| `HAVEN_CONSOLE_PUBLIC_URL` | The console's public address. The only address sign-in registers as a redirect URI. |
 | `HAVEN_TRUST_PROXY` | Read the client address from `X-Forwarded-For` (only behind a trusted proxy). Failed-login throttling and the audit log use it. |
 | `HAVEN_LOGIN_USER_MAX` | Failed password sign-ins for one user name, from any address, within ten minutes before that name is paused for five (default `25`; `0` turns it off). It stops one account being guessed from many addresses, which the per-address limit cannot see. The cost: someone who knows an administrator's name can keep it paused by failing on purpose, so the ceiling is high on purpose. |
 | `HAVEN_TRUST_PROXY_HOPS` | How many proxies you operate append to `X-Forwarded-For` in front of Haven (default `1`). The client is the entry that many places from the right; anything further left is client-supplied and ignored. Set `2` behind a CDN plus an ingress. |

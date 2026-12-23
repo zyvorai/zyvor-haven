@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Single sign-on no longer registers a redirect URI taken from the request. The public `/api/v1/auth/oidc/login` route added the `Host` or `X-Forwarded-Host` address to the `haven-console` client, so an unauthenticated caller could register their own and capture an admin's authorization code. Set `HAVEN_CONSOLE_PUBLIC_URL` (chart `console.publicUrl`) to the console's address. **Action:** remove unknown redirect URIs and web origins from the `haven-console` client; they are not removed automatically. If your console address is not registered yet, sign-in fails until you set it.
+
 ### Added
 
 - `docs/proof-levels.md` (what each feature claim is backed by: CI, unit tests, a manual run, or nothing) and `docs/sso-for-zyvor-products.md` (using Haven as the OIDC SSO for Veyron, Kairon and FluxVM, with the settings each product actually reads and where it has no OIDC login).

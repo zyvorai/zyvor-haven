@@ -97,6 +97,10 @@ spec:
                 secretKeyRef:
                   name: {{ default (printf "%s-idp" .Values.plane.name) .Values.identity.adminClientSecretRef.name }}
                   key: {{ .Values.identity.adminClientSecretRef.key }}
+            {{- with .Values.console.publicUrl }}
+            - name: HAVEN_CONSOLE_PUBLIC_URL
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.console.sso.adminGroups }}
             - name: HAVEN_OIDC_ADMIN_GROUPS
               value: {{ . | quote }}
