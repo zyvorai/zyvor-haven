@@ -7,7 +7,7 @@
 [![Go](https://img.shields.io/badge/Go-identity%20server%20%C2%B7%20controller%20%C2%B7%20console-00ADD8?style=flat-square&labelColor=1d1d1f&logo=go&logoColor=white)](go.mod)
 [![Docs](https://img.shields.io/badge/docs-live-0071e3?style=flat-square&labelColor=1d1d1f)](https://zyvorai.github.io/zyvor-haven/)
 [![CloudNativePG](https://img.shields.io/badge/CloudNativePG-1.30.2-0071e3?style=flat-square&labelColor=1d1d1f)](versions.env)
-[![Version](https://img.shields.io/badge/version-0.2.1-0071e3?style=flat-square&labelColor=1d1d1f)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.2-0071e3?style=flat-square&labelColor=1d1d1f)](CHANGELOG.md)
 
 [![Book a demo](https://img.shields.io/badge/Book_a_demo-0071e3?style=for-the-badge)](https://zyvor.dev/schedule?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
 [![30-day PoC](https://img.shields.io/badge/30--day_PoC-000000?style=for-the-badge)](https://zyvor.dev/poc?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
@@ -209,12 +209,12 @@ Requirements: a Kubernetes cluster you can install operators into. Pinned versio
 
 ## Install with Helm
 
-**Releases:** the current release is 0.2.1 (see the [Releases page](https://github.com/zyvorai/zyvor-haven/releases) and the [changelog](CHANGELOG.md)); 0.2.0 was the first release of the current code. There is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4` charts and images predate the removal of the Keycloak engine, so do not use them with these docs.
+**Releases:** the current release is 0.2.2 (see the [Releases page](https://github.com/zyvorai/zyvor-haven/releases) and the [changelog](CHANGELOG.md)); 0.2.0 was the first release of the current code. There is no `0.1.0` artifact on GHCR, and the `0.1.1` to `0.1.4` charts and images predate the removal of the Keycloak engine, so do not use them with these docs.
 
 With the CloudNativePG and cert-manager operators installed:
 
 ```bash
-helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.2.1 \
+helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.2.2 \
   --namespace haven-system --create-namespace \
   --set controller.enabled=true \
   --set console.enabled=true

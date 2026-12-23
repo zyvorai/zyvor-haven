@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-23
+
 ### Security
 
 - Single sign-on no longer registers a redirect URI taken from the request. The public `/api/v1/auth/oidc/login` route added the `Host` or `X-Forwarded-Host` address to the `haven-console` client, so an unauthenticated caller could register their own and capture an admin's authorization code. Set `HAVEN_CONSOLE_PUBLIC_URL` (chart `console.publicUrl`) to the console's address. **Action:** remove unknown redirect URIs and web origins from the `haven-console` client; they are not removed automatically. If your console address is not registered yet, sign-in fails until you set it.
@@ -247,6 +249,7 @@ Images (`haven-console`, `haven-controller`) and the Helm chart were published t
 
 The `0.1.0` images and chart are no longer on GHCR, and there is no `v0.1.0` tag or GitHub release.
 
-[Unreleased]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.1...main
+[Unreleased]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.2...main
+[0.2.2]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/zyvorai/zyvor-haven/releases/tag/v0.2.0
