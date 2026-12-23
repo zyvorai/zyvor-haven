@@ -27,6 +27,10 @@ console:
     accessModes:
       - ReadWriteOnce
   clientSecretRotationDays: 90
+  # The address users open the console at, e.g. https://console.example.com.
+  # Single sign-on registers only this address as a redirect URI; request headers
+  # are never registered. HAVEN_CONSOLE_PUBLIC_URL.
+  publicUrl: ""
   # Who may sign in to the console with single sign-on. The gate is CLOSED by
   # default: with no group and no role, SSO sign-in is refused. Set at least one
   # (comma separated): groups from the ID token, realm roles from the access token.

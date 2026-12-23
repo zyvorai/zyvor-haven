@@ -64,6 +64,18 @@ func main() {
 		cancel()
 	}
 
+	// Sign-in does not register addresses taken from requests, so register the
+	// configured one here.
+	if base := api.ConsolePublicURL(); base != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		if c := be.Client(); c == nil {
+			log.Print("WARN: HAVEN_CONSOLE_PUBLIC_URL not registered: identity backend not connected")
+		} else if err := c.EnsureHavenConsoleClient(ctx, idp.BootstrapRealm(), base); err != nil {
+			log.Printf("WARN: registering HAVEN_CONSOLE_PUBLIC_URL: %v", err)
+		}
+		cancel()
+	}
+
 	idpURL, _ := be.Config()
 	if w := api.AdminGateWarning(idpURL); w != "" {
 		log.Print(w)

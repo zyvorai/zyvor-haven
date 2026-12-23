@@ -69,7 +69,19 @@ func (s *Server) oidcEnabled() bool {
 	return s.oidcIssuer() != ""
 }
 
+// ConsolePublicURL is the address the operator says the console is served at
+// (HAVEN_CONSOLE_PUBLIC_URL), without a trailing slash. Empty when unset.
+func ConsolePublicURL() string {
+	return strings.TrimRight(strings.TrimSpace(os.Getenv("HAVEN_CONSOLE_PUBLIC_URL")), "/")
+}
+
+// publicBase is the console's address as the browser sees it. Without
+// HAVEN_CONSOLE_PUBLIC_URL it is read from the request, whose headers any
+// caller can choose: never register a redirect URI from it without a session.
 func (s *Server) publicBase(r *http.Request) string {
+	if u := ConsolePublicURL(); u != "" {
+		return u
+	}
 	scheme := "http"
 	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 		scheme = "https"
@@ -124,13 +136,16 @@ func (s *Server) OIDCLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	base := s.publicBase(r)
 	// Only Provider methods are used here, so this path works for any backend.
 	if c := s.backendClient(); c != nil {
 		realm := idp.BootstrapRealm()
-		if err := c.EnsureHavenConsoleClient(r.Context(), realm, base); err != nil {
-			writeJSON(w, http.StatusBadGateway, map[string]string{"error": oidcSetupError(err, realm)})
-			return
+		// This route is public: only the operator's configured address is
+		// registered, never one taken from the request.
+		if base := ConsolePublicURL(); base != "" {
+			if err := c.EnsureHavenConsoleClient(r.Context(), realm, base); err != nil {
+				writeJSON(w, http.StatusBadGateway, map[string]string{"error": oidcSetupError(err, realm)})
+				return
+			}
 		}
 		if auth.LabDemoEnabled() {
 			_ = c.EnsureUserPassword(r.Context(), realm, "demo", "demo")
