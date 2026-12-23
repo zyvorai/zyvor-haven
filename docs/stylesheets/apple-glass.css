@@ -520,3 +520,43 @@
   color: var(--muted-foreground);
   text-decoration: underline;
 }
+
+/* ---------------------------------------------------------------------- */
+/* Landing page — large tiles, numbered steps, closing call to action     */
+/* ---------------------------------------------------------------------- */
+
+.md-content__inner:has(.hv-section) > h1:first-child { display: none; }
+.md-typeset .hv-section { padding-block: var(--section-gap) 0; text-align: center; }
+.md-typeset .hv-title { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; font-weight: 600; margin: 0 0 0.75rem; padding: 0; border: 0; }
+.md-typeset .hv-lead { font-size: clamp(1.05rem, 1.5vw, 1.3rem); color: var(--muted-foreground); margin: 0 auto 2.5rem; max-width: 36rem; }
+.md-typeset ul.hv-grid:not([hidden]),
+.md-typeset ol.hv-steps:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+.md-typeset .hv-grid > li,
+.md-typeset .hv-steps > li { list-style: none; margin: 0; }
+.md-typeset .hv-tile,
+.md-typeset .hv-step { background: var(--surface); border-radius: 1.4rem; padding: 2rem 1.75rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.md-typeset .hv-tile--wide { grid-column: span 2; }
+.md-typeset .hv-tile--dark { background: var(--chapter-dark-bg); color: var(--chapter-dark-fg); }
+.md-typeset .hv-tile__kicker { margin: 0 0 0.35rem; font-size: 0.75rem; font-weight: 600; color: var(--link); }
+.md-typeset .hv-tile--dark .hv-tile__kicker,
+.md-typeset .hv-tile--dark .hv-tile__title,
+.md-typeset .hv-tile--dark .hv-link { color: var(--chapter-dark-fg); }
+.md-typeset .hv-tile__title { font-size: 1.5rem; line-height: 1.15; font-weight: 600; margin: 0 0 0.6rem; }
+.md-typeset .hv-tile__text { margin: 0 0 1rem; font-size: 0.82rem; max-width: 26rem; opacity: 0.8; }
+.md-typeset .hv-link { margin-top: auto; font-size: 0.8rem; }
+.md-typeset .hv-note { font-size: 0.75rem; color: var(--muted-foreground); margin-top: 1.25rem; }
+.md-typeset .hv-step__n { font-size: 2.5rem; font-weight: 600; color: var(--link); line-height: 1; margin-bottom: 0.75rem; }
+.md-typeset .hv-cta { margin-top: var(--section-gap); padding: 4rem 1.5rem; text-align: center; background: var(--surface); border-radius: 1.4rem; }
+.md-typeset .hv-cta .hv-lead { margin-bottom: 0; }
+.md-typeset .hv-cta a.btn-primary { color: var(--primary-foreground); }
+.md-typeset .hero-actions a.btn-primary { color: var(--primary-foreground); }
+
+@media screen and (max-width: 60em) {
+  .md-typeset ul.hv-grid:not([hidden]),
+  .md-typeset ol.hv-steps:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .md-typeset .hv-tile--wide { grid-column: auto; }
+}
+
+/* The theme's h1 rules outrank .hero-display on its own. */
+.md-typeset h1.hero-display { font-size: clamp(2.75rem, 6.5vw, 5rem); line-height: 1.05; font-weight: 600; color: var(--foreground); margin: 0 auto 1rem; max-width: 16ch; text-wrap: balance; }
+.md-typeset .hero-head { max-width: 46rem; }

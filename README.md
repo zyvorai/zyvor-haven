@@ -9,65 +9,51 @@
 [![CloudNativePG](https://img.shields.io/badge/CloudNativePG-1.30.2-0071e3?style=flat-square&labelColor=1d1d1f)](versions.env)
 [![Version](https://img.shields.io/badge/version-0.2.2-0071e3?style=flat-square&labelColor=1d1d1f)](CHANGELOG.md)
 
-[![Book a demo](https://img.shields.io/badge/Book_a_demo-0071e3?style=for-the-badge)](https://zyvor.dev/schedule?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
-[![30-day PoC](https://img.shields.io/badge/30--day_PoC-000000?style=for-the-badge)](https://zyvor.dev/poc?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
-[![Quickstart](https://img.shields.io/badge/Quickstart_with_make_dev-a78bfa?style=for-the-badge)](#quickstart)
-
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/marketing/hero-dark.svg"><img src="docs/assets/marketing/hero-light.svg" alt="Haven: one intent, one console, your own OpenID Connect identity server." width="100%"></picture>
 
-### Identity for the private cloud.
+## Identity, on your own cloud.
 
-**One intent. One console. Your own OpenID Connect identity server with HA Postgres, built to run on Kubernetes.** `haven-idp` is a small Go identity server with secure defaults. A controller turns one `IdentityPlane` resource into the server, a CloudNativePG database, certificates and ingress.
+Your own OpenID Connect identity server with HA PostgreSQL, run as one product on Kubernetes.<br>
+One intent object. One console.
 
-**Own Go identity server** · **CloudNativePG HA Postgres** · **Passkeys, DPoP, SCIM, MCP-ready** · **One console** · **Zyvor Production Licence**
-
-[Console](docs/console.md) · [Docs](https://zyvorai.github.io/zyvor-haven/) · [Production](#production-overlay) · [License](#license)
+[**Get started ›**](#quickstart) &nbsp;&nbsp; [**Documentation ›**](https://zyvorai.github.io/zyvor-haven/) &nbsp;&nbsp; [**Book a demo ›**](https://zyvor.dev/schedule?utm_source=github&utm_medium=haven&utm_campaign=readme_hero)
 
 </div>
 
----
+<br>
 
-## What's in the box
+<div align="center">
 
-![What is in the box: passkeys and MFA, standards core, agents and CLIs, Kubernetes native, Haven Guard, Time Machine, federation and SCIM, audit and signals.](docs/assets/marketing/feature-grid.svg)
+## Features
 
-`haven-idp` is built in Go, stores everything in PostgreSQL, and runs as stateless replicas. Dev mode needs no database at all (`haven-idp dev`).
+Everything sign-in needs, for people, apps, command lines and agents.
 
-| | |
-|---|---|
-| **Standards-based core** | Authorization code with PKCE (S256 only), refresh rotation with reuse detection, `client_credentials`, discovery, JWKS with key rotation, introspection and revocation, ES256 tokens, Argon2id passwords |
-| **Sign-in your users want** | Passkeys (WebAuthn), TOTP with recovery codes, a "use another method" fallback, risk-based step-up (new device, network change, idle, sensitive scope), email verification, password reset and self-service email change |
-| **Sessions and logout** | SSO sessions with idle and absolute limits, RP-initiated and back-channel single logout, `prompt` and `max_age` |
-| **Built for CLIs and agents** | Device flow and the `haven` CLI (kubectl plugin included), CIBA for out-of-band human approval, agent identities with delegated `act` tokens, workload identity from Kubernetes service-account tokens, resource indicators (RFC 8707) for MCP |
-| **Administer it from an agent** | `haven mcp serve`: an MCP server for Claude Code, Claude Desktop and Cursor. Read-only by default, writes need a reason and land in the audit log, secrets never reach the model ([docs/mcp.md](docs/mcp.md), [docs/agents.md](docs/agents.md)) |
-| **Sender-constrained tokens and FAPI building blocks** | DPoP (RFC 9449), pushed authorization requests, signed request objects, rich authorization requests, per-client "require PAR / DPoP" |
-| **Apps register themselves** | `OIDCClient` CRD and Ingress annotations, dynamic client registration (RFC 7591/7592), client ID metadata documents, consent screen with revocable grants and a hash-chained receipt log |
-| **Enterprise plumbing** | Federation to Google, Microsoft Entra ID and any OIDC provider, SCIM 2.0 user and group provisioning, Shared Signals (CAEP/RISC) so other systems hear about revoked sessions and compromised credentials |
-| **Safe to operate** | Guard blocks risky config changes at the door (off, warn or enforce, with audited overrides), Time Machine recovery points with undo, time-boxed role grants, config as code (`plan`, `apply`, `diff`), Prometheus metrics and an audit stream |
-| **Runs where you do** | Kubernetes (controller, Helm, CRDs, NetworkPolicies, Pod Security `restricted`), a single binary on Linux, and macOS with a launchd service and Keychain-backed secrets |
+</div>
 
-Every feature has its own page in the [docs](https://zyvorai.github.io/zyvor-haven/own-idp-roadmap/), with its security properties and an honest "not yet" list.
+<table>
+<tr>
+<td width="33%" valign="top"><h3>Passkeys and MFA</h3>Passkeys, TOTP with recovery codes, risk-based step-up, email verification and password reset.<br><a href="docs/passkeys.md">Passkeys ›</a></td>
+<td width="33%" valign="top"><h3>OpenID Connect</h3>Code with PKCE (S256 only), refresh rotation with reuse detection, rotating keys, introspection and revocation.<br><a href="docs/own-idp-roadmap.md">Every standard ›</a></td>
+<td width="33%" valign="top"><h3>Kubernetes native</h3>One <code>IdentityPlane</code> becomes the server, a CloudNativePG database, certificates and ingress.<br><a href="docs/architecture.md">Architecture ›</a></td>
+</tr>
+<tr>
+<td valign="top"><h3>Apps from a manifest</h3>An <code>OIDCClient</code> resource or an Ingress annotation gives an app its client and Secret.<br><a href="docs/oidcclient-crd.md">OIDCClient ›</a></td>
+<td valign="top"><h3>Agents and CLIs</h3>Device flow, CIBA approval, delegated agent tokens, workload identity and resource indicators for MCP.<br><a href="docs/agents.md">Agents ›</a></td>
+<td valign="top"><h3>Sender-constrained tokens</h3>DPoP, pushed and signed requests, rich authorization. FAPI building blocks, not a certified profile.<br><a href="docs/dpop.md">DPoP ›</a></td>
+</tr>
+<tr>
+<td valign="top"><h3>Haven Guard</h3>31 deterministic security rules, drift detection, policy as code and SARIF output for CI.<br><a href="docs/security-posture.md">Security posture ›</a></td>
+<td valign="top"><h3>Time Machine</h3>Recovery points per realm, a drift diff, restore into a new realm and a previewable undo.<br><a href="docs/time-machine-undo.md">Undo ›</a></td>
+<td valign="top"><h3>Federation and SCIM</h3>Upstream OpenID providers, SCIM 2.0 provisioning, Shared Signals and a Keycloak import.<br><a href="docs/federation.md">Federation ›</a></td>
+</tr>
+<tr>
+<td valign="top"><h3>One console</h3>Plane health, realms, users, clients, sign-in activity, secret rotation and access review.<br><a href="docs/console.md">Console ›</a></td>
+<td valign="top"><h3>Administer by agent</h3><code>haven mcp serve</code> is read-only by default. Writes need a reason and are audited.<br><a href="docs/mcp.md">MCP server ›</a></td>
+<td valign="top"><h3>Runs where you do</h3>Kubernetes with Helm and Pod Security <code>restricted</code>, a single Linux binary, or macOS.<br><a href="docs/macos.md">macOS ›</a></td>
+</tr>
+</table>
 
-### Haven Guard, Time Machine and friends
-
-These work on the identity server's own data, from the console, the API and the `haven-audit` CLI.
-
-| Feature | What it does |
-|---|---|
-| **Haven Guard** | Deterministic OIDC security posture scoring (30 rules) and drift detection: a live `/api/v1/security/posture` + SARIF API, an offline `haven-audit` CI CLI, and a console Guard page |
-| **Time Machine** | Immutable per-realm recovery points with drift diff (clients, users, roles, groups, IdPs, access bindings), safe restore into a new realm, and a previewable undo |
-| **Credential Center** | Confidential-client secret inventory, rotation with overlap detection, and explicit retirement, never exposing the previous secret |
-| **Federation Hub** | Guided onboarding for upstream identity providers, with secret and certificate redaction on every response |
-| **Policy as code** | `haven-audit --policy` evaluates your own declarative rules (no code execution, bounded input, credential paths refused) next to the built-in ones |
-| **Access Review** | Privileged and stale account report, break-glass coverage check and recertification campaigns with an append-only decision ledger |
-| **Waivers and known-findings gate** | Accepted risks with a reason, approver and expiry; CI fails only on findings that are new since a saved baseline |
-| **Realm diff** | `haven-audit diff` compares two realm exports field by field with credential values redacted |
-
-![Capabilities at a glance: Compose, Operate, Protect, Federate](docs/ux/readme-capabilities.jpg)
-
-### Recently on `main`
-
-The console now returns you to the same page after an expired session signs you back in, shows readable errors with retry, asks you to type the name before deleting a realm or removing an identity provider, and has sortable, filterable, paged tables. It sends a Content-Security-Policy and other security headers, serves unauthenticated `/healthz` and `/readyz` (readiness cached for 3 s), and relays an identity-server `404` or `501` instead of `502`. **Breaking, if you ran an older build:** the Keycloak engine and backend were removed. Details: [CHANGELOG.md](CHANGELOG.md) (*Unreleased*).
+<p align="center"><sub>Haven is young. What backs each feature (CI, unit tests or a manual run) is listed in <a href="docs/proof-levels.md">proof levels</a>.</sub></p>
 
 <a id="why-haven"></a>
 
@@ -89,63 +75,11 @@ More: [docs/why-haven.md](docs/why-haven.md).
 
 ---
 
-## How it fits together
+## How it works
 
 ![How it works: declare an IdentityPlane, the controller reconciles it, people and agents sign in, you operate it from the console.](docs/assets/marketing/how-it-works.svg)
 
 ![Haven architecture: users, apps and agents reach haven-idp, the console uses the Admin API, the controller manages the plane and a CloudNativePG cluster.](docs/assets/diagrams/architecture.svg)
-
-More diagrams: [sign-in with PKCE](docs/add-an-app.md), [device flow](docs/device-flow.md), [passkeys](docs/passkeys.md), [agent tokens](docs/agent-identities.md), [claim mapper](docs/claim-mapping.md), [integrations](docs/integrations/README.md), [logout](docs/sso-and-logout.md) and the [graphics gallery](docs/graphics.md).
-
-![You state the intent; the controller does the work](docs/ux/readme-how-it-works.jpg)
-
-```text
-  you ──► IdentityPlane CR ──► haven-controller
-                                   │
-                    ┌──────────────┼──────────────┐
-                    ▼              ▼              ▼
-              CloudNativePG     haven-idp      Certs + Ingress
-              (HA Postgres)     (2+ replicas)  (cert-manager)
-
-  haven-console ──► Admin API of haven-idp   ·   haven / haven-audit ──► CLI
-```
-
-<table>
-<tr>
-<td valign="top" width="33%">
-<b>IdentityPlane</b><br>
-One CR for Postgres + identity server + certs + ingress.<br>
-<a href="docs/architecture.md">Architecture</a>
-</td>
-<td valign="top" width="33%">
-<b>OIDCClient</b><br>
-Apps get a client and a Secret from a manifest or an Ingress annotation.<br>
-<a href="docs/oidcclient-crd.md">OIDCClient CRD</a>
-</td>
-<td valign="top" width="33%">
-<b>Command Deck</b><br>
-Live plane health in one glass.<br>
-<a href="docs/console.md">Console: routes and auth</a>
-</td>
-</tr>
-<tr>
-<td valign="top" width="33%">
-<b>Realm Studio</b><br>
-Realms, users, clients and IdPs, with Guard in the loop.<br>
-<a href="docs/console.md">Console</a>
-</td>
-<td valign="top" width="33%">
-<b>CLI</b><br>
-<code>haven</code> for login and tokens, <code>haven-audit</code> for CI, <code>haven-idp</code> for the server.<br>
-<a href="docs/cli.md">CLI</a> · <a href="docs/haven-cli.md">haven login</a>
-</td>
-<td valign="top" width="33%">
-<b>Private-cloud defaults</b><br>
-NetworkPolicies, Pod Security <code>restricted</code>, TLS and metrics on in <code>production</code>.<br>
-<a href="docs/security-posture.md">Security posture</a>
-</td>
-</tr>
-</table>
 
 **Scope:** Haven deploys and operates its identity server and the PostgreSQL cluster behind it (CloudNativePG). It is **not** an AI agent or app-data tool: the Postgres cluster is the identity store, not your app OLTP. Pinned versions: [`versions.env`](versions.env). Design principles: [docs/what-you-get.md](docs/what-you-get.md).
 
@@ -263,7 +197,7 @@ Every page, with the design principles: [docs/documentation-map.md](docs/documen
 
 ## Maturity
 
-> **Maturity (honest):** Haven is young. The identity server, controller and console are implemented and covered by unit, handler and store-conformance tests (the store suite runs against real PostgreSQL), and the native stack has been deployed and exercised end to end on a k3s cluster. Newer features (for example SCIM, Shared Signals, CIBA, PAR/JAR/RAR, consent, agent and workload identities) have been run against the dev binary but not against third-party production systems, and FAPI 2.0 is a set of building blocks, **not** a certified profile. The production overlay is "a shape, not a one-command install." The source is versioned `0.2.0`; images and the chart for it exist only once `v0.2.0` appears on the Releases page, so until then build from `main`. Per-feature status and "not yet" lists: [docs/own-idp-roadmap.md](docs/own-idp-roadmap.md) and [docs/roadmap.md](docs/roadmap.md).
+Haven is young. The identity server, controller and console are implemented and tested, and the native stack has been deployed by hand on a k3s cluster. Several newer features have not been run against third-party products, and the production overlay is a shape, not a one-command install. Details per feature: [proof levels](docs/proof-levels.md), [status and not-yet lists](docs/own-idp-roadmap.md), [roadmap](docs/roadmap.md).
 
 | | Status |
 |---|---|
