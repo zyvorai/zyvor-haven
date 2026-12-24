@@ -1,0 +1,43 @@
+# Example only — edit before apply.
+# 1. Install the Barman Cloud CNPG-I plugin.
+# 2. Create the S3 credentials secret (barman-cloud-credentials) with AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+# 3. Replace bucket, region, and secret name.
+# 4. kubectl apply -f this-file.yaml -n identity
+
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: platform-db-backup
+  namespace: identity
+spec:
+  configuration:
+    destinationPath: s3://haven-backups/platform-db
+    endpointURL: https://s3.amazonaws.com
+    s3Credentials:
+      accessKeyId:
+        name: barman-cloud-credentials
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: barman-cloud-credentials
+        key: SECRET_ACCESS_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: platform-db-nightly
+  namespace: identity
+spec:
+  schedule: "0 0 2 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: platform-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+    parameters:
+      barmanObjectName: platform-db-backup
