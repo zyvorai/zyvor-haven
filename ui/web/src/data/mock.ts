@@ -31,6 +31,7 @@ export const consoleNavGroups: readonly ConsoleNavGroup[] = [
       { path: '/deck', label: 'Command Deck', desc: 'Health and next steps' },
       { path: '/planes', label: 'Planes', desc: 'Every identity plane' },
       { path: '/deploy', label: 'Deploy wizard', desc: 'Stand up a new plane' },
+      { path: '/backups', label: 'Backups', desc: 'Database and recovery points' },
     ],
   },
   {
@@ -49,7 +50,7 @@ export const consoleNavGroups: readonly ConsoleNavGroup[] = [
     items: [
       { path: '/security', label: 'Guard', desc: 'Posture and findings' },
       { path: '/access-review', label: 'Access Review', desc: 'Who can reach what' },
-      { path: '/time-machine', label: 'Time Machine', desc: 'Backups and restore points' },
+      { path: '/time-machine', label: 'Time Machine', desc: 'Realm recovery points' },
     ],
   },
   {
