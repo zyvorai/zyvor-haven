@@ -23,6 +23,7 @@ The Haven console is a Go API (`haven-console`) with an embedded React UI. It op
 | `/federation` | Federation Hub: upstream identity providers |
 | `/credentials` | Credential Center: confidential-client secret inventory and rotation |
 | `/time-machine` | Time Machine: recovery points, drift diff and undo |
+| `/backups` | Backups: CNPG database backup status + Time Machine recovery points |
 | `/deploy` | Deploy wizard (intent / profile) |
 | `/access-review` | Access Review: privileged and stale accounts, break-glass check, recertification campaigns ([details](access-review.md)) |
 | `/settings` | Identity-server connection, theme, password changes |
