@@ -15,7 +15,6 @@ A row names its **strongest** level first, then what is not covered. Most rows h
 
 Things CI does **not** do, which matter when reading the table:
 
-- The PostgreSQL store tests (`internal/idp/store/pgstore`) skip unless `HAVEN_TEST_PG_DSN` is set, and CI does not set it. CI runs the shared store tests against the in-memory store only. The README line "the store suite runs against real PostgreSQL" describes a manual run.
 - The controller integration test (`internal/controller/oidcclient_integration_test.go`) skips unless `HAVEN_IDP_INTEGRATION=1`. CI does not set it.
 - `hack/k3s-e2e` (a full deploy on k3s) is manual. No workflow runs it.
 - The UI unit tests (`npm test`, vitest) are not run by CI. The `UI` job runs `tsc --noEmit` and `vite build`. The `Console smoke (Playwright)` job is the browser test.
@@ -27,7 +26,7 @@ Things CI does **not** do, which matter when reading the table:
 |---|---|---|
 | Authorization code with PKCE, tokens, discovery, JWKS, refresh rotation, introspection, revocation, `client_credentials` | `CI-tested` | The Playwright smoke job signs in to `haven-idp dev` through the console. The protocol itself is covered by handler tests in `internal/idp/oidc`. No third-party conformance suite was run. |
 | Native identity server on Kubernetes (Postgres, HA signing keys, two replicas, login/logout, upgrade over live data) | `run live by hand (date not recorded)` | `hack/k3s-e2e` on a k3s host ([own-idp-roadmap.md](own-idp-roadmap.md): "deployed (k3s)"). Not in CI. |
-| PostgreSQL store | `run live by hand (date not recorded)` | Store suite run against PostgreSQL by hand; CI runs it against the memory store only (see above). |
+| PostgreSQL store | `CI-tested` | The Go job starts a Postgres 16 service and sets `HAVEN_TEST_PG_DSN` so the store conformance suite and concurrent-open tests run against real Postgres on every PR. |
 | Passwords (Argon2id), lockout, sessions, SSO session limits, logout (RP-initiated, back-channel, front-channel) | `unit-tested` | Handler tests. [own-idp-roadmap.md](own-idp-roadmap.md) records live runs against the dev binary, undated. |
 | Email verification, password reset, email change | `unit-tested` | Tests use a fake mail sender. No real mail server or client. |
 | TOTP with recovery codes | `unit-tested` | |

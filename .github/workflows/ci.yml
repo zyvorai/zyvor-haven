@@ -39,6 +39,20 @@ jobs:
   go:
     name: Go
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: haven
+          POSTGRES_PASSWORD: haven
+          POSTGRES_DB: haven
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
     steps:
       - uses: actions/checkout@v7
 
@@ -74,6 +88,8 @@ jobs:
         run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 ./...
 
       - name: Test
+        env:
+          HAVEN_TEST_PG_DSN: postgres://haven:haven@localhost:5432/haven?sslmode=disable
         run: go test -race ./...
 
       - name: Build haven-idp (static, both image arches)
