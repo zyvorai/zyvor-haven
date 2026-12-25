@@ -38,9 +38,9 @@ afterEach(() => {
 });
 
 describe('ConsoleNavbar', () => {
-  it('lists all twelve destinations in four groups', () => {
+  it('lists all thirteen destinations in four groups', () => {
     expect(consoleNavGroups.map((g) => g.label)).toEqual(['Overview', 'Identity', 'Security', 'More']);
-    expect(consoleNavGroups.flatMap((g) => g.items)).toHaveLength(12);
+    expect(consoleNavGroups.flatMap((g) => g.items)).toHaveLength(13);
     mount();
     const nav = screen.getByRole('navigation', { name: 'Console navigation' });
     expect(within(nav).getAllByRole('button').map((b) => b.textContent)).toEqual(['Overview', 'Identity', 'Security', 'More']);

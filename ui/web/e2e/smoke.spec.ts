@@ -12,6 +12,7 @@ const password = process.env.HAVEN_E2E_PASSWORD;
 
 const pages: { path: string; heading: string }[] = [
   { path: '/deck', heading: 'Platform at a glance' },
+  { path: '/backups', heading: 'Backups' },
   { path: '/realms', heading: 'Realm Studio' },
   { path: '/clients', heading: 'Clients' },
   { path: '/federation', heading: 'Federation Hub' },
