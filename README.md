@@ -12,6 +12,8 @@
 
 </div>
 
+**Sign-in you own: passkeys, OpenID Connect and the database behind them, on your infrastructure.**
+
 Haven is an OpenID Connect identity server, with a Kubernetes controller and an admin console, for teams that want to run sign-in for their apps on their own infrastructure. It is young: see [maturity](#maturity).
 
 <a id="quick-start"></a>
@@ -68,15 +70,63 @@ helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.2.2 \
 
 ## What you get
 
-| Feature | What it does |
-|---|---|
-| **Sign-in and MFA** | Passkeys, TOTP with recovery codes, risk-based step-up, email verification and password reset. [Passkeys](docs/passkeys.md) |
-| **OpenID Connect** | Code with PKCE (S256 only), refresh rotation with reuse detection, rotating keys, introspection and revocation. DPoP, pushed and signed requests are FAPI building blocks, not a certified profile. [Every standard](docs/own-idp-roadmap.md) |
-| **Kubernetes native** | One `IdentityPlane` becomes the server, a CloudNativePG database, certificates and ingress. An `OIDCClient` resource or an Ingress annotation gives an app its client and Secret. [OIDCClient](docs/oidcclient-crd.md) |
-| **Agents and CLIs** | Device flow, CIBA approval, delegated agent tokens, workload identity and resource indicators for MCP. `haven mcp serve` is read-only by default; writes need a reason and are audited. [Agents](docs/agents.md) · [MCP server](docs/mcp.md) |
-| **Haven Guard** | 31 deterministic security rules, drift detection, policy as code and SARIF output for CI. [Security posture](docs/security-posture.md) |
-| **Console and Time Machine** | Plane health, realms, users, clients, sign-in activity and access review. Recovery points per realm, a drift diff, restore into a new realm and a previewable undo. [Console](docs/console.md) · [Undo](docs/time-machine-undo.md) |
-| **Federation and SCIM** | Upstream OpenID providers, SCIM 2.0 provisioning, Shared Signals and a Keycloak import. [Federation](docs/federation.md) |
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Sign-in and MFA**
+
+Passkeys, TOTP with recovery codes, risk-based step-up, email verification and password reset. [Passkeys](docs/passkeys.md)
+
+</td>
+<td width="33%" valign="top">
+
+**OpenID Connect**
+
+Code with PKCE (S256 only), refresh rotation with reuse detection, rotating keys, introspection and revocation. DPoP, pushed and signed requests are FAPI building blocks, not a certified profile. [Every standard](docs/own-idp-roadmap.md)
+
+</td>
+<td width="33%" valign="top">
+
+**Kubernetes native**
+
+One `IdentityPlane` becomes the server, a CloudNativePG database, certificates and ingress. An `OIDCClient` resource or an Ingress annotation gives an app its client and Secret. [OIDCClient](docs/oidcclient-crd.md)
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+**Agents and CLIs**
+
+Device flow, CIBA approval, delegated agent tokens, workload identity and resource indicators for MCP. `haven mcp serve` is read-only by default; writes need a reason and are audited. [Agents](docs/agents.md) · [MCP server](docs/mcp.md)
+
+</td>
+<td width="33%" valign="top">
+
+**Haven Guard**
+
+31 deterministic security rules, drift detection, policy as code and SARIF output for CI. [Security posture](docs/security-posture.md)
+
+</td>
+<td width="33%" valign="top">
+
+**Console and Time Machine**
+
+Plane health, realms, users, clients, sign-in activity and access review. Recovery points per realm, a drift diff, restore into a new realm and a previewable undo. [Console](docs/console.md) · [Undo](docs/time-machine-undo.md)
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+**Federation and SCIM**
+
+Upstream OpenID providers, SCIM 2.0 provisioning, Shared Signals and a Keycloak import. [Federation](docs/federation.md)
+
+</td>
+</tr>
+</table>
 
 What backs each feature (CI, unit tests or a manual run) is listed in [proof levels](docs/proof-levels.md). <a id="why-haven"></a>Why run identity this way: [Why Haven](docs/why-haven.md).
 
