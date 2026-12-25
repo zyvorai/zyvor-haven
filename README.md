@@ -12,6 +12,8 @@
 
 </div>
 
+Haven is an OpenID Connect identity server, with a Kubernetes controller and an admin console, for teams that want to run sign-in for their apps on their own infrastructure. It is young: see [maturity](#maturity).
+
 <a id="quick-start"></a>
 
 ## Quickstart
