@@ -22,7 +22,7 @@ export const reconcileSteps = [
 export type ConsoleNavItem = { path: string; label: string; desc: string };
 export type ConsoleNavGroup = { id: string; label: string; items: readonly ConsoleNavItem[] };
 
-/** Top navbar destinations: the twelve console pages in four apple.com-style groups. */
+/** Top navbar destinations: the thirteen console pages in four apple.com-style groups. */
 export const consoleNavGroups: readonly ConsoleNavGroup[] = [
   {
     id: 'overview',

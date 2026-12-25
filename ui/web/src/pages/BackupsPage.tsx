@@ -77,7 +77,7 @@ export function BackupsPage() {
             ) : (
               <h2>Backup status unavailable</h2>
             )}
-            <div className="ops-hero-art"><Art name="database" size={140} /></div>
+            <div className="ops-hero-art"><Art name="plane" size={140} /></div>
           </div>
           <div className="ops-actions">
             <p className="ops-note">
