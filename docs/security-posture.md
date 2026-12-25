@@ -8,7 +8,7 @@ hero:
     realm/client configuration produces the same findings, score, and
     SHA-256 fingerprint.
   highlights:
-    - {value: "23", label: "Deterministic rules, HAVEN001–023, across four severity tiers"}
+    - {value: "31", label: "Deterministic rules, HAVEN001–031, across four severity tiers"}
     - {value: "SHA-256", label: "Fingerprint for pinning a baseline and detecting drift"}
     - {value: "3", label: "CI exit codes: 0 clean, 1 error, 2 findings over threshold"}
     - {value: "6", label: "Built-in administrative client IDs excluded from findings and counts"}

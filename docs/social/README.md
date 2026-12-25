@@ -2,7 +2,9 @@
 
 | File | What it is | Rebuild |
 |---|---|---|
-| `haven-share-card.html` / `.png` | 1200×630 light card: the README hero and the Open Graph preview | `./docs/social/build-social-card.sh` |
+| `haven-banner.html` / `-light.png` / `-dark.png` | 1280×520 README banner, rendered at 2x | `./docs/social/build-banner.sh` |
+| `haven-social-preview.html` / `.png` | 1280×640 GitHub social preview | `./docs/social/build-social-preview.sh` |
+| `haven-share-card.html` / `.png` | 1200×630 light card for Open Graph | `./docs/social/build-social-card.sh` |
 | `haven-share-card-dark.html` / `.png` | 1200×630 dark twin for the README `<picture>` (differs only in palette variables and background) | same script |
 | `haven-social-card.html` / `.jpg` | 1600×900 (16:9) card for LinkedIn and X: the identity-plane story in five steps | same script |
 
@@ -20,7 +22,7 @@ drawn inline in blue. Blue dot (`#2997ff`) appears exactly once per image, as a 
 ## GitHub Social preview
 
 The repository's **Social preview** image (Settings → General → Social preview) cannot be set
-through the API. After a rebuild, upload `haven-share-card.png` there by hand.
+through the API. After a rebuild, upload `haven-social-preview.png` there by hand.
 
 Every claim on the cards is already sourced in the project README and docs (version from
 `charts/haven/Chart.yaml`). Licence wording follows `LICENSE`: Zyvor Production Licence v2.0.

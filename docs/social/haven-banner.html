@@ -1,0 +1,42 @@
+<!-- SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0 -->
+<!-- README banner, 2560x1040. Build: ./docs/social/build-banner.sh -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 520px; overflow: hidden; background: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .card {
+    --bg: #f5f5f7; --fg: #1d1d1f; --mid: #515154; --low: #6e6e73; --edge: transparent;
+    width: 1280px; height: 520px; border-radius: 36px; background: var(--bg); color: var(--fg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  .dark .card { --bg: #161618; --fg: #f5f5f7; --mid: #c7c7cc; --low: #98989d; --edge: #3a3a3c; }
+  .mark { width: 104px; height: 104px; filter: drop-shadow(0 0 1.5px var(--edge)) drop-shadow(0 0 1px var(--edge)); }
+  h1 { font-size: 112px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; margin-top: 24px; }
+  h2 { font-size: 46px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; margin-top: 24px; }
+  p { font-size: 30px; line-height: 1.3; color: var(--mid); margin-top: 12px; }
+  small { font-size: 21px; color: var(--low); margin-top: 26px; }
+</style>
+<script>if (location.hash === '#dark') document.documentElement.classList.add('dark');</script>
+</head>
+<body>
+  <div class="card">
+  <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Haven">
+  <title>Haven</title>
+  <defs>
+    <linearGradient id="haven-g" x1="12" y1="4" x2="52" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2997ff"/>
+      <stop offset="1" stop-color="#0071e3"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#haven-g)" fill-rule="evenodd" stroke="url(#haven-g)" stroke-width="3" stroke-linejoin="round" d="M32 3 54 10.5V30C54 44.5 44.5 54.5 32 61 19.5 54.5 10 44.5 10 30V10.5ZM32 20.5a7.5 7.5 0 0 1 3.6 14.1L37.8 47H26.2l2.2-12.4A7.5 7.5 0 0 1 32 20.5Z"/>
+</svg>
+  <h1>Haven</h1>
+  <h2>Your own OpenID Connect identity server.</h2>
+  <p>With HA PostgreSQL, on Kubernetes.</p>
+  </div>
+</body>
+</html>
