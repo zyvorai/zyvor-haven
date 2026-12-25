@@ -112,7 +112,7 @@ Haven is young. The identity server, controller and console are implemented and 
 | Guard, Time Machine, Credential Center, Federation Hub, Access Review | On `main`; first released in 0.2.0 |
 | macOS service and Keychain support | On `main`; unsigned, user LaunchAgent run for real |
 | SAML, LDAP, organizations, i18n, mTLS client authentication | Not started |
-| Multi-site status, backup restore wizard, Zeus OS Identity Center embed | v2 roadmap |
+| Multi-site status, backup restore wizard, Zyrion Identity Center embed | v2 roadmap |
 
 ## Support
 
