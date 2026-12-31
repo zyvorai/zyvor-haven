@@ -14,6 +14,7 @@
 # Environment:
 #   HAVEN_NODE_PORT       default 30742
 #   HAVEN_IMAGE_TAG       default dev
+#   HAVEN_LAB_LOGIN       1 turns on the demo/demo login in the podman fallback (default off)
 
 set -euo pipefail
 
@@ -31,7 +32,7 @@ for arg in "$@"; do
     --skip-sync) SKIP_SYNC=true ;;
     --uninstall) UNINSTALL_MODE=true ;;
     --help|-h)
-      sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) POSITIONAL+=("$arg") ;;
@@ -157,17 +158,23 @@ step 6 7 "Verify HTTP (+ podman fallback if CNI broken)"
 
 _ssh "sudo ufw allow ${NODE_PORT}/tcp comment haven-console 2>/dev/null || true" || true
 
-if [ "$K8S_RESULT" = "K8S_ROLLOUT_FAILED" ]; then
+if [ "$K8S_RESULT" = "K8S_ROLLOUT_FAILED" ] && [ -z "$IDP_SECRET" ]; then
+  warn "K8s rollout failed and there is no identity/platform-idp admin client secret: not starting the podman fallback"
+elif [ "$K8S_RESULT" = "K8S_ROLLOUT_FAILED" ]; then
   warn "K8s rollout failed (CNI?) — starting podman host container on :${NODE_PORT}"
+  # --network=host: a bridged rootful podman rewrites the host firewall and can break k3s pod networking.
+  # The NodePort Service goes first, or kube-proxy refuses connections to the port it has no pods for.
   _ssh "mkdir -p \"\$HOME/${DEPLOYMENTS_SUBDIR}/${HAVEN_CHECKOUT}/.run\"
+kubectl -n haven-ui delete svc/haven-console-nodeport --ignore-not-found
 podman rm -f haven-console 2>/dev/null || true
-podman run -d --name haven-console -p ${NODE_PORT}:8080 \\
+podman run -d --name haven-console --network=host \\
+  -e LISTEN_ADDR=:${NODE_PORT} \\
   -e HAVEN_IDP_BACKEND=native \\
   -e HAVEN_IDP_URL=http://${HOST}:8081 \\
   -e HAVEN_IDP_ADMIN_REALM=platform \\
-  -e HAVEN_IDP_ADMIN_CLIENT_SECRET='${IDP_SECRET:-CHANGE_ME_DEV_ONLY_admin_client_secret}' \\
+  -e HAVEN_IDP_ADMIN_CLIENT_SECRET='${IDP_SECRET}' \\
   -e HAVEN_BOOTSTRAP_REALM=platform \\
-  -e HAVEN_LAB_LOGIN=1 \\
+  -e HAVEN_LAB_LOGIN='${HAVEN_LAB_LOGIN:-0}' \\
   localhost/haven-console:${HAVEN_IMAGE_TAG}"
   info "Podman fallback running"
 fi
