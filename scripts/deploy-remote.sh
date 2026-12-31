@@ -14,6 +14,7 @@
 # Environment:
 #   HAVEN_NODE_PORT       default 30742
 #   HAVEN_IMAGE_TAG       default dev
+#   HAVEN_LAB_LOGIN       1 turns on the demo/demo login (default off)
 
 set -euo pipefail
 
@@ -31,7 +32,7 @@ for arg in "$@"; do
     --skip-sync) SKIP_SYNC=true ;;
     --uninstall) UNINSTALL_MODE=true ;;
     --help|-h)
-      sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) POSITIONAL+=("$arg") ;;
@@ -47,6 +48,10 @@ DEPLOYMENTS_SUBDIR="${DEPLOYMENTS_SUBDIR:-.deployment}"
 HAVEN_CHECKOUT="${HAVEN_CHECKOUT:-haven}"
 HAVEN_IMAGE_TAG="${HAVEN_IMAGE_TAG:-dev}"
 NODE_PORT="${HAVEN_NODE_PORT:-30742}"
+case "${HAVEN_LAB_LOGIN:-}" in
+  1|true|yes) LAB_LOGIN=1 ;;
+  *) LAB_LOGIN=0 ;;
+esac
 
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 REMOTE_DIR="\$HOME/${DEPLOYMENTS_SUBDIR}/${HAVEN_CHECKOUT}"
@@ -102,12 +107,14 @@ step 3 7 "Sync haven-idp admin client secret"
 _ssh 'kubectl create namespace haven-ui --dry-run=client -o yaml | kubectl apply -f -' >/dev/null
 # The console (namespace haven-ui) cannot read Secrets across namespaces, so copy the value
 # from the plane Secret platform-idp (key admin-client-secret) into haven-ui/haven-idp-admin.
+# Until the plane has one, a random value is generated once and kept.
+SECRET_STATE=$(_ssh "${REMOTE_SH_PREFIX}; . scripts/lib/haven-ui-secret.sh; haven_ui_admin_secret") \
+  || error "Could not set up Secret haven-ui/haven-idp-admin"
 IDP_SECRET=$(_ssh 'kubectl -n identity get secret platform-idp -o jsonpath="{.data.admin-client-secret}" 2>/dev/null | base64 -d' || true)
-if [ -n "$IDP_SECRET" ]; then
-  info "Found identity/platform-idp admin client secret (applied after the manifests in step 5)"
-else
-  warn "No identity/platform-idp secret yet — keeping the dev placeholder from deploy/k8s/ui/deployment.yaml"
-fi
+case "$SECRET_STATE" in
+  plane) info "Copied the identity/platform-idp admin client secret" ;;
+  *) warn "No identity/platform-idp secret yet: haven-ui/haven-idp-admin is ${SECRET_STATE}; redeploy once the plane is up so the console can reach it" ;;
+esac
 
 step 4 7 "Build + import haven-console image"
 if $QUICK_MODE; then
@@ -118,7 +125,7 @@ else
 fi
 
 step 5 7 "Apply Kubernetes manifests (NodePort ${NODE_PORT})"
-K8S_RESULT=$(_ssh "export HAVEN_HOST='${HOST}'; export HAVEN_NODE_PORT='${NODE_PORT}'; ${REMOTE_SH_PREFIX}; \
+K8S_RESULT=$(_ssh "export HAVEN_HOST='${HOST}'; export HAVEN_NODE_PORT='${NODE_PORT}'; export LAB_LOGIN='${LAB_LOGIN}'; ${REMOTE_SH_PREFIX}; \
 python3 - <<'PY'
 from pathlib import Path
 import os, re
@@ -129,8 +136,10 @@ node_port = os.environ['HAVEN_NODE_PORT']
 p = Path('deploy/k8s/ui/deployment.yaml')
 text = p.read_text()
 text = re.sub(r'nodePort: [0-9]+', f'nodePort: {node_port}', text)
+lab_login = os.environ['LAB_LOGIN']
+text = re.sub(r'HAVEN_LAB_LOGIN: .*', f'HAVEN_LAB_LOGIN: \\x22{lab_login}\\x22', text)
 p.write_text(text)
-print(f'nodePort -> {node_port}')
+print(f'nodePort -> {node_port}, lab login -> {lab_login}')
 PY
 kubectl create namespace haven-ui --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n haven-ui delete deploy/haven-web svc/haven-web-nodeport --ignore-not-found 2>/dev/null || true
@@ -139,11 +148,6 @@ kubectl apply -f deploy/k8s/ui/deployment.yaml
 kubectl apply -f config/crd/haven.identity_identityplanes.yaml 2>/dev/null || true
 kubectl apply -f deploy/k8s/controller/deployment.yaml 2>/dev/null || true
 kubectl apply -f config/samples/identityplane-dev.yaml 2>/dev/null || true
-if [ -n '${IDP_SECRET}' ]; then
-  kubectl -n haven-ui create secret generic haven-idp-admin \\
-    --from-literal=HAVEN_IDP_ADMIN_CLIENT_SECRET='${IDP_SECRET}' \\
-    --dry-run=client -o yaml | kubectl apply -f -
-fi
 if kubectl -n haven-ui rollout status deploy/haven-console --timeout=180s 2>/dev/null; then
   kubectl -n haven-ui rollout restart deploy/haven-console >/dev/null 2>&1 || true
   kubectl -n haven-ui rollout status deploy/haven-console --timeout=180s 2>/dev/null || true
@@ -157,17 +161,23 @@ step 6 7 "Verify HTTP (+ podman fallback if CNI broken)"
 
 _ssh "sudo ufw allow ${NODE_PORT}/tcp comment haven-console 2>/dev/null || true" || true
 
-if [ "$K8S_RESULT" = "K8S_ROLLOUT_FAILED" ]; then
+if [ "$K8S_RESULT" = "K8S_ROLLOUT_FAILED" ] && [ -z "$IDP_SECRET" ]; then
+  warn "K8s rollout failed and there is no identity/platform-idp admin client secret: not starting the podman fallback"
+elif [ "$K8S_RESULT" = "K8S_ROLLOUT_FAILED" ]; then
   warn "K8s rollout failed (CNI?) — starting podman host container on :${NODE_PORT}"
+  # --network=host: a bridged rootful podman rewrites the host firewall and can break k3s pod networking.
+  # The NodePort Service goes first, or kube-proxy refuses connections to the port it has no pods for.
   _ssh "mkdir -p \"\$HOME/${DEPLOYMENTS_SUBDIR}/${HAVEN_CHECKOUT}/.run\"
+kubectl -n haven-ui delete svc/haven-console-nodeport --ignore-not-found
 podman rm -f haven-console 2>/dev/null || true
-podman run -d --name haven-console -p ${NODE_PORT}:8080 \\
+podman run -d --name haven-console --network=host \\
+  -e LISTEN_ADDR=:${NODE_PORT} \\
   -e HAVEN_IDP_BACKEND=native \\
   -e HAVEN_IDP_URL=http://${HOST}:8081 \\
   -e HAVEN_IDP_ADMIN_REALM=platform \\
-  -e HAVEN_IDP_ADMIN_CLIENT_SECRET='${IDP_SECRET:-CHANGE_ME_DEV_ONLY_admin_client_secret}' \\
+  -e HAVEN_IDP_ADMIN_CLIENT_SECRET='${IDP_SECRET}' \\
   -e HAVEN_BOOTSTRAP_REALM=platform \\
-  -e HAVEN_LAB_LOGIN=1 \\
+  -e HAVEN_LAB_LOGIN='${LAB_LOGIN}' \\
   localhost/haven-console:${HAVEN_IMAGE_TAG}"
   info "Podman fallback running"
 fi
