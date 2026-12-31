@@ -141,7 +141,8 @@ observability:
 mcp:
   enabled: false
   image:
-    repository: ghcr.io/zyvorai/haven-mcp   # built from Dockerfile.mcp; tag defaults to the chart appVersion
+    # Not publicly available: build it from Dockerfile.mcp and set your own repository (docs/mcp.md).
+    repository: ghcr.io/zyvorai/haven-mcp   # tag defaults to the chart appVersion
     tag: ""
   # The Admin API only accepts tokens whose audience is its PUBLIC URL + /admin/v1. When the server reaches haven-idp
   # through an in-cluster URL, set this (default: idp.baseUrl + /admin/v1 when idp.baseUrl is set).
