@@ -1,7 +1,7 @@
 # Optional Gateway API alternative to ingress.yaml, served by Setura
 # (https://github.com/zyvorai/zyvor-setura-gateway). NOT referenced by kustomization.yaml;
 # apply it in place of the Ingress, not as well:
-#   setura gateway install --image ghcr.io/zyvorai/zyvor-setura-gateway:0.7.0 --namespace setura-system | kubectl apply -f -
+#   setura gateway install --image ghcr.io/zyvorai/zyvor-setura-gateway:0.10.0 --namespace setura-system | kubectl apply -f -
 #   kubectl apply -f gateway.yaml  # same namespace: identity
 # nginx proxy-buffer-size has no HTTPRoute equivalent and is not carried over (dev is HTTP only).
 apiVersion: gateway.networking.k8s.io/v1

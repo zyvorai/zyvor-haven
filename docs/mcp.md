@@ -202,7 +202,18 @@ helm upgrade --install haven charts/haven \
   --set mcp.http.issuer=https://auth.example.com/realms/platform --set mcp.http.audience=https://mcp.example.com/mcp
 ```
 
-The image is built from `Dockerfile.mcp` (`make image-mcp`). The chart starts read-only; set `mcp.allowWrite` and
+**The `ghcr.io/zyvorai/haven-mcp` image is not publicly available**, so `mcp.enabled=true` with the default
+`mcp.image.repository` ends in `ImagePullBackOff`. Build it from `Dockerfile.mcp`, push it to a registry your
+cluster can pull from, and point the chart at it:
+
+```sh
+docker build -f Dockerfile.mcp -t <registry>/haven-mcp:0.2.2 .
+docker push <registry>/haven-mcp:0.2.2
+# add to the helm command above:
+#   --set mcp.image.repository=<registry>/haven-mcp --set mcp.image.tag=0.2.2
+```
+
+The chart starts read-only; set `mcp.allowWrite` and
 `mcp.allowDestructive` deliberately. When the server reaches haven-idp through an in-cluster URL, set `mcp.adminAudience` to the
 public URL plus `/admin/v1`: the agent token's audience must be the Admin API's public address.
 
