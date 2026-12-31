@@ -26,7 +26,7 @@ Typical namespaces: console `haven-ui` on the lab machine, the plane (`haven-idp
 
 | Mode | Detail |
 |------|--------|
-| Lab demo | `demo` / `demo` when `HAVEN_LAB_LOGIN` empty/`1`/`true` |
+| Lab demo | `demo` / `demo` only when `HAVEN_LAB_LOGIN` is `1`/`true`/`yes` |
 | Local console | `HAVEN_CONSOLE_USER` / `HAVEN_CONSOLE_PASSWORD` |
 | Plane admin (OIDC) | `admin` in the plane's realm; password in secret `platform-idp`, key `admin-password` |
 

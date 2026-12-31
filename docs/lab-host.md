@@ -20,9 +20,9 @@ Notes for the shared lab machine used for Haven console development and OIDC int
 The host's address is not published here. The console Deployment and its manifests live in `deploy/k8s/ui/`.
 
 !!! warning "Not yet moved to haven-idp"
-    `scripts/deploy-remote.sh` and the manifests in `deploy/k8s/ui/` predate the `haven-idp` identity server. They configure the console through a separate admin-credentials secret rather than the `HAVEN_IDP_*` settings, and they have not been verified against a haven-idp plane. For a plane with the console, use the Helm path in [deploy-native.md](deploy-native.md#2-controller-and-console), which sets the console up against `haven-idp` by default.
+    `scripts/deploy-remote.sh` and the manifests in `deploy/k8s/ui/` predate the `haven-idp` identity server. They have not been verified against a haven-idp plane. For a plane with the console, use the Helm path in [deploy-native.md](deploy-native.md#2-controller-and-console), which sets the console up against `haven-idp` by default.
 
-The script copies the repo to the host, builds and loads the console image (unless `--quick`) and applies `deploy/k8s/ui/`:
+The script copies the repo to the host, builds and loads the console image (unless `--quick`) and applies `deploy/k8s/ui/`.
 
 ```bash
 ./scripts/deploy-remote.sh <lab-host> <user>
@@ -30,7 +30,26 @@ The script copies the repo to the host, builds and loads the console image (unle
 ./scripts/deploy-remote.sh <lab-host> <user> --uninstall
 ```
 
-Sign-in modes (including the opt-in lab `demo` login enabled by `HAVEN_LAB_LOGIN`): [console.md → Authentication](console.md#authentication).
+### Admin client secret
+
+The console reads `HAVEN_IDP_ADMIN_CLIENT_SECRET` from Secret `haven-ui/haven-idp-admin`, which is not part of the manifests. Each run of the script copies `admin-client-secret` from `identity/platform-idp`. While the plane has none, the script generates a random value once and keeps it; redeploy after the plane is up so the console picks up the plane's value.
+
+If you apply `deploy/k8s/ui/` by hand, create the Secret first, from the repo root:
+
+```bash
+kubectl create namespace haven-ui
+bash -c '. scripts/lib/haven-ui-secret.sh && haven_ui_admin_secret'
+```
+
+### Sign-in
+
+The `demo` / `demo` login is off. To turn it on for a throwaway lab, pass `HAVEN_LAB_LOGIN=1` to each deploy; a run without it turns it off again. Anyone who can reach the NodePort can use it.
+
+```bash
+HAVEN_LAB_LOGIN=1 ./scripts/deploy-remote.sh <lab-host> <user>
+```
+
+Without it, set up one of the other sign-in modes: `HAVEN_OIDC_ADMIN_GROUPS` or `HAVEN_OIDC_ADMIN_ROLES` for "Sign in with Haven" ([who may sign in](console.md#who-may-sign-in)), or `HAVEN_CONSOLE_USER` and `HAVEN_CONSOLE_PASSWORD` for a local account. See [console.md → Authentication](console.md#authentication).
 
 ---
 

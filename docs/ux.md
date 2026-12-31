@@ -146,7 +146,7 @@ Anything the console does not expose is reachable through the identity server's 
 Axiom-style `/login` gates the console. Methods today:
 
 1. **OIDC (haven-idp)** — authorization code + PKCE via the `haven-console` client when `HAVEN_OIDC_ISSUER` (or `{HAVEN_IDP_URL}/realms/{HAVEN_BOOTSTRAP_REALM}`) is configured.
-2. **Lab demo** — `demo` / `demo` only when `HAVEN_LAB_LOGIN` is explicitly `1`/`true`/`yes` (opt-in; lab deploy sets it).
+2. **Lab demo** — `demo` / `demo` only when `HAVEN_LAB_LOGIN` is explicitly `1`/`true`/`yes` (opt-in; the lab deploy sets it only when run with `HAVEN_LAB_LOGIN=1`).
 3. **Local console** — `HAVEN_CONSOLE_*`; changeable in Settings (in-process until restart).
 
 Sessions are Bearer tokens in `sessionStorage` (~12h). API routes under `/api/v1` (except health + auth providers/login/OIDC) require `Authorization: Bearer`.

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Lab deploy (`scripts/deploy-remote.sh`): the `demo` login is now opt-in (`HAVEN_LAB_LOGIN=1`), and Secret `haven-ui/haven-idp-admin` is no longer part of `deploy/k8s/ui/deployment.yaml`: the script creates it and keeps it across deploys. See [lab-host.md](docs/lab-host.md).
+
 ## [0.2.2] - 2026-12-23
 
 ### Security

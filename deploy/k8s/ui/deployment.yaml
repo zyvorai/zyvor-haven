@@ -6,18 +6,6 @@ metadata:
     app.kubernetes.io/part-of: haven
 ---
 apiVersion: v1
-kind: Secret
-metadata:
-  name: haven-idp-admin
-  namespace: haven-ui
-type: Opaque
-# Copy of key admin-client-secret from Secret platform-idp in the plane namespace (identity).
-# This dev placeholder matches deploy/overlays/dev/idp.yaml; scripts/deploy-remote.sh replaces
-# it with the live value. Never commit a real secret here.
-stringData:
-  HAVEN_IDP_ADMIN_CLIENT_SECRET: "CHANGE_ME_DEV_ONLY_admin_client_secret"
----
-apiVersion: v1
 kind: ConfigMap
 metadata:
   name: haven-console-config
@@ -27,7 +15,8 @@ data:
   HAVEN_IDP_URL: "http://platform-idp.identity.svc:8081"
   HAVEN_IDP_ADMIN_REALM: "platform"
   HAVEN_BOOTSTRAP_REALM: "platform"
-  HAVEN_LAB_LOGIN: "1"
+  # The demo login is off. scripts/deploy-remote.sh turns it on when run with HAVEN_LAB_LOGIN=1.
+  HAVEN_LAB_LOGIN: "0"
   # The SSO admin gate is closed by default. HAVEN_CONSOLE_ALLOW_ANY_USER is
   # honored only for a loopback identity server, never for the in-cluster URL
   # above, so set HAVEN_OIDC_ADMIN_GROUPS or HAVEN_OIDC_ADMIN_ROLES to enable
@@ -64,6 +53,8 @@ spec:
             - name: HAVEN_PLANE_NAMESPACE
               value: "identity"
           envFrom:
+            # Secret haven-idp-admin is not part of this file: scripts/deploy-remote.sh creates it
+            # (docs/lab-host.md).
             - secretRef:
                 name: haven-idp-admin
             - configMapRef:
