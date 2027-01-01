@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 """End-to-end check for docs/mcp.md: drives `haven mcp serve` over stdio against a running
 `haven-idp dev`, using a throwaway agent identity (RFC 8693 token exchange) as the credential.

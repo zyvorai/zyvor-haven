@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Generate the secrets the prod overlay expects for the native haven-idp engine:
 #   platform-db-app   basic-auth haven_idp + password        (CNPG bootstrap, name unchanged)

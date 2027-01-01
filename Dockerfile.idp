@@ -1,4 +1,4 @@
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # haven-idp: Haven's own OIDC identity server. Static binary, distroless nonroot.
 # Migrations and the dev UI are embedded in the binary (go:embed under internal/idp).
