@@ -15,7 +15,7 @@ hero:
     - {label: "CloudNativePG 1.30.2"}
     - {label: "Zyvor Production Licence"}
   highlights:
-    - {value: "0.2.2", label: "Source version. Features are tested but young", footnote: "1"}
+    - {value: "0.2.3", label: "Source version. Features are tested but young", footnote: "1"}
     - {value: "2", label: "Active custom resources: IdentityPlane and OIDCClient", footnote: "2"}
     - {value: "31", label: "Deterministic security rules Haven Guard checks (HAVEN001–031)", footnote: "3"}
     - {value: "6", label: "cli/haven commands: deploy, status, open, doctor, admin, backup", footnote: "4"}

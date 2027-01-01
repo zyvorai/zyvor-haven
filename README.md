@@ -3,7 +3,7 @@
 <img src="docs/assets/hero.svg" width="100%" alt="Haven: your own OpenID Connect identity server, with HA PostgreSQL, on Kubernetes.">
 
 [![CI](https://github.com/zyvorai/zyvor-haven/actions/workflows/ci.yml/badge.svg)](https://github.com/zyvorai/zyvor-haven/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/version-0.2.2-0071e3)](https://github.com/zyvorai/zyvor-haven/releases)
+[![Release](https://img.shields.io/badge/version-0.2.3-0071e3)](https://github.com/zyvorai/zyvor-haven/releases)
 [![License: Zyvor Production Licence v2.0](https://img.shields.io/badge/license-Zyvor_Production_Licence_v2.0-0071e3)](LICENSE)
 
 [Quickstart](#quickstart) &nbsp;·&nbsp; [Documentation](https://zyvorai.github.io/zyvor-haven/) &nbsp;·&nbsp; [Proof levels](docs/proof-levels.md) &nbsp;·&nbsp; [Changelog](CHANGELOG.md)
@@ -56,7 +56,7 @@ make admin
 **Helm:** with the CloudNativePG and cert-manager operators installed, run the command below. The console needs two more steps: its [admin client secret](docs/install-helm.md#the-console-needs-the-admin-client-secret) and [who may sign in](docs/install-helm.md#the-console-admin-gate-is-closed-by-default).
 
 ```bash
-helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.2.2 \
+helm install haven oci://ghcr.io/zyvorai/charts/haven --version 0.2.3 \
   --namespace haven-system --create-namespace \
   --set controller.enabled=true \
   --set console.enabled=true

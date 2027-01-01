@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2027-01-02
+
+### Security
+
+- Lab deploy (`scripts/deploy-remote.sh`), including its podman fallback, no longer turns on the `demo`/`demo` console login or uses the placeholder admin client secret. **Upgrade effect:** the demo login is off unless `HAVEN_LAB_LOGIN=1`.
+
 ### Changed
 
 - Lab deploy (`scripts/deploy-remote.sh`): the `demo` login is now opt-in (`HAVEN_LAB_LOGIN=1`), and Secret `haven-ui/haven-idp-admin` is no longer part of `deploy/k8s/ui/deployment.yaml`: the script creates it and keeps it across deploys. See [lab-host.md](docs/lab-host.md).
@@ -253,7 +259,8 @@ Images (`haven-console`, `haven-controller`) and the Helm chart were published t
 
 The `0.1.0` images and chart are no longer on GHCR, and there is no `v0.1.0` tag or GitHub release.
 
-[Unreleased]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.2...main
+[Unreleased]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.3...main
+[0.2.3]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/zyvorai/zyvor-haven/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/zyvorai/zyvor-haven/releases/tag/v0.2.0
