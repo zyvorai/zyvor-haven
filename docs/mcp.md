@@ -207,10 +207,10 @@ helm upgrade --install haven charts/haven \
 cluster can pull from, and point the chart at it:
 
 ```sh
-docker build -f Dockerfile.mcp -t <registry>/haven-mcp:0.2.2 .
-docker push <registry>/haven-mcp:0.2.2
+docker build -f Dockerfile.mcp -t <registry>/haven-mcp:0.2.3 .
+docker push <registry>/haven-mcp:0.2.3
 # add to the helm command above:
-#   --set mcp.image.repository=<registry>/haven-mcp --set mcp.image.tag=0.2.2
+#   --set mcp.image.repository=<registry>/haven-mcp --set mcp.image.tag=0.2.3
 ```
 
 The chart starts read-only; set `mcp.allowWrite` and
